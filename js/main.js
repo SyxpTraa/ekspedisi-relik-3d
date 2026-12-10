@@ -1,0 +1,3420 @@
+import React from "react";
+import * as jsxRuntime from "react/jsx-runtime";
+const $r = jsxRuntime;
+import { createRoot } from "react-dom/client";
+import { RoomEnvironment as lh } from "three/examples/jsm/environments/RoomEnvironment.js";
+import * as THREE from "three";
+const {
+  DoubleSide: la,
+  AdditiveBlending: _addBlend,
+  PCFSoftShadowMap: Qf,
+  ACESFilmicToneMapping: nd,
+  SRGBColorSpace: ci,
+  MathUtils: St,
+  Quaternion: qs,
+  Vector3: Ee,
+  Matrix4: Mn,
+  Group: Ne,
+  Color: da,
+  FogExp2: Qp,
+  Scene: Pl,
+  Mesh: T,
+  MeshBasicMaterial: sa,
+  InstancedMesh: ui,
+  BoxGeometry: We,
+  CylinderGeometry: kt,
+  ConeGeometry: Ut,
+  CircleGeometry: Es,
+  DodecahedronGeometry: En,
+  OctahedronGeometry: Ma,
+  RingGeometry: ti,
+  SphereGeometry: Ss,
+  TorusGeometry: ln,
+  MeshStandardMaterial: qe,
+  PerspectiveCamera: Gi,
+  HemisphereLight: ed,
+  DirectionalLight: qr,
+  Clock: fm,
+  PMREMGenerator: au,
+  WebGLRenderer: oh
+} = THREE;
+import { AudioManager as Wy } from "./audio.js";
+import {
+  buildWorld as RL,
+  createPortal as BL,
+  createRelicPedestal as DL,
+  getRelicSpotsForBiome as rd,
+  GRAPHICS_PROFILES as _gfxProfiles,
+  getTerrainHeight as Vt,
+  setActiveBiome as mS,
+  disposeObjectTree as r8,
+  WORLD_RADIUS as tt,
+  isNearCampfire as EL,
+  isOnIcePatch as uS,
+  BIOME_LANDMARKS as ld,
+  resolveCircleCollisions as hS,
+  isOverSkyVoid as TL,
+  getNearestSkyIsland as wL,
+  hasObstacleBlockingRay as pS,
+  _groundTexCache,
+  resetRelicSharedResources,
+  createRuneSwitch
+} from "./world.js";
+import {
+  LEVELS as cn,
+  RELICS as Ul,
+  CHARACTERS as Sn,
+  WEAPONS as Vi,
+  PETS as di,
+  getCharacterCombatStats as bo,
+  getPetCombatStats as cd,
+  UI_PRESET_COMPACT as Ti,
+  UI_PRESET_WIDE as Wi,
+  DEFAULT_UI_LAYOUT as zl,
+  getCharacterXpRequired as nu,
+  getPetXpRequired as uh,
+  isLevelUnlocked as Ky,
+  EQUIPMENT_ITEMS,
+  SHOP_PASSIVES,
+  getEquipmentModifiers,
+  getShopPassiveCost
+} from "./data.js";
+import {
+  createPetModel as Zy,
+  applyPetSkin as jy,
+  createEnemyEntity as NL,
+  createRideDragon as PL,
+  createGolemSummon as LL,
+  createDragonSummon as IL,
+  createBatSummon as kL,
+  createSkeletonSummon as HL,
+  createFireTornado as zL,
+  createArrow as UL,
+  createRemotePlayer as OL,
+  resetArrowSharedResources
+} from "./entities.js";
+import {
+  COOP_COLOR_PRESETS,
+  createPlayerCharacter as Am,
+  applyPlayerCharacterStyle as Lm,
+  animatePlayerCharacter,
+  angleDelta as hh,
+  vibrateDevice as $y,
+  createPlayerInputAndCamera,
+  stepPlayerMovement,
+  updatePlayerCamera
+} from "./player.js";
+import {
+  detectTouchDevice as ES,
+  loadProgression as d3,
+  loadArmoryState,
+  loadUiLayout as wU,
+  loadPlayerName as vU,
+  loadProgress as EU,
+  loadVaelUltiMode as bU,
+  loadGraphicsQuality as xU,
+  loadCameraSensitivity,
+  saveProgression as SU,
+  saveArmoryState,
+  saveUiLayout as TU,
+  isLevelObjectiveComplete as MS,
+  saveProgress as u3,
+  saveVaelUltiMode as MU,
+  saveGraphicsQuality as yU,
+  saveCameraSensitivity,
+  PLAYER_NAME_STORAGE_KEY as x3
+} from "./storage.js";
+import {
+  coopClient as fi,
+  syncCoopWorldSnapshot,
+  syncCoopRemotePlayersToScene
+} from "./coop.js";
+import {
+  GameMenus as o3,
+  TouchControls as n3,
+  GameHud as t3,
+  UiLayoutEditor as s3,
+  UpgradeModal as l3,
+  CoopModal as a3,
+  EquipmentModal,
+  ShopModal
+} from "./ui.js";
+var jL = jsxRuntime, wn = new Ee(), dh = new Ee(), Qy = new Ee(), d8 = new Ee(0, 1, 0), gS = new Ee(0, 0, 1), fh = new qs(), iu = new Mn(), ou = new Ee(), XL = new Ee(), YL = new da(16707722), KL = new da(3718648);
+function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n, selectedLevel: i, equippedWeapon: o, equipmentVisuals: eqVis = null, vaelUltiMode: s, charStats: l, petStats: c, portalAwakened: u, bossDefeated: h, needsHeal: p, muted: f, graphicsQuality: m = "high", cameraSensitivity: camSensProp = 1, coopMode: M = "offline", coopSnapshot: w = null, localCoopPlayerId: x = null, downed: d = false, onRelicCollected: g, onEnemyDefeated: S, onBossRespawned: E, onHealPickup: C, onDamageTaken: A, onPortalReached: b, onEventMessage: _, onTickHud: N, onWebglStateChange: k, onPlayerMoveSync: V, onCoopActionIntent: te, onCoopHitEnemy: q, onCoopDestroyObstacle: H, controlsRef: se }) {
+  let O = React.useRef(null), Z = React.useRef(null), z = React.useRef(null), Y = React.useRef(null), $ = React.useRef(t);
+  $.current = t;
+  let ie = React.useRef(e);
+  ie.current = e;
+  let de = React.useRef(a);
+  de.current = a;
+  let Se = React.useRef(n);
+  Se.current = n;
+  let W = React.useRef(l);
+  W.current = l;
+  let pe = React.useRef(c);
+  pe.current = c;
+  let fe = React.useRef(i);
+  fe.current = i;
+  let Re = React.useRef(o), K = React.useRef(o);
+  Re.current = o;
+  let Pe = React.useRef(s);
+  Pe.current = s;
+  let Ue = React.useRef(u);
+  Ue.current = u;
+  let ee = React.useRef(h);
+  ee.current = h;
+  let Ge = React.useRef(p);
+  Ge.current = p;
+  let nt = React.useRef(m);
+  nt.current = m;
+  let camSensRef = React.useRef(camSensProp);
+  camSensRef.current = camSensProp;
+  let rt = React.useRef(M);
+  rt.current = M;
+  let Wt = React.useRef(w);
+  Wt.current = w;
+  let Qt = React.useRef(x);
+  Qt.current = x;
+  let qt = React.useRef(d);
+  qt.current = d;
+  let eqVisRef = React.useRef(eqVis);
+  eqVisRef.current = eqVis;
+  let jt = React.useRef(null), fa = React.useRef(null), at = React.useRef({ onRelicCollected: g, onEnemyDefeated: S, onBossRespawned: E, onHealPickup: C, onDamageTaken: A, onPortalReached: b, onEventMessage: _, onTickHud: N, onWebglStateChange: k, onPlayerMoveSync: V, onCoopActionIntent: te, onCoopHitEnemy: q, onCoopDestroyObstacle: H });
+  return at.current = { onRelicCollected: g, onEnemyDefeated: S, onBossRespawned: E, onHealPickup: C, onDamageTaken: A, onPortalReached: b, onEventMessage: _, onTickHud: N, onWebglStateChange: k, onPlayerMoveSync: V, onCoopActionIntent: te, onCoopHitEnemy: q, onCoopDestroyObstacle: H }, React.useEffect(() => {
+    Z.current?.setMuted(f);
+  }, [f]), React.useEffect(() => {
+    fa.current?.(m);
+  }, [m]), React.useEffect(() => {
+    let ze = z.current;
+    ze && Lm(ze, a, COOP_COLOR_PRESETS.player1, eqVis);
+  }, [a, eqVis]), React.useEffect(() => {
+    let ze = Y.current;
+    ze && jy(ze, n);
+  }, [n]), React.useEffect(() => {
+    let ze = z.current;
+    ze && (Object.keys(ze.weaponMeshes).forEach((Be) => {
+      ze.weaponMeshes[Be].visible = Be === o;
+    }), K.current !== o && $.current === "playing" && Z.current?.playEquip(), K.current = o);
+  }, [o]), React.useEffect(() => {
+    jt.current?.(i);
+  }, [i]), React.useEffect(() => {
+    let ze = O.current;
+    if (!ze) return;
+    let Be = new Wy();
+    Be.setMuted(f), Z.current = Be;
+    let ae = document.createElement("canvas").getContext("webgl2");
+    if (!ae) {
+      at.current.onWebglStateChange(false, true);
+      return;
+    }
+    let Ca = ae.getExtension("WEBGL_debug_renderer_info"), ga = Ca ? Ca.UNMASKED_RENDERER_WEBGL : ae.RENDERER, ra = String(ae.getParameter(ga));
+    ae.getExtension("WEBGL_lose_context")?.loseContext();
+    let Ze = /SwiftShader|llvmpipe|softpipe|Software|Basic Render/i.test(ra), Nt = new oh({ antialias: !Ze, powerPreference: "high-performance" });
+    Nt.outputColorSpace = ci, Nt.toneMapping = nd, Nt.toneMappingExposure = 1.14;
+    let It = typeof window < "u" && typeof window.matchMedia == "function" && window.matchMedia("(pointer: coarse)").matches;
+    Nt.setPixelRatio(Ze ? 1 : Math.min(window.devicePixelRatio || 1, 1.5)), Nt.setSize(ze.clientWidth, ze.clientHeight), Nt.shadowMap.enabled = !Ze, Nt.shadowMap.type = Qf, Nt.domElement.style.display = "block", Nt.domElement.style.width = "100%", Nt.domElement.style.height = "100%", Nt.domElement.style.touchAction = "none", ze.appendChild(Nt.domElement);
+    let zt = cn[fe.current], I = new Pl();
+    I.background = new da(zt.skyHex);
+    let R = new Qp(zt.skyHex, Math.max(0.011, zt.fogDensity));
+    I.fog = R;
+    let me = ze.clientWidth / Math.max(1, ze.clientHeight), ot = (v) => v < 0.72 ? 72 : v < 1 ? 64 : v > 1.55 ? 62 : 58, He = new Gi(ot(me), me, 0.25, 205), ht = new au(Nt), _roomEnv = new lh(), xt = ht.fromScene(_roomEnv, 0.04).texture;
+    _roomEnv.dispose(), I.environment = xt, ht.dispose();
+    let ke = new ed(zt.hemiSkyHex, 0x1b2130, 0.88);
+    I.add(ke);
+    let Ae = new qr(zt.sunHex, 2.45);
+    Ae.position.set(16, 24, 14), Ae.castShadow = !Ze, Ae.shadow.mapSize.set(768, 768), Ae.shadow.camera.near = 2, Ae.shadow.camera.far = 64, Ae.shadow.camera.left = -22, Ae.shadow.camera.right = 22, Ae.shadow.camera.top = 22, Ae.shadow.camera.bottom = -22, Ae.shadow.bias = -5e-4, Ae.shadow.normalBias = 0.02, I.add(Ae), I.add(Ae.target);
+    let yt = new qr(0x6fa8dc, 0.92);
+    yt.position.set(-18, 12, -16), I.add(yt);
+    let X = Nt.capabilities.getMaxAnisotropy(), ne = RL(I, X, Ze, zt.biomeId, nt.current), ue = BL(X, Ze), runeSwitch = createRuneSwitch(zt.biomeId, Ze);
+    I.add(ue.root);
+    I.add(runeSwitch.root);
+    let $e = Ul.map((v) => {
+      let oe = DL(v, Ze);
+      return I.add(oe.root), oe;
+    }), Ve = new Ne();
+    I.add(Ve);
+    let he = [], At = /* @__PURE__ */ new Map(), Ft = /* @__PURE__ */ new Set(), lt = rd(zt.biomeId), _activeProf = _gfxProfiles[nt.current] || _gfxProfiles.high, _cachedColliders = ne.getColliders(), _ffBiome = "", _curShadowSize = 768, _refreshFireflies = (biomeId) => {
+      if (!(_ffBiome === biomeId || typeof P3 > "u")) {
+        _ffBiome = biomeId, IS.color.setHex(biomeId === "frost_peaks" ? 14742270 : biomeId === "sky_throne" ? 15324671 : 16639626);
+        for (let i00 = 0; i00 < P3.length; i00++) {
+          let f00 = P3[i00];
+          f00.baseY = Math.max(0, Vt(f00.x, f00.z, biomeId)) + f00.height;
+        }
+      }
+    }, aa = (v) => {
+      let pr = _gfxProfiles[v] || _gfxProfiles.high;
+      _activeProf = pr;
+      let oe = Ze ? 1 : Math.min(window.devicePixelRatio || 1, It ? pr.dprMobile : pr.dprDesktop, 1.5);
+      Nt.setPixelRatio(oe);
+      let we = !Ze && pr.shadows;
+      if (Nt.shadowMap.enabled = we, Ae.castShadow = we, we) {
+        Nt.shadowMap.autoUpdate = pr.shadowStride <= 1, _curShadowSize !== pr.shadowSize && (_curShadowSize = pr.shadowSize, Ae.shadow.mapSize.set(pr.shadowSize, pr.shadowSize), Ae.shadow.map && (Ae.shadow.map.dispose(), Ae.shadow.map = null));
+        let fr = pr.shadowFrustum;
+        Ae.shadow.camera.left = -fr, Ae.shadow.camera.right = fr, Ae.shadow.camera.top = fr, Ae.shadow.camera.bottom = -fr, Ae.shadow.camera.updateProjectionMatrix(), Nt.shadowMap.needsUpdate = true;
+      } else Nt.shadowMap.autoUpdate = false, Ae.shadow.map && (Ae.shadow.map.dispose(), Ae.shadow.map = null);
+      He.far !== pr.cameraFar && (He.far = pr.cameraFar, He.updateProjectionMatrix()), wd.count = Math.min(w1, pr.fireflies), nl.count = Math.min(s0, pr.sparks), ne.applyQuality(v), Ft.forEach((id0) => ne.setIcePillarBroken(id0, true)), _cachedColliders = ne.getColliders();
+    };
+    fa.current = aa;
+    const _syncDynamicRunMap = (notify = false) => {
+      const curLv = cn[fe.current];
+      const target = curLv ? curLv.relicTarget : 4;
+      let collected = 0;
+      for (let i = 0; i < $e.length && i < target; i++) {
+        if ($e[i].collected) collected++;
+      }
+      const res = ne.setRunProgress({
+        switchActivated: runeSwitch.activated,
+        relicsCollected: collected,
+        relicTarget: target,
+        portalAwakened: Boolean(Ue.current),
+      });
+      if (notify && res && res.newlyTriggeredEvents && res.newlyTriggeredEvents.length > 0) {
+        const hasBridge = res.newlyTriggeredEvents.includes("bridge_raised");
+        const hasGate = res.newlyTriggeredEvents.includes("gate_opened");
+        if (hasBridge && hasGate) {
+          at.current.onEventMessage("Peta bereaksi! Jembatan Aether naik & Dinding Segel bergeser terbuka!");
+        } else if (hasBridge) {
+          at.current.onEventMessage("Jembatan Aether muncul! Jalur baru menyala dan kini dapat dilalui.");
+        } else if (hasGate) {
+          at.current.onEventMessage("Dinding Segel Kuno bergeser terbuka! Akses ruangan kini terbuka.");
+        }
+      }
+      return res;
+    };
+    function Yt(v) {
+      let oe = cn[v];
+      Ft.clear(), mS(oe.biomeId), ne.rebuildBiome(oe.biomeId), ne.regenerateRunMap(oe.biomeId), ne.setRunProgress({ switchActivated: false, relicsCollected: 0, relicTarget: oe.relicTarget, portalAwakened: false }), _cachedColliders = ne.getColliders(), _refreshFireflies(oe.biomeId), lt = rd(oe.biomeId), I.background && I.background.setHex ? I.background.setHex(oe.skyHex) : I.background = new da(oe.skyHex), R.color.setHex(oe.skyHex), R.density = oe.fogDensity, Ae.color.setHex(oe.sunHex), ke.color.setHex(oe.hemiSkyHex), ue.root.position.set(0, Vt(0, 0, oe.biomeId), 0), runeSwitch.setBiomePosition(oe.biomeId), runeSwitch.setActivated(false), $e.forEach((we, gt) => {
+        let _e = gt < oe.relicTarget, pt = lt[gt] ?? Ul[gt];
+        we.id = pt.id, we.root.position.set(pt.x, Vt(pt.x, pt.z, oe.biomeId), pt.z), we.root.visible = _e, we.collected = !_e, we.crystal.visible = _e, we.runeRing.visible = _e, we.beam.visible = _e;
+      }), he.forEach((we) => {
+        r8(we.root), Ve.remove(we.root);
+      }), he = oe.sentinels.map((we) => {
+        let gt = we.archetype ?? (we.isBoss ? "boss" : "sentinel"), _e = we.isBoss ? we.bossHp ?? (v >= 5 ? 115 : v === 4 ? 90 : 65) : gt === "juggernaut" ? Math.round(oe.sentinelHp * 1.75) : gt === "pyromancer" ? Math.round(oe.sentinelHp * 1.15) : gt === "storm_wisp" ? Math.max(5, Math.round(oe.sentinelHp * 0.9)) : oe.sentinelHp, pt = NL(we.x, we.z, we.angle, Ze, !!we.isBoss, _e, gt, we.bossVariant ?? oe.bossVariant ?? "standard", we.twinSide);
+        return Ve.add(pt.root), pt;
+      }), Tt.forEach((we) => {
+        we.active = false, we.hp = 0, we.life = 0, we.root.visible = false, we.hpBarGroup.visible = false;
+      }), Nt.shadowMap.enabled && (Nt.shadowMap.needsUpdate = true);
+    }
+    let y = Am(Ze, de.current, COOP_COLOR_PRESETS.player1);
+    eqVisRef.current && Lm(y, de.current, COOP_COLOR_PRESETS.player1, eqVisRef.current);
+    z.current = y, Object.keys(y.weaponMeshes).forEach((v) => {
+      y.weaponMeshes[v].visible = v === Re.current;
+    }), I.add(y.root);
+    let re = Zy(Ze, Se.current);
+    Y.current = re, I.add(re.root);
+    let ve = PL(Ze);
+    ve.root.visible = false, I.add(ve.root);
+    let xe = LL(Ze);
+    xe.root.visible = false, I.add(xe.root);
+    let Le = IL(Ze);
+    Le.root.visible = false, I.add(Le.root);
+    let Lt = Array.from({ length: 8 }, () => {
+      let v = kL(Ze);
+      return I.add(v.root), v;
+    }), na = Array.from({ length: 5 }, () => {
+      let v = HL(Ze);
+      return I.add(v.root), v;
+    }), Tt = Array.from({ length: 10 }, () => {
+      let v = zL(Ze);
+      return I.add(v.root), v;
+    }), Fa = 0, Ua = 0, pn = 0, jn = false, mn = 0, hi = 0, pi = 0, jo = false, _s = new Ma(0.24, 0), _sHalo = new Ma(0.35, 0), Jn = Array.from({ length: 64 }, () => {
+      let v = new qe({ color: 12616956, emissive: 12616956, emissiveIntensity: 1.75, roughness: 0.16, metalness: 0.15, flatShading: true });
+      let haloMat = new sa({ color: 12616956, transparent: true, opacity: 0.42, depthWrite: false, blending: _addBlend });
+      let oe = new T(_s, v);
+      let halo = new T(_sHalo, haloMat);
+      oe.add(halo);
+      return oe.visible = false, I.add(oe), { mesh: oe, mat: v, haloMat, active: false, vx: 0, vy: 0, vz: 0, life: 0, damage: 2, isEnemy: false, appliesChill: false, appliesStun: false, isPiercing: false, homingTarget: "none", homingTimer: 0, triggersChain: false, explodesNova: false, grantUlti: true, vampiricHeal: 0, manaOnHit: 0, aoeBlastRadius: 0, aoeBlastColor: 16347926, hitSet: /* @__PURE__ */ new Set(), hitMinionSet: /* @__PURE__ */ new Set() };
+    }), mi = Array.from({ length: 64 }, () => {
+      let v = UL(Ze);
+      return I.add(v.group), v;
+    }), yr = new kt(0.055, 0.055, 1, 5), Zl = Array.from({ length: 20 }, () => {
+      let v = new sa({ color: 15235577, transparent: true, opacity: 0.92, depthWrite: false, blending: _addBlend }), oe = new T(yr, v);
+      return oe.visible = false, I.add(oe), { mesh: oe, mat: v, life: 0, maxLife: 0.24, baseLen: 1 };
+    }), vd = new ti(0.7, 1, 24), vdInner = new ti(0.48, 0.56, 6), jl = Array.from({ length: 14 }, () => {
+      let v = new sa({ color: 16096779, transparent: true, opacity: 0.88, side: la, depthWrite: false, blending: _addBlend }), oe = new T(vd, v);
+      let innerRing = new T(vdInner, v);
+      innerRing.position.z = 0.01;
+      oe.add(innerRing);
+      return oe.rotation.x = -Math.PI / 2, oe.visible = false, I.add(oe), { mesh: oe, mat: v, life: 0, maxLife: 0.42, maxRadius: 4.5 };
+    }), cu = new kt(0.9, 1.55, 20, 12, 1, true), L = Array.from({ length: 6 }, () => {
+      let v = new sa({ color: 16498468, transparent: true, opacity: 0.82, side: la, depthWrite: false, blending: _addBlend }), oe = new T(cu, v);
+      return oe.visible = false, I.add(oe), { mesh: oe, mat: v, life: 0 };
+    }), j = new Ne(), Ie = new T(new Ss(0.65, 16, 14), new sa({ color: 1573906 })), be = new T(new ln(1.5, 0.08, 10, 32), new sa({ color: 14753096, transparent: true, opacity: 0.88 })), Te = new T(new ln(2.3, 0.06, 10, 32), new sa({ color: 9647082, transparent: true, opacity: 0.7 }));
+    Te.rotation.x = Math.PI / 2, j.add(Ie, be, Te), j.visible = false, I.add(j);
+    let Pt = 0, Zt = 0, Et = 0, Ot = 0, ea = false, ma = new Ne(), Ia = [], oa = [], za = new sa({ color: 1841431, transparent: true, opacity: 0.78, depthWrite: false, side: la });
+    Ia.push({ mat: za, baseOpacity: 0.78 });
+    let On = new T(new Es(3.4, 24), za);
+    On.rotation.x = -Math.PI / 2, On.position.y = 0.01, ma.add(On);
+    let gn = new sa({ color: 16347926, transparent: true, opacity: 0.72, depthWrite: false, side: la });
+    Ia.push({ mat: gn, baseOpacity: 0.72 });
+    let nn = new T(new Es(1.65, 20), gn);
+    nn.rotation.x = -Math.PI / 2, nn.position.y = 0.025, ma.add(nn);
+    let _i = new sa({ color: 16096779, transparent: true, opacity: 0.46, depthWrite: false, side: la });
+    Ia.push({ mat: _i, baseOpacity: 0.46 });
+    let ia = new T(new ti(5.6, 7.2, 36), _i);
+    ia.rotation.x = -Math.PI / 2, ia.position.y = 0.018, ma.add(ia);
+    let Ci = new sa({ color: 789001, transparent: true, opacity: 0.88, depthWrite: false });
+    Ia.push({ mat: Ci, baseOpacity: 0.88 });
+    let Ja = new sa({ color: 16498468, transparent: true, opacity: 0.92, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1 });
+    Ia.push({ mat: Ja, baseOpacity: 0.92 });
+    let vr = new qe({ color: 4472892, emissive: 8138002, emissiveIntensity: 0.45, roughness: 0.88, metalness: 0.12, transparent: true, opacity: 0.96 });
+    Ia.push({ mat: vr, baseOpacity: 0.96 });
+    for (let v = 0; v < 10; v++) {
+      let oe = v / 10 * Math.PI * 2 + (v % 2 === 0 ? 0.14 : -0.11), we = 2.6 + v % 3 * 0.45, gt = 2.3 + (v + 1) % 3 * 0.4, _e = Math.sin(oe) * (1.1 + we * 0.5), pt = Math.cos(oe) * (1.1 + we * 0.5), Fe = new T(new We(0.36, 0.05, we), Ci);
+      Fe.position.set(_e, 0.03, pt), Fe.rotation.y = oe;
+      let vt = new T(new We(0.14, 0.07, we * 0.92), Ja);
+      vt.position.set(_e, 0.045, pt), vt.rotation.y = oe, ma.add(Fe, vt);
+      let ft = oe + (v % 2 === 0 ? 0.34 : -0.34), De = Math.sin(oe) * (1.1 + we), bt = Math.cos(oe) * (1.1 + we), et = De + Math.sin(ft) * (gt * 0.5), Me = bt + Math.cos(ft) * (gt * 0.5), je = new T(new We(0.26, 0.045, gt), Ci);
+      je.position.set(et, 0.03, Me), je.rotation.y = ft;
+      let Je = new T(new We(0.1, 0.06, gt * 0.9), Ja);
+      Je.position.set(et, 0.042, Me), Je.rotation.y = ft, ma.add(je, Je);
+    }
+    let Di = new En(0.45, 0);
+    for (let v = 0; v < 12; v++) {
+      let oe = v / 12 * Math.PI * 2 + 0.2, we = v % 2 === 0 ? 2.15 : 4.45, gt = new T(Di, vr);
+      gt.position.set(Math.sin(oe) * we, 0.22, Math.cos(oe) * we), gt.scale.set(0.85, 0.7 + v % 3 * 0.32, 0.9), gt.rotation.set((v % 2 ? 1 : -1) * 0.35, oe, 0.25), ma.add(gt), oa.push(gt);
+    }
+    ma.visible = false, I.add(ma);
+    let Eo = 0, io = new Ne(), Cs = [], Ya = new sa({ color: 15680580, transparent: true, opacity: 0.86, side: la, depthWrite: false });
+    Cs.push({ mat: Ya, baseOpacity: 0.86 });
+    let gi = new T(new ti(1.45, 2.38, 28, 1, -Math.PI * 0.92, Math.PI * 0.84), Ya);
+    gi.rotation.x = -Math.PI / 2;
+    let Yi = new sa({ color: 16347926, transparent: true, opacity: 0.92, side: la, depthWrite: false });
+    Cs.push({ mat: Yi, baseOpacity: 0.92 });
+    let In = new T(new ti(1.75, 2.34, 28, 1, -Math.PI * 0.86, Math.PI * 0.72), Yi);
+    In.rotation.x = -Math.PI / 2, In.position.y = 0.08;
+    let ai = new sa({ color: 16707722, transparent: true, opacity: 0.96, side: la, depthWrite: false });
+    Cs.push({ mat: ai, baseOpacity: 0.96 });
+    let Jo = new T(new ti(2.04, 2.38, 28, 1, -Math.PI * 0.8, Math.PI * 0.6), ai);
+    Jo.rotation.x = -Math.PI / 2, Jo.position.y = 0.16;
+    let bd = new T(new ti(1.85, 2.32, 24, 1, -Math.PI * 0.82, Math.PI * 0.64), Yi);
+    bd.rotation.set(-Math.PI / 2 + 0.18, 0, 0.16), bd.position.y = 0.34;
+    let wS = new Ut(0.28, 1.35, 6), $m = new T(wS, Yi);
+    $m.position.set(-2.05, 0.1, 0.15), $m.rotation.z = Math.PI * 0.42, $m.rotation.y = 0.3;
+    let e0 = new T(wS, Yi);
+    e0.position.set(2.05, 0.1, 0.15), e0.rotation.z = -Math.PI * 0.42, e0.rotation.y = -0.3, io.add(gi, In, Jo, bd, $m, e0), io.visible = false, I.add(io);
+    let d1 = false, uu = 0, b3 = 0.92, Md = 0, Ed = 0, el = 0, tl = 1, TS = 9, f1 = /* @__PURE__ */ new Set(), h1 = /* @__PURE__ */ new Set(), Qo = new Ne(), yh = [], _S = [], CS = new sa({ color: 16707722, transparent: true, opacity: 0.72, side: la, depthWrite: false });
+    yh.push({ mat: CS, baseOpacity: 0.72 });
+    let p1 = new T(new kt(1.65, 0.45, 7.6, 14, 1, true), CS);
+    p1.position.y = 3.8, Qo.add(p1);
+    let m1 = new sa({ color: 16347926, transparent: true, opacity: 0.56, side: la, depthWrite: false });
+    yh.push({ mat: m1, baseOpacity: 0.56 });
+    let g1 = new T(new kt(2.85, 0.95, 6.8, 16, 1, true), m1);
+    g1.position.y = 3.5, Qo.add(g1);
+    let RS = new sa({ color: 15680580, transparent: true, opacity: 0.85, side: la, depthWrite: false });
+    yh.push({ mat: RS, baseOpacity: 0.85 });
+    for (let v = 0; v < 4; v++) {
+      let oe = new T(new ln(0.95 + v * 0.48, 0.1, 8, 28), RS);
+      oe.rotation.x = Math.PI / 2 + (v % 2 === 0 ? 0.18 : -0.18), oe.position.y = 0.75 + v * 1.65, Qo.add(oe), _S.push(oe);
+    }
+    let x1 = new T(new ti(2.1, 4.2, 32), m1);
+    x1.rotation.x = -Math.PI / 2, x1.position.y = 0.08, Qo.add(x1), Qo.visible = false, I.add(Qo);
+    let al = 0, t0 = 0, Gn = 0, Fn = 0, vh = 3, y1 = new sa({ color: 1096065, transparent: true, opacity: 0.72, side: la, depthWrite: false }), br = new T(new ti(4.9, 5.75, 36), y1);
+    br.rotation.x = -Math.PI / 2, br.visible = false, I.add(br);
+    let a0 = false, bh = 0, Mh = 0, n0 = 0, Eh = 0, i0 = 0, o0 = 0, AS = 2, v1 = false, Sd = 0, M3 = 0, E3 = 0, b1 = 0, M1 = 1, E1 = 5, du = [0, 0, 0, 0, 0], Sh = 0, S3 = new ti(0.35, 1, 24), w3 = new kt(0.75, 1.15, 16, 14, 1, true), T3 = new Es(1, 24), _3 = new qe({ color: 4531989, roughness: 0.9, metalness: 0.05 }), LS = new qe({ color: 2278750, emissive: 1409085, emissiveIntensity: 0.5, roughness: 0.5 }), C3 = new Ut(0.24, 2.2, 6), R3 = new Ut(0.14, 1.45, 5), S1 = Array.from({ length: 18 }, () => {
+      let v = new sa({ color: 16007006, transparent: true, opacity: 0.65, side: la, depthWrite: false }), oe = new T(S3, v);
+      oe.rotation.x = -Math.PI / 2, oe.visible = false, I.add(oe);
+      let we = new sa({ color: 16007006, transparent: true, opacity: 0.85, side: la, depthWrite: false }), gt = new T(w3, we);
+      gt.visible = false, I.add(gt);
+      let _e = new sa({ color: 1096065, transparent: true, opacity: 0.42, side: la, depthWrite: false }), pt = new T(T3, _e);
+      pt.rotation.x = -Math.PI / 2, pt.visible = false, I.add(pt);
+      let Fe = new Ne();
+      for (let vt = 0; vt < 5; vt++) {
+        let ft = vt / 5 * Math.PI * 2 + 0.3, De = vt === 0 ? 0.15 : 0.68, bt = new T(C3, vt % 2 === 0 ? _3 : LS);
+        bt.position.set(Math.cos(ft) * De, 0.9, Math.sin(ft) * De), bt.rotation.z = -Math.cos(ft) * 0.36, bt.rotation.x = Math.sin(ft) * 0.36, Fe.add(bt);
+        let et = new T(R3, LS);
+        et.position.set(Math.cos(ft + 0.5) * 0.95, 0.55, Math.sin(ft + 0.5) * 0.95), et.rotation.z = -Math.cos(ft + 0.5) * 0.55, et.rotation.x = Math.sin(ft + 0.5) * 0.55, Fe.add(et);
+      }
+      return Fe.visible = false, I.add(Fe), { ringMesh: oe, ringMat: v, beamMesh: gt, beamMat: we, poolMesh: pt, poolMat: _e, rootClusterGroup: Fe, active: false, zoneKind: "meteor", x: 0, z: 0, radius: 2.5, timer: 0, duration: 0.9, damageAmount: 1, tallReach: false, detonated: false, detonateLife: 0, lingerTimer: 0, lingerDuration: 0, debuffTickAccum: 0 };
+    }), A3 = new Ma(0.32, 0), L3 = new qe({ color: 1096065, emissive: 1096065, emissiveIntensity: 0.9, roughness: 0.2 }), wh = Array.from({ length: 6 }, () => {
+      let v = new T(A3, L3);
+      return v.visible = false, I.add(v), { mesh: v, active: false, x: 0, z: 0, life: 0, attracted: false };
+    }), w1 = 95, I3 = new Ma(0.06, 0), IS = new sa({ color: 16639626, transparent: true, opacity: 0.72 }), wd = new ui(I3, IS, w1);
+    wd.frustumCulled = false;
+    let P3 = Array.from({ length: w1 }, () => {
+      let v = Math.random() * Math.PI * 2, oe = 4 + Math.random() * 54, fx = Math.cos(v) * oe, fz = Math.sin(v) * oe, fh0 = 0.7 + Math.random() * 2.2;
+      return { x: fx, z: fz, offset: Math.random() * 10, height: fh0, baseY: fh0 };
+    });
+    I.add(wd);
+    let s0 = 48, k3 = new Ma(0.085, 0), PS = new sa({ color: 16096779, transparent: true, opacity: 0.95 }), nl = new ui(k3, PS, s0);
+    nl.frustumCulled = false, nl.visible = false, I.add(nl);
+    let Th = Array.from({ length: s0 }, () => ({ pos: new Ee(), vel: new Ee(), life: 0, maxLife: 0.5 }));
+    function wt(v, oe, we, gt) {
+      let lim = Math.min(s0, _activeProf.sparks);
+      nl.count = lim, PS.color.set(gt), nl.visible = true;
+      for (let _e = 0; _e < lim; _e++) {
+        let pt = Math.random() * Math.PI * 2, Fe = Math.random() * Math.PI * 0.65, vt = 2.6 + Math.random() * 4.2;
+        Th[_e].pos.set(v, oe, we), Th[_e].vel.set(Math.cos(pt) * Math.cos(Fe) * vt, Math.sin(Fe) * vt + 1.5, Math.sin(pt) * Math.cos(Fe) * vt), Th[_e].life = 0.55, Th[_e].maxLife = 0.55;
+      }
+    }
+    Yt(fe.current), aa(nt.current), jt.current = Yt, Ze || Nt.compile(I, He);
+    let Jl = 0, H3 = 1, Ql = [], il = (v, oe, we, gt, _e, pt = false) => {
+      Ql.length >= 24 && Ql.shift(), Ql.push({ id: H3++, text: v, x: oe + (Math.random() - 0.5) * 0.5, y: we, z: gt + (Math.random() - 0.5) * 0.5, vy: pt ? 2.6 : 1.9, colorHex: _e, isCrit: pt, life: pt ? 0.95 : 0.78, maxLife: pt ? 0.95 : 0.78 });
+    }, _h = (v, oe) => {
+      let we = wh.find((pt) => !pt.active);
+      if (!we) return;
+      let gt = St.clamp(v, -tt + 1.5, tt - 1.5), _e = St.clamp(oe, -tt + 1.5, tt - 1.5);
+      we.active = true, we.x = gt, we.z = _e, we.life = 14, we.attracted = false, we.mesh.position.set(gt, Vt(gt, _e) + 0.85, _e), we.mesh.visible = true;
+    }, le = 0, ce = 5.5, _t = Vt(le, ce), Vn = 0, kS = 0, HS = 0, Jt = 0, ni = true, $l = 0, r0 = 0, DS = 1, $o = -1.2, es = 5.2, Mr = _t + 1.5, ec = 1.4, So = 0, l0 = 0, js = 0, ol = 0, Js = 0, fu = 0, NS = 7, hu = 0, BS = 5, pu = 0, ts = 0, oo = 0, as = 0, Ch = 0, so = 0, Bo = 0, Rh = 0, ns = 0, Qs = 0, c0 = 8, is = false, mu = false, Td = false, tc = false, gu = 0, xu = 0, u0 = 0, Tn = 0, ii = 0, d0 = false, sl = 0, Ah = 0, ac = 0, T1 = 0.42, Lh = 0, _d = 0, os = 0, rl = 0, _1 = 0.24, Ki = null, oi = "none", wo = 0, Er = 0.45, Sr = 0, Rs = 0.24, $s = -Math.PI / 2, nc = 0.8, ic = 0, f0 = "sword", Zi = 0, xi = 0, C1 = 0, Ih = false, oc = 0, sc = 0, R1 = 4.6, ro = 0, As = 100, un = As, Ls = 0.25, yu = 0.44, rc = 11.8;
+    ou.set(le, _t + 1.25, ce), He.position.set(le + 2, _t + 2.8, ce + 6), He.lookAt(ou);
+    let A1 = 0, L1 = 0, Is = {}, I1 = (v, oe = true, we = 0) => {
+      oe && (oc += 1, sc = R1 + pe.current.comboWindowBonusSec), Tn <= 0 && al <= 0 && v > 0 && (ro = Math.min(100, ro + v * pe.current.ultiChargeMult)), we > 0 && (un = Math.min(As, un + we));
+    }, ka = (v, oe, we, gt, _dur = 0.42) => {
+      let _e = jl.find((pt) => pt.life <= 0);
+      _e && (_e.life = _dur, _e.maxLife = _dur, _e.maxRadius = we, _e.mat.color.setHex(gt), _e.mat.opacity = 0.92, _e.mesh.position.set(v, Vt(v, oe) + 0.16, oe), _e.mesh.rotation.z = Math.random() * Math.PI, _e.mesh.scale.setScalar(0.35), _e.mesh.visible = true);
+    }, Ph = (v, oe, we, gt, _e, pt, Fe = 15235577, _dur = 0.24) => {
+      let vt = Zl.find((De) => De.life <= 0);
+      if (!vt) return;
+      wn.set(v, oe, we), dh.set(gt, _e, pt), Qy.subVectors(dh, wn);
+      let ft = Math.max(0.05, Qy.length());
+      vt.mesh.position.addVectors(wn, dh).multiplyScalar(0.5), vt.baseLen = ft, vt.mesh.scale.set(1, ft, 1), Qy.normalize(), fh.setFromUnitVectors(d8, Qy), vt.mesh.quaternion.copy(fh), vt.mat.color.setHex(Fe), vt.mat.opacity = 0.95, vt.life = _dur, vt.maxLife = _dur, vt.mesh.visible = true;
+    }, _spawnArcaneBurstTrails = (cx, cy, cz, colorHex, count = 4, radius = 2.4, rise = 1.6) => {
+      let baseAng = Math.random() * Math.PI * 2;
+      for (let i = 0; i < count; i++) {
+        let ang = baseAng + (i / count) * Math.PI * 2;
+        Ph(cx, cy, cz, cx + Math.cos(ang) * radius, cy + rise * (0.65 + (i % 2) * 0.4), cz + Math.sin(ang) * radius, colorHex, 0.26);
+      }
+    }, er = (v, oe, we, gt, _e = 16007006, pt = 1, Fe = false, vt = "meteor", ft = 0) => {
+      let De = S1.find((je) => !je.active);
+      if (!De) return;
+      let bt = St.clamp(v, -tt + 2, tt - 2), et = St.clamp(oe, -tt + 2, tt - 2);
+      De.active = true, De.detonated = false, De.zoneKind = vt, De.x = bt, De.z = et, De.radius = we, De.duration = gt, De.timer = gt, De.damageAmount = pt, De.tallReach = Fe, De.lingerDuration = ft, De.lingerTimer = ft, De.debuffTickAccum = 0.25, De.ringMat.color.setHex(_e), De.beamMat.color.setHex(_e), De.poolMat.color.setHex(_e);
+      let Me = Vt(bt, et);
+      De.ringMesh.position.set(bt, Me + 0.1, et), De.ringMesh.visible = true, De.beamMesh.visible = false, De.poolMesh.position.set(bt, Me + 0.08, et), De.poolMesh.scale.setScalar(we), De.poolMesh.visible = false, De.rootClusterGroup.position.set(bt, Me, et), De.rootClusterGroup.scale.set(Math.max(0.85, we * 0.45), 0.05, Math.max(0.85, we * 0.45)), De.rootClusterGroup.visible = false;
+    }, Uo = (v, oe, isCounter = false) => {
+      if (!v || v.defeated) return;
+      let wasTelegraphing = Boolean(v.pendingSkill || v.pendingMelee);
+      let wasStunned = v.stunTimer > 0.1;
+      let we = v.isBoss ? 0.36 : v.archetype === "juggernaut" ? 0.56 : 1;
+      let dur = oe * we * (wasTelegraphing ? 1.25 : 1);
+      v.stunTimer = Math.max(v.stunTimer, dur);
+      v._staggerRecoil = 1;
+      if (wasTelegraphing) {
+        v.pendingSkill = null;
+        v.pendingMelee = false;
+        v.castingTimer = 0;
+        v.meleeWindupTimer = 0;
+        v.telegraphMesh && (v.telegraphMesh.visible = false);
+      }
+      if (!wasStunned || wasTelegraphing || isCounter) {
+        let sx = v.root.position.x, sy = v.root.position.y + 1.5, sz = v.root.position.z;
+        ka(sx, sz, v.isBoss ? 3.4 : 2.5, wasTelegraphing || isCounter ? 0xfbbf24 : 0x38bdf8, 0.34);
+        wt(sx, sy, sz, wasTelegraphing || isCounter ? "#fbbf24" : "#38bdf8");
+        il(wasTelegraphing || isCounter ? "COUNTER STAGGER!" : "STAGGER!", sx, sy + 0.85, sz, "#fbbf24", wasTelegraphing || isCounter);
+        I1(wasTelegraphing || isCounter ? 11 : 5, true, wasTelegraphing || isCounter ? 8 : 3);
+      }
+    }, D3 = (v = false) => {
+      let oe = Math.max(0, fe.current - 1);
+      return Math.round(v ? 188 + oe * 14 : 100 + oe * 8);
+    }, zo = (v, oe, we, gt, _e, pt = 15) => {
+      if (Tt.filter((et) => et.active).length >= 6) return;
+      let vt = Tt.find((et) => !et.active);
+      if (!vt) return;
+      let ft = St.clamp(oe, -tt + 1.5, tt - 1.5), De = St.clamp(we, -tt + 1.5, tt - 1.5), bt = Vt(ft, De);
+      vt.active = true, vt.kind = v, vt.maxHp = gt, vt.hp = gt, vt.damage = _e, vt.life = pt, vt.attackCooldown = 0.75, vt.hitFlashTimer = 0, vt.chillTimer = 0, vt.phase = Math.random() * Math.PI * 2, vt.snakeGroup.visible = v === "snake", vt.impGroup.visible = v === "imp", vt.golemGroup.visible = v === "sprout_golem", vt.drakelingGroup.visible = v === "drakeling", vt.hpBarGroup.visible = true, vt.hpFillMesh.scale.x = 1, vt.hpFillMesh.position.x = 0, vt.root.position.set(ft, bt, De), vt.root.rotation.y = Math.atan2(le - ft, ce - De), vt.root.visible = true, Be.playBossMinionSpawn(), wt(ft, bt + 0.85, De, v === "snake" ? "#10b981" : v === "sprout_golem" ? "#22c55e" : v === "drakeling" ? "#f97316" : "#e11d48");
+    }, _n = (v, oe, we, gt, _e, pt = true) => {
+      if (!v.active || v.hp <= 0) return;
+      v.hp = Math.max(0, v.hp - Math.max(1, Math.round(oe))), v.hitFlashTimer = 0.16;
+      let Fe = St.clamp(v.root.position.x + we * Math.min(1.4, _e * 0.08), -tt + 1.2, tt - 1.2), vt = St.clamp(v.root.position.z + gt * Math.min(1.4, _e * 0.08), -tt + 1.2, tt - 1.2);
+      v.root.position.set(Fe, Vt(Fe, vt), vt);
+      let ft = v.hp / Math.max(1, v.maxHp);
+      v.hpBarGroup.visible = v.hp > 0, v.hpFillMesh.scale.x = Math.max(0.01, ft), v.hpFillMesh.position.x = -(1 - ft) * 0.37, I1(pt ? 3 : 0, true, pt ? 2 : 0), v.hp <= 0 ? (v.active = false, v.life = 0, v.root.visible = false, v.hpBarGroup.visible = false, un = Math.min(As, un + 4), pt && Tn <= 0 && (ro = Math.min(100, ro + 3)), Be.playEnemyDefeat(), wt(Fe, v.root.position.y + 0.85, vt, "#fbbf24")) : (Be.playEnemyHit(), wt(Fe, v.root.position.y + 0.75, vt, "#38bdf8"));
+    }, ss = (v, oe) => {
+      if (oo > 0) {
+        wt(le, _t + 1.1, ce, "#f59e0b");
+        return;
+      }
+      if (v === "root") {
+        let we = so > 0;
+        so = Math.max(so, oe), js = 0, we || (Be.playHammerSlam(), wt(le, _t + 0.5, ce, "#22c55e"), at.current.onEventMessage("TERJERAT AKAR! Gerak & Dash terkunci sementara!"));
+      } else if (v === "poison") {
+        let we = as > 0;
+        as = Math.max(as, oe), we || (Ch = 0.65, wt(le, _t + 1, ce, "#10b981"), at.current.onEventMessage("TERKENA RACUN! HP berkurang berkala!"));
+      } else if (v === "burn") {
+        let we = Bo > 0;
+        Bo = Math.max(Bo, oe), we || (Rh = 0.65, wt(le, _t + 1, ce, "#f97316"), at.current.onEventMessage("TERBAKAR INFERNO! Api membakar HP & melambatkan gerak!"));
+      } else if (v === "curse") {
+        let we = ns > 0;
+        ns = Math.max(ns, oe), we || (wt(le, _t + 1, ce, "#e11d48"), at.current.onEventMessage("TERKUTUK ABYSS! Kecepatan gerak menurun drastis!"));
+      }
+    }, lc = (v, oe, we = 1) => {
+      if (Zi > 0 || qt.current) return;
+      if (oo > 0) {
+        Be.playEquip(), wt(le, _t + 1.1, ce, "#f59e0b"), il("TERTAHAN", le, _t + 2.1, ce, "#fbbf24");
+        return;
+      }
+      let gt = we >= 10 ? Math.round(we) : D3(we > 1), _e = we > 1 && we !== gt ? true : gt >= 150;
+      if (Zi = 1.2 + W.current.extraInvulnSeconds, xi = _e ? 0.48 : 0.35, $y(_e ? 70 : 45), Be.playHit(), so <= 0) {
+        le += v * (_e ? 2.4 : 1.9), ce += oe * (_e ? 2.4 : 1.9);
+        let pt = Math.hypot(le, ce);
+        pt > tt && (le *= tt / pt, ce *= tt / pt);
+      }
+      wt(le, _t + 1, ce, "#ef4444"), il(`-${gt}`, le, _t + 2.15, ce, "#f43f5e", _e), at.current.onDamageTaken(gt);
+    }, To = (v, oe, we = 0, gt = 0, _e = -1) => {
+      let pt = Math.max(1, Math.round(oe));
+      if (v === "golem") {
+        if (Fa <= 0 || xe.hp <= 0) return;
+        xe.hp = Math.max(0, xe.hp - pt), xe.hitFlashTimer = 0.2;
+        let Fe = xe.hp / Math.max(1, xe.maxHp);
+        xe.hpBarGroup.visible = xe.hp > 0, xe.hpFillMesh.scale.x = Math.max(0.01, Fe), xe.hpFillMesh.position.x = -(1 - Fe) * 0.53;
+        let vt = St.clamp(xe.root.position.x + we * 0.4, -tt + 1, tt - 1), ft = St.clamp(xe.root.position.z + gt * 0.4, -tt + 1, tt - 1);
+        xe.root.position.set(vt, Vt(vt, ft), ft), Be.playEnemyHit(), wt(vt, xe.root.position.y + 1.3, ft, "#38bdf8"), xe.hp <= 0 && (Fa = 0, xe.root.visible = false, ka(vt, ft, 3.2, 14251782), wt(vt, xe.root.position.y + 1.2, ft, "#f59e0b"), at.current.onEventMessage("Golem Tanah hancur setelah menahan gempuran musuh!"));
+      } else if (v === "tiger") {
+        if (mn <= 0 || Le.hp <= 0) return;
+        Le.hp = Math.max(0, Le.hp - pt), Le.hitFlashTimer = 0.2;
+        let Fe = Le.hp / Math.max(1, Le.maxHp);
+        Le.hpBarGroup.visible = Le.hp > 0, Le.hpFillMesh.scale.x = Math.max(0.01, Fe), Le.hpFillMesh.position.x = -(1 - Fe) * 0.46;
+        let vt = St.clamp(Le.root.position.x + we * 0.55, -tt + 1, tt - 1), ft = St.clamp(Le.root.position.z + gt * 0.55, -tt + 1, tt - 1);
+        Le.root.position.set(vt, Vt(vt, ft), ft), Be.playEnemyHit(), wt(vt, Le.root.position.y + 0.9, ft, "#34d399"), Le.hp <= 0 && (mn = 0, Le.root.visible = false, ka(vt, ft, 2.6, 3462041), wt(vt, Le.root.position.y + 0.9, ft, "#34d399"), at.current.onEventMessage("Harimau Rimba tumbang setelah bertarung sengit!"));
+      } else if (v === "undead") {
+        let Fe = na[_e];
+        if (!Fe || !Fe.active || Fe.hp <= 0) return;
+        Fe.hp = Math.max(0, Fe.hp - pt), Fe.hitFlashTimer = 0.18;
+        let vt = Fe.hp / Math.max(1, Fe.maxHp);
+        Fe.hpBarGroup.visible = Fe.hp > 0, Fe.hpFillMesh.scale.x = Math.max(0.01, vt), Fe.hpFillMesh.position.x = -(1 - vt) * 0.39;
+        let ft = St.clamp(Fe.root.position.x + we * 0.45, -tt + 1, tt - 1), De = St.clamp(Fe.root.position.z + gt * 0.45, -tt + 1, tt - 1);
+        Fe.root.position.set(ft, Vt(ft, De), De), Be.playEnemyHit(), wt(ft, Fe.root.position.y + 1, De, "#34d399"), Fe.hp <= 0 && (Fe.active = false, Fe.timer = 0, Fe.root.visible = false, ka(ft, De, 2, 3462041), wt(ft, Fe.root.position.y + 1, De, "#e11d48"));
+      }
+    }, en = (v, oe, we, gt, _e, pt = true) => {
+      if (v.defeated) return;
+      let Fe = Math.max(1, Math.round(oe));
+      v.hp = Math.max(0, v.hp - Fe), v.hitFlashTimer = 0.18;
+      let vt = v.isBoss ? 0.42 : v.archetype === "juggernaut" ? 0.6 : 1;
+      v.knockVelX = we * _e * vt, v.knockVelZ = gt * _e * vt;
+      let ft = Fe >= 6 || _e >= 11;
+      if (il(`${Fe}${ft ? "!" : ""}`, v.root.position.x, v.root.position.y + (v.isBoss ? 2.8 : 2.1), v.root.position.z, ft ? "#fbbf24" : "#e2e8f0", ft), ft && Jl <= 0 && (Jl = 0.032), rt.current === "online") {
+        let bt = he.indexOf(v);
+        bt >= 0 && (at.current.onCoopHitEnemy?.(bt, Fe), at.current.onCoopActionIntent?.({ kind: "attack", dirX: we, dirZ: gt, damage: Fe, timestamp: performance.now() }));
+      }
+      I1(pt ? 5 : 0, true, pt ? 4 : 0);
+      let De = v.hp / v.maxHp;
+      v.hpBarGroup.visible = v.hp > 0 && (v.isBoss || v.hp < v.maxHp), v.hpFillMesh.scale.x = Math.max(0.01, De), v.hpFillMesh.position.x = -(1 - De) * 0.53, v.isBoss && !v.enraged && v.hp > 0 && v.hp <= v.maxHp * 0.55 && (v.enraged = true, v.skillCooldown = Math.min(v.skillCooldown, 0.7), Be.playBossEnrage(), xi = 0.32, ka(v.root.position.x, v.root.position.z, 7.2, 16007006), wt(v.root.position.x, v.root.position.y + 1.8, v.root.position.z, "#f43f5e"), at.current.onEventMessage("AWAS! Boss memasuki Fase Murka \u2014 serangan lebih cepat & ganas!")), v.hp <= 0 ? (v.defeated = true, v.pendingSkill = null, v.pendingMelee = false, v.meleeWindupTimer = 0, v.coreEyeGroup && v.coreEyeGroup.scale.setScalar(1), v.telegraphMesh.visible = false, v.respawnTimer = v.isBoss ? 20 : cn[fe.current].sentinelRespawnSec, v.root.visible = false, v.hpBarGroup.visible = false, un = Math.min(As, un + 8), pt && Tn <= 0 && (ro = Math.min(100, ro + 10)), Jl = Math.max(Jl, v.isBoss ? 0.055 : 0.036), v.isBoss ? (_h(v.root.position.x - 0.9, v.root.position.z), _h(v.root.position.x + 0.9, v.root.position.z)) : Math.random() < 0.28 && _h(v.root.position.x, v.root.position.z), Be.playEnemyDefeat(), $y(28), wt(v.root.position.x, v.root.position.y + 1.2, v.root.position.z, v.isBoss ? "#f43f5e" : "#f59e0b"), at.current.onEnemyDefeated(v.isBoss)) : (Be.playEnemyHit(), $y(14), wt(v.root.position.x, v.root.position.y + 1.2, v.root.position.z, "#38bdf8"));
+    }, Cn = (v, oe, we, gt, _e, pt, Fe, vt, ft, De, bt = 1, et = false, Me = false, je) => {
+      let Je = Jn.find((ye) => !ye.active);
+      Je && (Je.active = true, Je.vx = gt, Je.vy = _e, Je.vz = pt, Je.life = ft, Je.damage = vt, Je.isEnemy = De, Je.appliesChill = et, Je.appliesStun = Me, Je.isPiercing = je?.isPiercing ?? false, Je.homingTarget = je?.homingTarget ?? "none", Je.homingTimer = je?.homingTimer ?? (je?.homingTarget ? 1 : 0), Je.triggersChain = je?.triggersChain ?? false, Je.explodesNova = je?.explodesNova ?? false, Je.grantUlti = je?.grantUlti ?? true, Je.vampiricHeal = je?.vampiricHeal ?? 0, Je.manaOnHit = je?.manaOnHit ?? 0, Je.aoeBlastRadius = je?.aoeBlastRadius ?? 0, Je.aoeBlastColor = je?.aoeBlastColor ?? 16347926, Je.hitSet.clear(), Je.hitMinionSet.clear(), Je.mat.color.setHex(Fe), Je.mat.emissive.setHex(Fe), Je.haloMat && Je.haloMat.color.setHex(Fe), Je.mesh.quaternion.identity(), Je.mesh.scale.set(bt, je?.scaleY ?? bt, je?.scaleZ ?? bt), Je.mesh.position.set(v, oe, we), Je.mesh.visible = true);
+    }, kh = (v, oe, we, gt, _e, pt, Fe, vt, ft) => {
+      let De = mi.find((bt) => !bt.active);
+      De && (De.active = true, De.stuckTimer = 0, De.vx = gt, De.vy = _e, De.vz = pt, De.gravity = ft?.gravity ?? 3, De.life = vt, De.damage = Fe, De.isPiercing = ft?.isPiercing ?? false, De.grantUlti = ft?.grantUlti ?? true, De.hitSet.clear(), De.shaftMat.color.setHex(ft?.shaftHex ?? 8736014), De.tipMat.color.setHex(14870768), De.tipMat.emissive.setHex(ft?.tipHex ?? 1096065), De.fletchMat.color.setHex(ft?.fletchHex ?? 3462041), De.trailMat.color.setHex(ft?.tipHex ?? 7268279), De.trailMat.opacity = 0.46, De.trailMesh.visible = true, De.group.scale.setScalar(ft?.scale ?? 1), De.group.position.set(v, oe, we), wn.set(gt, _e, pt), wn.lengthSq() > 1e-4 && (wn.normalize(), fh.setFromUnitVectors(gS, wn), De.group.quaternion.copy(fh)), De.group.visible = true);
+    }, Hh = () => {
+      if ($.current !== "playing" || ie.current || qt.current) return;
+      if (ac > 0) {
+        Ki = { type: "attack", expiresAt: performance.now() + 140 };
+        return;
+      }
+      let v = Sn[de.current], oe = W.current, we = Re.current, gt = Vi[we], _e = oc >= 3 ? 0.85 : 1;
+      if (Tn > 0) {
+        let je = 0.42 * oe.attackCooldownMult * _e;
+        ac = je, T1 = je, rl = 0.22, sl = 0.36, Be.playDragonBreath();
+        let Je = null, ye = 23;
+        he.forEach((Qa) => {
+          if (Qa.defeated) return;
+          let yi = Math.hypot(Qa.root.position.x - le, Qa.root.position.z - ce);
+          yi < ye && (ye = yi, Je = Qa);
+        });
+        let Xe = Math.sin(Jt), Ye = -0.22, Dt = Math.cos(Jt);
+        if (Je) {
+          let Qa = Je, yi = Qa.root.position.x - le, lo = Qa.root.position.y + 1.2 - (_t + 0.65), ar = Qa.root.position.z - ce;
+          Jt = Math.atan2(yi, ar);
+          let Ps = Math.max(0.01, Math.hypot(yi, lo, ar));
+          Xe = yi / Ps, Ye = lo / Ps, Dt = ar / Ps;
+        }
+        let ua = Math.sin(Jt), ya = Math.cos(Jt), Oa = le + ua * 1.95, Va = _t + 0.65, Ra = ce + ya * 1.95;
+        wt(Oa, Va, Ra, "#f97316");
+        let Rn = d0 ? [-0.17, 0, 0.17] : [-0.08, 0.08], dn = Math.atan2(Xe, Dt), Ct = Math.max(0.05, Math.hypot(Xe, Dt)), ct = 26, on = Math.max(2, Math.round(2.3 * oe.skillDamageMult));
+        Rn.forEach((Qa, yi) => {
+          let lo = dn + Qa;
+          Cn(Oa, Va, Ra, Math.sin(lo) * Ct * ct, Ye * ct, Math.cos(lo) * Ct * ct, yi === 1 ? 16707722 : 16347926, on, 1.1, false, 1.42, false, false, { grantUlti: false });
+        });
+        return;
+      }
+      let pt = Lh;
+      os = pt;
+      let Fe = pt === 2;
+      Lh = (pt + 1) % 3, _d = 1.65;
+      let vt = (we === "staff" ? gt.cooldown * v.staffCooldownMult : gt.cooldown) * oe.attackCooldownMult * _e;
+      ac = vt, T1 = vt, _1 = we === "hammer" ? Fe ? 0.4 : 0.32 : we === "sword" ? Fe ? 0.34 : 0.24 : we === "bow" ? Fe ? 0.32 : 0.26 : Fe ? 0.32 : 0.25, rl = _1;
+      let ft = we === "staff" || we === "bow" ? gt.range : gt.range + 2.4, De = null, bt = ft;
+      if (he.forEach((je) => {
+        if (je.defeated) return;
+        let Je = Math.hypot(je.root.position.x - le, je.root.position.z - ce);
+        Je < bt && (bt = Je, De = je);
+      }), De) {
+        let je = De, Je = Math.atan2(je.root.position.x - le, je.root.position.z - ce);
+        (Math.abs(hh(Jt, Je)) < 2.1 || bt < (we === "staff" ? 11.5 : 4.8)) && (Jt = Je);
+      }
+      let et = Math.sin(Jt), Me = Math.cos(Jt);
+      if (we === "sword") {
+        Be.playSwordSlash(), Be.playSwordWave(Fe), le += et * (Fe ? 0.95 : 0.45), ce += Me * (Fe ? 0.95 : 0.45);
+        let je = Math.hypot(le, ce);
+        je > tt && (le *= tt / je, ce *= tt / je), y.slashArcMaterial.color.set(Fe ? "#22d3ee" : gt.colorHex), y.slashArcMesh.scale.setScalar(Fe ? 1.55 : oc >= 3 ? 1.25 : 1.08), Fe ? (y.slashArcMesh.rotation.x = -Math.PI / 2, y.slashArcMesh.rotation.y = 0, $s = -Math.PI, nc = Math.PI * 2, Rs = 0.3) : pt === 1 ? (y.slashArcMesh.rotation.x = -Math.PI / 2 - 0.36, y.slashArcMesh.rotation.y = -0.22, $s = Math.PI * 0.2, nc = -1.75, Rs = 0.22) : (y.slashArcMesh.rotation.x = -Math.PI / 2 + 0.38, y.slashArcMesh.rotation.y = 0.22, $s = -Math.PI * 0.85, nc = 1.65, Rs = 0.22), y.slashArcMesh.rotation.z = $s, y.slashArcMesh.visible = true, y.slashArcMaterial.opacity = 0.9, Sr = Rs;
+        let Je = gt.damage + v.bonusMeleeDamage + oe.weaponDamageBonus;
+        Fe ? (xi = 0.14, ka(le, ce, 4.9, 3718648), wt(le, _t + 1, ce, "#22d3ee"), Jn.forEach((ye) => {
+          !ye.active || !ye.isEnemy || Math.hypot(ye.mesh.position.x - le, ye.mesh.position.z - ce) < 3.6 && (ye.active = false, ye.mesh.visible = false, wt(ye.mesh.position.x, ye.mesh.position.y, ye.mesh.position.z, "#38bdf8"));
+        }), he.forEach((ye) => {
+          if (ye.defeated) return;
+          let Xe = ye.root.position.x - le, Ye = ye.root.position.z - ce, Dt = Math.hypot(Xe, Ye);
+          Dt <= gt.range + 1 + (ye.isBoss ? 0.6 : 0) && en(ye, Je + 1, Xe / Math.max(0.01, Dt), Ye / Math.max(0.01, Dt), 11.5);
+        }), Tt.forEach((ye) => {
+          if (!ye.active) return;
+          let Xe = ye.root.position.x - le, Ye = ye.root.position.z - ce, Dt = Math.hypot(Xe, Ye);
+          Dt <= gt.range + 1 && _n(ye, Je + 1, Xe / Math.max(0.01, Dt), Ye / Math.max(0.01, Dt), 11.5);
+        }), [-0.28, 0, 0.28].forEach((ye) => {
+          let Xe = Jt + ye;
+          Cn(le + Math.sin(Xe) * 0.9, _t + 1.1, ce + Math.cos(Xe) * 0.9, Math.sin(Xe) * 23, 0, Math.cos(Xe) * 23, 2282478, Math.max(1, Math.round(Je * 0.75)), 0.46, false, 2.6, false, false, { isPiercing: true, scaleY: 0.36, scaleZ: 1.5 });
+        })) : (he.forEach((ye) => {
+          if (ye.defeated) return;
+          let Xe = ye.root.position.x - le, Ye = ye.root.position.z - ce, Dt = Math.hypot(Xe, Ye);
+          if (Dt <= gt.range + (ye.isBoss ? 0.5 : 0)) {
+            let ua = Xe / Math.max(0.01, Dt), ya = Ye / Math.max(0.01, Dt);
+            (ua * et + ya * Me > 0.05 || Dt < 2) && en(ye, Je, ua, ya, 8.8);
+          }
+        }), Tt.forEach((ye) => {
+          if (!ye.active) return;
+          let Xe = ye.root.position.x - le, Ye = ye.root.position.z - ce, Dt = Math.hypot(Xe, Ye);
+          if (Dt <= gt.range) {
+            let ua = Xe / Math.max(0.01, Dt), ya = Ye / Math.max(0.01, Dt);
+            (ua * et + ya * Me > 0.05 || Dt < 2) && _n(ye, Je, ua, ya, 8.8);
+          }
+        }), Cn(le + et * 0.9, _t + 1.1, ce + Me * 0.9, et * 22, 0, Me * 22, 3718648, Math.max(1, Math.round(Je * 0.6)), 0.46, false, 2.3, false, false, { isPiercing: true, scaleY: 0.32, scaleZ: 1.35 }));
+      } else if (we === "hammer") {
+        Be.playHammerSlam(), xi = Fe ? 0.28 : 0.17;
+        let je = le + et * 1.3, Je = ce + Me * 1.3, ye = (Fe ? 5.8 : gt.range) + 0.2;
+        y.slashArcMaterial.color.set(gt.colorHex), y.slashArcMesh.scale.setScalar(Fe ? 1.65 : 1.38), Fe ? (y.slashArcMesh.rotation.x = -Math.PI / 2, y.slashArcMesh.rotation.y = 0, $s = -Math.PI * 0.7, nc = 1.4, Rs = 0.3) : pt === 1 ? (y.slashArcMesh.rotation.x = -Math.PI / 2 - 0.45, y.slashArcMesh.rotation.y = -0.14, $s = Math.PI * 0.15, nc = -1.3, Rs = 0.26) : (y.slashArcMesh.rotation.x = -Math.PI / 2 + 0.2, y.slashArcMesh.rotation.y = 0.12, $s = -Math.PI * 0.9, nc = 1.8, Rs = 0.26), y.slashArcMesh.rotation.z = $s, y.slashArcMesh.visible = true, y.slashArcMaterial.opacity = 0.92, Sr = Rs, ka(je, Je, ye, 16096779), wt(je, Vt(je, Je) + 0.5, Je, "#f59e0b"), Jn.forEach((Ye) => {
+          !Ye.active || !Ye.isEnemy || Math.hypot(Ye.mesh.position.x - je, Ye.mesh.position.z - Je) < ye && (Ye.active = false, Ye.mesh.visible = false, wt(Ye.mesh.position.x, Ye.mesh.position.y, Ye.mesh.position.z, "#fbbf24"));
+        });
+        let Xe = gt.damage + v.bonusMeleeDamage + oe.weaponDamageBonus;
+        if (he.forEach((Ye) => {
+          if (Ye.defeated) return;
+          let Dt = Ye.root.position.x - je, ua = Ye.root.position.z - Je;
+          if (Math.hypot(Dt, ua) <= ye + (Ye.isBoss ? 0.6 : 0)) {
+            let Oa = (Ye.root.position.x - le) / Math.max(0.01, Math.hypot(Ye.root.position.x - le, Ye.root.position.z - ce)), Va = (Ye.root.position.z - ce) / Math.max(0.01, Math.hypot(Ye.root.position.x - le, Ye.root.position.z - ce));
+            Ye.pendingSkill && (Ye.pendingSkill = null, Ye.telegraphMesh.visible = false), Uo(Ye, Fe ? 2.2 : 1.5), en(Ye, Fe ? Xe + 2 : Xe, Oa, Va, Fe ? 15 : 13);
+          }
+        }), Tt.forEach((Ye) => {
+          if (!Ye.active) return;
+          let Dt = Ye.root.position.x - je, ua = Ye.root.position.z - Je;
+          if (Math.hypot(Dt, ua) <= ye) {
+            let Oa = Math.max(0.01, Math.hypot(Ye.root.position.x - le, Ye.root.position.z - ce));
+            _n(Ye, Fe ? Xe + 2 : Xe, (Ye.root.position.x - le) / Oa, (Ye.root.position.z - ce) / Oa, Fe ? 14 : 11);
+          }
+        }), Fe) for (let Ye = 0; Ye < 3; Ye++) {
+          let Dt = 2.6 + Ye * 2.5, ua = le + et * Dt, ya = ce + Me * Dt, Oa = Vt(ua, ya), Va = L[Ye];
+          Va.life = 0.58, Va.mat.color.setHex(16347926), Va.mesh.position.set(ua, Oa + 10, ya), Va.mesh.scale.setScalar(1.15), Va.mesh.visible = true, Va.mat.opacity = 0.85, wt(ua, Oa + 0.9, ya, "#f97316"), he.forEach((Ra) => {
+            if (!Ra.defeated && Math.hypot(Ra.root.position.x - ua, Ra.root.position.z - ya) < 3) {
+              let Rn = Math.max(0.01, Math.hypot(Ra.root.position.x - le, Ra.root.position.z - ce));
+              en(Ra, Math.max(2, Math.round(Xe * 0.55)), (Ra.root.position.x - le) / Rn, (Ra.root.position.z - ce) / Rn, 10, false);
+            }
+          }), Tt.forEach((Ra) => {
+            if (Ra.active && Math.hypot(Ra.root.position.x - ua, Ra.root.position.z - ya) < 3) {
+              let Rn = Math.max(0.01, Math.hypot(Ra.root.position.x - le, Ra.root.position.z - ce));
+              _n(Ra, Math.max(2, Math.round(Xe * 0.55)), (Ra.root.position.x - le) / Rn, (Ra.root.position.z - ce) / Rn, 10, false);
+            }
+          });
+        }
+      } else if (we === "staff") {
+        Be.playStaffCast();
+        let je = et, Je = 0, ye = Me;
+        if (De) {
+          let Va = De, Ra = Va.root.position.x - le, Rn = Va.root.position.y + 1.25 - (_t + 1.25), dn = Va.root.position.z - ce, Ct = Math.max(0.01, Math.hypot(Ra, Rn, dn));
+          je = Ra / Ct, Je = Rn / Ct, ye = dn / Ct;
+        }
+        let Xe = 26, Ye = gt.damage + oe.weaponDamageBonus, Dt = Fe ? Math.max(1, Math.round(Ye * 0.8)) : Ye, ua = Math.atan2(je, ye), ya = Math.max(0.05, Math.hypot(je, ye));
+        (Fe ? [-0.24, 0, 0.24] : [0]).forEach((Va) => {
+          let Ra = ua + Va;
+          Cn(le + Math.sin(Ra) * 0.75, _t + 1.25, ce + Math.cos(Ra) * 0.75, Math.sin(Ra) * ya * Xe, Je * Xe, Math.cos(Ra) * ya * Xe, Fe ? 15235577 : 12616956, Dt, 1.05, false, Fe ? 1.22 : 1.05, false, false, { homingTarget: "enemy", homingTimer: 0.95, triggersChain: true, explodesNova: Fe });
+        });
+      } else if (we === "bow") {
+        Be.playBowShoot(Fe);
+        let je = le + et * 0.72 + Math.cos(Jt) * 0.25, Je = _t + 1.24, ye = ce + Me * 0.72 - Math.sin(Jt) * 0.25, Xe = 3, Ye = Fe ? 39 : 36, Dt = et, ua = 0.04, ya = Me;
+        if (De) {
+          let Ct = De, ct = Ct.root.position.x - je, on = Ct.root.position.y + 1.22 - Je, Qa = Ct.root.position.z - ye, lo = Math.max(0.5, Math.hypot(ct, on, Qa)) / Ye, ar = on + 0.5 * Xe * lo * lo, Ps = Math.max(0.01, Math.hypot(ct, ar, Qa));
+          Dt = ct / Ps, ua = ar / Ps, ya = Qa / Ps;
+        }
+        let Oa = gt.damage + (de.current === "ranger" ? 1 : 0) + oe.weaponDamageBonus, Va = Fe ? Math.max(2, Math.round(Oa * 0.85)) : Oa;
+        Fe && (ni && Tn <= 0 && ii <= 0 && (Vn = Math.max(Vn, 4.2), ni = false), wt(je, Je, ye, "#34d399"));
+        let Ra = Math.atan2(Dt, ya), Rn = Math.max(0.05, Math.hypot(Dt, ya));
+        (Fe ? [-0.17, 0, 0.17] : [0]).forEach((Ct) => {
+          let ct = Ra + Ct;
+          kh(je + Math.sin(ct) * 0.22, Je, ye + Math.cos(ct) * 0.22, Math.sin(ct) * Rn * Ye, ua * Ye, Math.cos(ct) * Rn * Ye, Va, 1.65, { isPiercing: Fe, grantUlti: true, gravity: Xe, tipHex: Fe ? 16498468 : 1096065, fletchHex: Fe ? 7268279 : 3462041, scale: Fe ? 1.16 : 1.02 });
+        });
+      }
+    }, P1 = () => {
+      if (!($.current !== "playing" || ie.current || qt.current)) {
+        if (Tn > 0 || ii > 0) {
+          let v = Vt(le, ce);
+          _t < v + 9.2 && (Vn = 7.4, Tn > 0 ? (Be.playDragonWing(), wt(le, _t - 0.3, ce, "#f97316")) : (Be.playJump(), wt(le, _t + 0.5, ce, "#e11d48")));
+          return;
+        }
+        ni || $l > 0 ? (Vn = 9.6, ni = false, $l = 0, Be.playJump()) : Ki = { type: "jump", expiresAt: performance.now() + 130 };
+      }
+    }, k1 = () => {
+      if (!($.current !== "playing" || ie.current || qt.current)) {
+        if (so > 0) {
+          Be.playEquip(), at.current.onEventMessage("Terjerat akar! Tidak bisa Dash atau bergerak sementara!");
+          return;
+        }
+        ol <= 0 && js <= 0 ? (js = 0.34, Zi = Math.max(Zi, 0.24), ol = W.current.dashCooldown, Be.playDash(), ka(le, ce, 2.8, 0x38bdf8, 0.3), ka(le, ce, 1.8, 0xfbbf24, 0.22), Ph(le, _t + 0.9, ce, le - Math.sin(Jt) * 3.1, _t + 0.9, ce - Math.cos(Jt) * 3.1, 0x38bdf8, 0.28), wt(le, _t + 0.8, ce, "#38bdf8")) : Ki = { type: "dash", expiresAt: performance.now() + 130 };
+      }
+    }, H1 = () => {
+      if (!($.current !== "playing" || ie.current || qt.current)) {
+        if (pu > 0) {
+          Ki = { type: "shield", expiresAt: performance.now() + 130 };
+          return;
+        }
+        if (un < 40) {
+          Be.playEquip(), at.current.onEventMessage("Mana tidak cukup! Aegis Burst butuh 40 Mana.");
+          return;
+        }
+        let _aeRad = 5.4 * (W.current?.skillRadiusMult || 1);
+        un = Math.max(0, un - 40), pu = 16, oo = Math.max(oo, 10), as = 0, so = 0, Bo = 0, ns = 0, Qs = 0, y.rootTrapGroup.visible = false, y.shieldDomeMesh.visible = true, y.pulseRing.visible = true, y.pulseRing.scale.setScalar(_aeRad / 4.2), y.pulseMaterial.color.set("#f59e0b"), y.pulseMaterial.opacity = 0.94, Js = 0.48, ka(le, ce, _aeRad, 0xf59e0b, 0.45), _spawnArcaneBurstTrails(le, _t + 1.0, ce, 0xfbbf24, 6, 2.6, 1.45), Be.playComboResonance(), wt(le, _t + 1.1, ce, "#f59e0b");
+        Jn.forEach((pr) => {
+          !pr.active || !pr.isEnemy || Math.hypot(pr.mesh.position.x - le, pr.mesh.position.z - ce) <= _aeRad && (pr.active = false, pr.mesh.visible = false);
+        });
+        let _countered = 0;
+        he.forEach((et) => {
+          if (et.defeated) return;
+          let dx = et.root.position.x - le, dz = et.root.position.z - ce, dd = Math.hypot(dx, dz);
+          if (dd <= _aeRad + (et.isBoss ? 0.6 : 0)) {
+            let isTel = Boolean(et.pendingSkill || et.pendingMelee);
+            Uo(et, isTel ? 2.4 : 1.5, true);
+            en(et, Math.max(2, Math.round(2 + (W.current?.weaponDamageBonus || 0))), dx / Math.max(0.01, dd), dz / Math.max(0.01, dd), 13.5, false);
+            _countered++;
+          }
+        });
+        rt.current === "online" && at.current.onCoopActionIntent?.({ kind: "shield", dirX: Math.sin(Jt), dirZ: Math.cos(Jt), timestamp: performance.now() }), at.current.onEventMessage(_countered > 0 ? `AEGIS BURST! ${_countered} Sentinel terkena Counter Stagger + Perisai 10 dtk!` : "Aegis Burst & Perisai aktif 10 dtk! Kebal serangan & kutukan area!");
+      }
+    }, D1 = () => {
+      if ($.current !== "playing" || ie.current || qt.current) return;
+      if (fu > 0) {
+        Ki = { type: "weapon_skill", expiresAt: performance.now() + 130 };
+        return;
+      }
+      if (un < 25) {
+        Be.playEquip(), at.current.onEventMessage("Mana tidak cukup! Relic Pulse butuh 25 Mana.");
+        return;
+      }
+      let v = Re.current, oe = Vi[v], we = Sn[de.current], gt = W.current, _eqRad = gt.skillRadiusMult || 1;
+      un = Math.max(0, un - 25), fu = oe.weaponSkillCooldown, NS = oe.weaponSkillCooldown, Tn <= 0 && (ro = Math.min(100, ro + 6 * pe.current.ultiChargeMult)), Be.playWeaponSkill(v), rt.current === "online" && at.current.onCoopActionIntent?.({ kind: "weapon_skill", dirX: Math.sin(Jt), dirZ: Math.cos(Jt), timestamp: performance.now() });
+      // Relic Pulse: resonansi sakelar kuno dalam jangkauan & counter-stagger Sentinel yang sedang telegraph
+      let _pulseRad = 6.6 * _eqRad;
+      if (!runeSwitch.activated && Math.hypot(le - runeSwitch.x, ce - runeSwitch.z) <= _pulseRad) {
+        _activateRuneSwitch();
+      }
+      wh.forEach((shOrb) => {
+        if (shOrb.active && Math.hypot(shOrb.mesh.position.x - le, shOrb.mesh.position.z - ce) <= _pulseRad * 1.4) {
+          shOrb.attracted = true;
+        }
+      });
+      he.forEach((et) => {
+        if (et.defeated) return;
+        let dd = Math.hypot(et.root.position.x - le, et.root.position.z - ce);
+        if (dd <= _pulseRad && (et.pendingSkill || et.pendingMelee)) {
+          Uo(et, 1.8, true);
+        }
+      });
+      let _e = le + Math.sin(Jt) * 8.5, pt = _t + 1.25, Fe = ce + Math.cos(Jt) * 8.5, vt = 21;
+      he.forEach((et) => {
+        if (et.defeated) return;
+        let Me = Math.hypot(et.root.position.x - le, et.root.position.z - ce);
+        Me < vt && (vt = Me, _e = et.root.position.x, pt = et.root.position.y + 1.25, Fe = et.root.position.z);
+      }), Tt.forEach((et) => {
+        if (!et.active) return;
+        let Me = Math.hypot(et.root.position.x - le, et.root.position.z - ce);
+        Me < vt && (vt = Me, _e = et.root.position.x, pt = et.root.position.y + 0.85, Fe = et.root.position.z);
+      }), vt < 21 && (Jt = Math.atan2(_e - le, Fe - ce));
+      let ft = Math.sin(Jt), De = Math.cos(Jt), bt = oe.damage + we.bonusMeleeDamage + gt.weaponDamageBonus;
+      if (y.pulseRing.visible = true, y.pulseRing.scale.setScalar(_eqRad), y.pulseMaterial.color.set(oe.colorHex), y.pulseMaterial.opacity = 0.9, Js = 0.44, _spawnArcaneBurstTrails(le, _t + 1.1, ce, v === "sword" ? 0x22d3ee : v === "hammer" ? 0xf59e0b : v === "staff" ? 0xe879f9 : 0x34d399, 4, 2.2 * _eqRad, 1.3), v === "sword") {
+        oi = "sword_tempest", Er = 0.42, wo = 0.42;
+        let et = le, Me = ce;
+        le = St.clamp(le + ft * 2.35, -tt + 1, tt - 1), ce = St.clamp(ce + De * 2.35, -tt + 1, tt - 1), _t = Vt(le, ce), Zi = Math.max(Zi, 0.6), xi = 0.24;
+        for (let ye = 0; ye <= 2; ye++) {
+          let Xe = ye / 2, Ye = et + (le - et) * Xe, Dt = Me + (ce - Me) * Xe;
+          wt(Ye, Vt(Ye, Dt) + 1, Dt, "#22d3ee");
+        }
+        let _swRad = 4.8 * _eqRad;
+        y.slashArcMaterial.color.set("#22d3ee"), y.slashArcMesh.scale.setScalar(1.85 * _eqRad), y.slashArcMesh.rotation.x = -Math.PI / 2, y.slashArcMesh.rotation.y = 0, $s = -Math.PI, nc = Math.PI * 2.5, Rs = 0.38, y.slashArcMesh.rotation.z = $s, y.slashArcMesh.visible = true, y.slashArcMaterial.opacity = 0.96, Sr = Rs, ka(le, ce, 5.6 * _eqRad, 3718648), Jn.forEach((ye) => {
+          !ye.active || !ye.isEnemy || Math.hypot(ye.mesh.position.x - le, ye.mesh.position.z - ce) < _swRad && (ye.active = false, ye.mesh.visible = false);
+        });
+        let je = Math.max(3, Math.round(bt * 1.45));
+        he.forEach((ye) => {
+          if (ye.defeated) return;
+          let Xe = ye.root.position.x - le, Ye = ye.root.position.z - ce, Dt = Math.hypot(Xe, Ye);
+          Dt <= _swRad + (ye.isBoss ? 0.6 : 0) && en(ye, je, Xe / Math.max(0.01, Dt), Ye / Math.max(0.01, Dt), 12, false);
+        }), Tt.forEach((ye) => {
+          if (!ye.active) return;
+          let Xe = ye.root.position.x - le, Ye = ye.root.position.z - ce, Dt = Math.hypot(Xe, Ye);
+          Dt <= _swRad && _n(ye, je, Xe / Math.max(0.01, Dt), Ye / Math.max(0.01, Dt), 12, false);
+        });
+        let Je = Math.max(2, Math.round(bt * 0.95));
+        [-0.42, -0.21, 0, 0.21, 0.42].forEach((ye) => {
+          let Xe = Jt + ye;
+          Cn(le + Math.sin(Xe) * 0.95, _t + 1.15, ce + Math.cos(Xe) * 0.95, Math.sin(Xe) * 26, 0, Math.cos(Xe) * 26, 2282478, Je, 0.6, false, 2.4, false, false, { isPiercing: true, scaleY: 0.28, scaleZ: 2.8, grantUlti: false });
+        }), at.current.onEventMessage(`SKILL SENJATA: ${oe.weaponSkillName}! Terjangan badai & 5 Sabit Aether!`);
+      } else if (v === "hammer") {
+        oi = "hammer_quake", Er = 0.5, wo = 0.5, ni && Tn <= 0 && ii <= 0 && (Vn = Math.max(Vn, 5.2), ni = false);
+        let et = St.clamp(le + ft * 2, -tt + 1.5, tt - 1.5), Me = St.clamp(ce + De * 2, -tt + 1.5, tt - 1.5);
+        Sd = 0.22, M3 = et, E3 = Me, b1 = ft, M1 = De, E1 = Math.max(4, Math.round(bt * 1.55)), wt(le, _t + 1.8, ce, "#fbbf24"), at.current.onEventMessage(`SKILL SENJATA: ${oe.weaponSkillName}! Lompatan gempa & 3 pilar magma!`);
+      } else if (v === "staff") {
+        oi = "staff_channel", Er = 0.46, wo = 0.46;
+        let et = le + ft * 0.55, Me = _t + 2.45, je = ce + De * 0.55, Je = _e - le, ye = pt - (_t + 1.35), Xe = Fe - ce, Ye = Math.max(0.01, Math.hypot(Je, ye, Xe)), Dt = Math.max(0.05, Math.hypot(Je, Xe)), ua = Math.atan2(Je, Xe), ya = St.clamp(ye / Ye + 0.22, -0.25, 0.55), Oa = Math.sqrt(Math.max(0.15, 1 - ya * ya)), Va = 23.5, Ra = Math.max(2, Math.round(bt * 1.1));
+        ka(le, ce, 4.4 * _eqRad, 15235577), wt(et, Me, je, "#e879f9"), [-0.4, -0.2, 0, 0.2, 0.4].forEach((Rn, dn) => {
+          let Ct = ua + Rn, ct = et + Math.sin(Ct) * 1.15, on = Me + (dn % 2 === 0 ? 0.3 : -0.1), Qa = je + Math.cos(Ct) * 1.15;
+          dn % 2 === 0 && Ph(et, Me, je, ct, on, Qa, 15235577), Cn(ct, on, Qa, Math.sin(Ct) * Oa * Va, ya * Va, Math.cos(Ct) * Oa * Va, dn % 2 === 0 ? 15235577 : 12616956, Ra, 1.35, false, 1.35, false, false, { homingTarget: "enemy", homingTimer: 1.3, triggersChain: true, explodesNova: dn === 2, grantUlti: false });
+        }), at.current.onEventMessage(`SKILL SENJATA: ${oe.weaponSkillName}! 5 Bola Astral berantai petir meluncur!`);
+      } else {
+        oi = "bow_sky", Er = 0.48, wo = 0.48;
+        let et = St.clamp(_e, -tt + 2.5, tt - 2.5), Me = St.clamp(Fe, -tt + 2.5, tt - 2.5), je = Vt(et, Me), Je = le + ft * 0.45, ye = _t + 1.95, Xe = ce + De * 0.45, Ye = et - Je, Dt = Me - Xe;
+        kh(Je, ye, Xe, Ye * 0.42, 44, Dt * 0.42, Math.max(2, Math.round(bt * 0.9)), 0.44, { isPiercing: true, grantUlti: false, gravity: 1.4, shaftHex: 16498468, tipHex: 16707722, fletchHex: 1096065, scale: 1.45 }), wt(Je, ye + 0.3, Xe, "#fef08a"), ka(et, Me, 5.7 * _eqRad, 3462041), a0 = true, bh = 0.36, Mh = 1.35, n0 = 0, Eh = 18, i0 = et, o0 = Me, AS = Math.max(2, Math.round(bt * 0.78)), v1 = false, br.position.set(et, je + 0.12, Me), br.scale.setScalar(_eqRad), br.visible = true, y1.opacity = 0.78, at.current.onEventMessage(`SKILL SENJATA: ${oe.weaponSkillName}! Panah sinyal melesat ke langit \u2014 hujan panah turun!`);
+      }
+    }, N1 = () => {
+      if ($.current !== "playing" || ie.current || qt.current) return;
+      if (hu > 0) {
+        Ki = { type: "skill", expiresAt: performance.now() + 130 };
+        return;
+      }
+      if (un < 40) {
+        Be.playEquip(), at.current.onEventMessage("Mana tidak cukup! Butuh 40 Mana \u2014 serang musuh untuk isi Mana.");
+        return;
+      }
+      let v = de.current, oe = Sn[v], we = W.current, _e = oc >= 3 && un >= 60, _skRad = we.skillRadiusMult || 1;
+      un = Math.max(0, un - (_e ? 60 : 40)), hu = we.skillCooldown, BS = we.skillCooldown, rt.current === "online" && at.current.onCoopActionIntent?.({ kind: "skill", dirX: Math.sin(Jt), dirZ: Math.cos(Jt), timestamp: performance.now() }), _e ? (Be.playComboResonance(), I1(10, true, 0)) : Tn <= 0 && (ro = Math.min(100, ro + 6 * pe.current.ultiChargeMult)), y.pulseRing.visible = true, y.pulseRing.scale.setScalar(_skRad), y.pulseMaterial.color.set(oe.accentHex), y.pulseMaterial.opacity = 0.92, Js = 0.45, _spawnArcaneBurstTrails(le, _t + 1.05, ce, v === "ranger" ? 0x34d399 : v === "paladin" ? 0xfbbf24 : v === "mage" ? 0xe11d48 : 0xf97316, _e ? 6 : 4, (_e ? 3.2 : 2.3) * _skRad, 1.5);
+      let Fe = Math.sin(Jt), vt = Math.cos(Jt);
+      if (v === "ranger") {
+        oi = "ranger_wind", Er = 0.44, wo = 0.44, ni && Tn <= 0 && ii <= 0 && (Vn = Math.max(Vn, 4), ni = false), Be.playSkillVolley(), Be.playBowShoot(_e), ts = Math.max(ts, _e ? 5.5 : 3.5), Zi = Math.max(Zi, 0.75);
+        let ft = (_e ? 6.2 : 4.8) * _skRad;
+        ka(le, ce, ft, _e ? 16498468 : 3462041), ka(le, ce, ft * 0.65, 7268279), wt(le, _t + 1.1, ce, _e ? "#fbbf24" : "#34d399"), Jn.forEach((Me) => {
+          !Me.active || !Me.isEnemy || Math.hypot(Me.mesh.position.x - le, Me.mesh.position.z - ce) < ft && (Me.active = false, Me.mesh.visible = false);
+        });
+        let De = Math.round((_e ? 4 : 2) * we.skillDamageMult);
+        he.forEach((Me) => {
+          if (Me.defeated) return;
+          let je = Me.root.position.x - le, Je = Me.root.position.z - ce, ye = Math.hypot(je, Je);
+          ye <= ft + (Me.isBoss ? 0.5 : 0) && (Me.chillTimer = Math.max(Me.chillTimer, _e ? 4.2 : 3), en(Me, De, je / Math.max(0.01, ye), Je / Math.max(0.01, ye), 11.5, false));
+        }), Tt.forEach((Me) => {
+          if (!Me.active) return;
+          let je = Me.root.position.x - le, Je = Me.root.position.z - ce, ye = Math.hypot(je, Je);
+          ye <= ft && (Me.chillTimer = Math.max(Me.chillTimer, _e ? 4.2 : 3), _n(Me, De, je / Math.max(0.01, ye), Je / Math.max(0.01, ye), 11.5, false));
+        });
+        let bt = _e ? [-0.52, -0.39, -0.26, -0.13, 0, 0.13, 0.26, 0.39, 0.52] : [-0.32, -0.16, 0, 0.16, 0.32], et = Math.max(2, Math.round((_e ? 3.2 : 2.4) * we.skillDamageMult));
+        bt.forEach((Me) => {
+          let je = Jt + Me, Je = 35;
+          kh(le + Math.sin(je) * 0.75, _t + 1.24, ce + Math.cos(je) * 0.75, Math.sin(je) * Je, 1.1, Math.cos(je) * Je, et, 1.45, { isPiercing: _e, grantUlti: false, gravity: 2.8, tipHex: _e ? 16498468 : 3462041, fletchHex: 3462041, scale: _e ? 1.12 : 1 });
+        }), at.current.onEventMessage(_e ? "COMBO SKILL: Jaring Angin Rimba! Pusaran badai, 9 panah penembus & Sprint 5.5 dtk!" : "Jaring Angin Rimba! Dorong musuh, 5 panah zamrud & Sprint cepat!");
+      } else if (v === "paladin") {
+        oi = "paladin_pray", Er = 0.48, wo = 0.48, Be.playHammerSlam(), Be.playSkyJudgement(), xi = _e ? 0.34 : 0.22, as = 0, so = 0, Bo = 0, ns = 0, y.rootTrapGroup.visible = false;
+        let ft = _e ? 150 : 95;
+        at.current.onHealPickup(ft);
+        let De = (_e ? 6.6 : 5.4) * _skRad;
+        ka(le, ce, De, 16096779), wt(le, _t + 1.1, ce, "#fbbf24");
+        let bt = L[3];
+        bt.life = 0.65, bt.mat.color.setHex(16707722), bt.mesh.position.set(le, _t + 10, ce), bt.mesh.scale.setScalar(1.3), bt.mesh.visible = true, bt.mat.opacity = 0.85, Jn.forEach((Me) => {
+          !Me.active || !Me.isEnemy || Math.hypot(Me.mesh.position.x - le, Me.mesh.position.z - ce) < De && (Me.active = false, Me.mesh.visible = false);
+        });
+        let et = Math.round((_e ? 6 : 4) * we.skillDamageMult);
+        if (he.forEach((Me) => {
+          if (Me.defeated) return;
+          let je = Me.root.position.x - le, Je = Me.root.position.z - ce, ye = Math.hypot(je, Je);
+          ye <= De + (Me.isBoss ? 0.6 : 0) && (Me.pendingSkill && (Me.pendingSkill = null, Me.telegraphMesh.visible = false), Uo(Me, _e ? 2.4 : 1.7), en(Me, et, je / Math.max(0.01, ye), Je / Math.max(0.01, ye), 12, false));
+        }), Tt.forEach((Me) => {
+          if (!Me.active) return;
+          let je = Me.root.position.x - le, Je = Me.root.position.z - ce, ye = Math.hypot(je, Je);
+          ye <= De && _n(Me, et, je / Math.max(0.01, ye), Je / Math.max(0.01, ye), 11, false);
+        }), _e) {
+          let Me = he.filter((Je) => !Je.defeated).sort((Je, ye) => Math.hypot(Je.root.position.x - le, Je.root.position.z - ce) - Math.hypot(ye.root.position.x - le, ye.root.position.z - ce)), je = Math.max(3, Math.round(3.5 * we.skillDamageMult));
+          for (let Je = 0; Je < 3; Je++) {
+            let ye = Jt + (Je - 1) * 0.75, Xe = St.clamp(le + Math.sin(ye) * 4.8, -tt + 1.5, tt - 1.5), Ye = St.clamp(ce + Math.cos(ye) * 4.8, -tt + 1.5, tt - 1.5);
+            Me[Je] && (Xe = Me[Je].root.position.x, Ye = Me[Je].root.position.z);
+            let Dt = Vt(Xe, Ye), ua = L[Je];
+            ua.life = 0.74, ua.mat.color.setHex(16498468), ua.mesh.position.set(Xe, Dt + 10, Ye), ua.mesh.scale.setScalar(1.25), ua.mesh.visible = true, ua.mat.opacity = 0.9, ka(Xe, Ye, 3.2, 16498468), wt(Xe, Dt + 1.2, Ye, "#fbbf24"), he.forEach((ya) => {
+              if (ya.defeated) return;
+              let Oa = ya.root.position.x - Xe, Va = ya.root.position.z - Ye, Ra = Math.hypot(Oa, Va);
+              Ra <= 3.4 && (Uo(ya, 1.4), en(ya, je, Oa / Math.max(0.01, Ra), Va / Math.max(0.01, Ra), 8, false));
+            });
+          }
+        }
+        at.current.onEventMessage(_e ? "COMBO SKILL: Benteng Cahaya Suci! Pulih +150 HP, 3 Pilar Cahaya & Stun area!" : "Benteng Cahaya Suci! Pulih +95 HP, murnikan kutukan & hentikan musuh!");
+      } else if (v === "mage") {
+        oi = "mage_necro", Er = 0.48, wo = 0.48, Be.playUndeadRise(), Be.playDarkCurse(), ol = 0;
+        let ft = Math.min(4, 2 + Math.floor((we.level - 1) / 4) + (_e ? 1 : 0)), De = 5 + Math.floor(we.level * 1.5);
+        na.forEach((Me, je) => {
+          Me.active = false, Me.hp = 0, Me.timer = 0, Me.root.visible = false, Me.hpBarGroup.visible = false, du[je] = 0;
+        });
+        for (let Me = 0; Me < ft; Me++) {
+          let je = na[Me], Je = Me / ft * Math.PI * 2 + Jt, ye = le + Math.sin(Je) * 2.7, Xe = ce + Math.cos(Je) * 2.7, Ye = Math.hypot(ye, Xe);
+          Ye > tt - 1 && (ye *= (tt - 1) / Ye, Xe *= (tt - 1) / Ye);
+          let Dt = Vt(ye, Xe);
+          je.active = true, je.maxHp = De, je.hp = De, je.timer = 12, je.attackCooldown = 0.45 + Me * 0.1, je.swingAnimTimer = 0, je.hitFlashTimer = 0, je.hpBarGroup.visible = true, je.hpFillMesh.scale.x = 1, je.hpFillMesh.position.x = 0, du[Me] = 0.45, je.root.position.set(ye, Dt - 1.35, Xe), je.root.rotation.y = Je, je.root.visible = true, ka(ye, Xe, 1.9, 3462041), wt(ye, Dt + 0.65, Xe, "#34d399");
+        }
+        let bt = _e ? 6.2 : 4.8;
+        ka(le, ce, bt, 14753096);
+        let et = Math.max(2, Math.round((_e ? 3 : 2) * we.skillDamageMult));
+        if (he.forEach((Me) => {
+          if (Me.defeated) return;
+          let je = Me.root.position.x - le, Je = Me.root.position.z - ce, ye = Math.hypot(je, Je);
+          ye <= bt + (Me.isBoss ? 0.5 : 0) && (Me.chillTimer = Math.max(Me.chillTimer, 2.8), _e && Ph(Me.root.position.x, Me.root.position.y + 1.2, Me.root.position.z, le, _t + 1.2, ce, 14753096), en(Me, et, je / Math.max(0.01, ye), Je / Math.max(0.01, ye), 7.5, false));
+        }), Tt.forEach((Me) => {
+          if (!Me.active) return;
+          let je = Me.root.position.x - le, Je = Me.root.position.z - ce, ye = Math.hypot(je, Je);
+          ye <= bt && (Me.chillTimer = Math.max(Me.chillTimer, 2.8), _n(Me, et, je / Math.max(0.01, ye), Je / Math.max(0.01, ye), 7.5, false));
+        }), wh.forEach((Me) => {
+          Me.active && (Me.attracted = true);
+        }), _e) {
+          at.current.onHealPickup(100);
+          for (let Me = 0; Me < 6; Me++) {
+            let je = Me / 6 * Math.PI * 2 + Jt;
+            Cn(le + Math.sin(je) * 0.9, _t + 1.25, ce + Math.cos(je) * 0.9, Math.sin(je) * 21, 0, Math.cos(je) * 21, 14753096, 2, 0.85, false, 1.1, true, false, { grantUlti: false });
+          }
+        }
+        at.current.onEventMessage(_e ? `COMBO SKILL: Bangkitkan ${ft} Mayat Hidup (${De} HP) + Sedot Darah +100 HP!` : `Bangkitkan ${ft} Mayat Hidup (${De} HP, 12 dtk) dari dalam tanah!`);
+      } else if (v === "dragon_tamer") {
+        oi = "fire_cast", Er = 0.46, wo = 0.46, Be.playFireBurst(), xi = 0.24;
+        let ft = null, De = 20;
+        if (he.forEach((Xe) => {
+          if (Xe.defeated) return;
+          let Ye = Math.hypot(Xe.root.position.x - le, Xe.root.position.z - ce);
+          Ye < De && (De = Ye, ft = Xe);
+        }), ft) {
+          let Xe = ft;
+          Jt = Math.atan2(Xe.root.position.x - le, Xe.root.position.z - ce);
+        }
+        let bt = Math.sin(Jt), et = Math.cos(Jt);
+        wt(le + bt * 1.1, _t + 1.3, ce + et * 1.1, "#fef08a");
+        let Me = _e ? 14 : 8, je = Math.round(3 * we.skillDamageMult);
+        for (let Xe = 0; Xe < Me; Xe++) {
+          let Ye = _e ? Xe / Me * Math.PI * 2 + Jt : Jt + (Xe - (Me - 1) / 2) * 0.19, Dt = _e ? 24 : 26;
+          Cn(le + Math.sin(Ye) * 0.9, _t + 1.25, ce + Math.cos(Ye) * 0.9, Math.sin(Ye) * Dt, 0, Math.cos(Ye) * Dt, Xe % 2 === 0 ? 16347926 : 15680580, je, 0.95, false, 1.38, false, false, { grantUlti: false });
+        }
+        let Je = he.filter((Xe) => !Xe.defeated).sort((Xe, Ye) => Math.hypot(Xe.root.position.x - le, Xe.root.position.z - ce) - Math.hypot(Ye.root.position.x - le, Ye.root.position.z - ce)), ye = Math.round(4 * we.skillDamageMult);
+        for (let Xe = 0; Xe < 3; Xe++) {
+          let Ye = L[Xe], Dt = le + Math.sin(Jt + (Xe - 1) * 0.45) * 5.2, ua = ce + Math.cos(Jt + (Xe - 1) * 0.45) * 5.2;
+          Je[Xe] && (Dt = Je[Xe].root.position.x, ua = Je[Xe].root.position.z);
+          let ya = Vt(Dt, ua);
+          Ye.life = 0.65, Ye.mat.color.setHex(16347926), Ye.mesh.position.set(Dt, ya + 10, ua), Ye.mesh.scale.setScalar(1.15), Ye.mesh.visible = true, Ye.mat.opacity = 0.88, ka(Dt, ua, 3.3, 16347926), wt(Dt, ya + 1.2, ua, "#f97316"), he.forEach((Oa) => {
+            if (Oa.defeated) return;
+            let Va = Oa.root.position.x - Dt, Ra = Oa.root.position.z - ua, Rn = Math.hypot(Va, Ra);
+            Rn <= 3.6 && en(Oa, ye, Va / Math.max(0.01, Rn), Ra / Math.max(0.01, Rn), 8.5, false);
+          }), Tt.forEach((Oa) => {
+            if (!Oa.active) return;
+            let Va = Oa.root.position.x - Dt, Ra = Oa.root.position.z - ua, Rn = Math.hypot(Va, Ra);
+            Rn <= 3.6 && _n(Oa, ye, Va / Math.max(0.01, Rn), Ra / Math.max(0.01, Rn), 8.5, false);
+          });
+        }
+        if (_e) {
+          ka(le, ce, 7.5, 15680580);
+          let Xe = Math.round(5 * we.skillDamageMult);
+          he.forEach((Ye) => {
+            if (Ye.defeated) return;
+            let Dt = Ye.root.position.x - le, ua = Ye.root.position.z - ce, ya = Math.hypot(Dt, ua);
+            ya < 7.5 && (Uo(Ye, 2), en(Ye, Xe, Dt / Math.max(0.01, ya), ua / Math.max(0.01, ya), 11, false));
+          }), Tt.forEach((Ye) => {
+            if (!Ye.active) return;
+            let Dt = Ye.root.position.x - le, ua = Ye.root.position.z - ce, ya = Math.hypot(Dt, ua);
+            ya < 7.5 && _n(Ye, Xe, Dt / Math.max(0.01, ya), ua / Math.max(0.01, ya), 11, false);
+          });
+        }
+        wt(le, _t + 1, ce, "#f97316"), at.current.onEventMessage(_e ? "COMBO SKILL! Badai Semburan Api Neraka 14 bola api + Gelombang Inferno!" : "Semburan Api Neraka! Hujan bola api & 3 pilar magma membakar musuh!");
+      }
+    }, US = () => {
+      if ($.current !== "playing" || ie.current || qt.current || ro < 100) return;
+      let v = de.current, oe = Sn[v], we = W.current;
+      ro = 0, oc += 3, sc = R1 + pe.current.comboWindowBonusSec, xi = 0.42, $y(65), Be.playUltimate(), rt.current === "online" && at.current.onCoopActionIntent?.({ kind: "ulti", dirX: Math.sin(Jt), dirZ: Math.cos(Jt), timestamp: performance.now() }), y.pulseRing.visible = true, y.pulseRing.scale.setScalar(1), y.pulseMaterial.color.set(oe.accentHex), y.pulseMaterial.opacity = 0.95, Js = 0.55;
+      let gt = Math.sin(Jt), _e = Math.cos(Jt);
+      if (oi = v === "paladin" ? "hammer_quake" : "ulti_roar", Er = 0.52, wo = 0.52, v === "ranger") {
+        Be.playTigerRoar(), Be.playBowShoot(true), Zi = Math.max(Zi, 1.6), ts = Math.max(ts, 4.5);
+        let pt = le + gt * 2.2, Fe = ce + _e * 2.2, vt = Math.hypot(pt, Fe);
+        vt > tt - 1 && (pt *= (tt - 1) / vt, Fe *= (tt - 1) / vt);
+        let ft = Vt(pt, Fe);
+        mn = 14, hi = 0.35, pi = 0, jo = true;
+        let De = 14 + Math.floor(we.level * 0.8);
+        Le.maxHp = De, Le.hp = De, Le.hitFlashTimer = 0, Le.hpBarGroup.visible = true, Le.hpFillMesh.scale.x = 1, Le.hpFillMesh.position.x = 0, Le.root.position.set(pt, ft, Fe), Le.root.rotation.y = Jt, Le.root.scale.setScalar(1.42), Le.root.visible = true, ka(pt, Fe, 5.2, 16498468), wt(pt, ft + 0.95, Fe, "#fbbf24");
+        let bt = Math.max(3, Math.round(4.2 * we.ultiDamageMult));
+        for (let et = 0; et < 12; et++) {
+          let Me = et / 12 * Math.PI * 2 + Jt, je = 36;
+          kh(le + Math.sin(Me) * 0.9, _t + 1.25, ce + Math.cos(Me) * 0.9, Math.sin(Me) * je, 1.4, Math.cos(Me) * je, bt, 1.45, { isPiercing: true, grantUlti: false, gravity: 2.6, tipHex: 16498468, fletchHex: 1096065, scale: 1.2 });
+        }
+        at.current.onEventMessage("ULTI: Panggil Harimau Agung! Harimau Rimba (14 dtk) + Badai 12 Panah Penembus!");
+      } else if (v === "paladin") {
+        Be.playGolemSummon(), Be.playHammerSlam(), Be.playSkyJudgement(), xi = 0.55, f0 = "hammer", ic = 0.52, rl = 0.4, at.current.onHealPickup(140);
+        let pt = le + gt * 2.5, Fe = ce + _e * 2.5, vt = Math.hypot(pt, Fe);
+        vt > tt - 1 && (pt *= (tt - 1) / vt, Fe *= (tt - 1) / vt);
+        let ft = Vt(pt, Fe);
+        Fa = 14, Ua = 1.1, pn = 0.36, jn = true;
+        let De = 16 + Math.floor(we.level * 0.9);
+        xe.maxHp = De, xe.hp = De, xe.hitFlashTimer = 0, xe.hpBarGroup.visible = true, xe.hpFillMesh.scale.x = 1, xe.hpFillMesh.position.x = 0, xe.root.position.set(pt, ft, Fe), xe.root.rotation.y = Jt, xe.root.scale.setScalar(1.3), xe.root.visible = true;
+        let bt = le + gt * 1.9, et = ce + _e * 1.9, Me = Math.hypot(bt, et);
+        Me > tt - 1 && (bt *= (tt - 1) / Me, et *= (tt - 1) / Me);
+        let je = Vt(bt, et);
+        ma.position.set(bt, je + 0.05, et), ma.rotation.y = Jt, ma.visible = true, Eo = 4.5, Ia.forEach((ye) => {
+          ye.mat.opacity = ye.baseOpacity;
+        }), ka(bt, et, 7.2, 16096779), wt(bt, je + 0.9, et, "#fbbf24"), Jn.forEach((ye) => {
+          !ye.active || !ye.isEnemy || Math.hypot(ye.mesh.position.x - bt, ye.mesh.position.z - et) < 7.2 && (ye.active = false, ye.mesh.visible = false);
+        });
+        let Je = Math.max(4, Math.round(6 * we.ultiDamageMult));
+        he.forEach((ye) => {
+          if (ye.defeated) return;
+          let Xe = ye.root.position.x - bt, Ye = ye.root.position.z - et, Dt = Math.hypot(Xe, Ye);
+          if (Dt <= 7.2 + (ye.isBoss ? 0.6 : 0)) {
+            Uo(ye, 2.8);
+            let ua = Math.max(0.01, Dt);
+            en(ye, Je, Xe / ua, Ye / ua, 14, false);
+          }
+        }), Tt.forEach((ye) => {
+          if (!ye.active) return;
+          let Xe = ye.root.position.x - bt, Ye = ye.root.position.z - et, Dt = Math.hypot(Xe, Ye);
+          if (Dt <= 7.2) {
+            let ua = Math.max(0.01, Dt);
+            _n(ye, Je, Xe / ua, Ye / ua, 13, false);
+          }
+        }), at.current.onEventMessage("ULTI: Golem Titan & Gempa Palu! Golem Batu (14 dtk), retakan tanah & pulih +140 HP!");
+      } else if (v === "mage") {
+        ol = 0, ii = 9 + Math.min(2, (we.level - 1) * 0.25), Vn = 6.6, ni = false, y.witchWingsGroup.visible = true, Be.playBatScreech(), Be.playDarkCurse(), ea = true, Et = St.clamp(le + gt * 5.2, -tt + 1.5, tt - 1.5), Ot = St.clamp(ce + _e * 5.2, -tt + 1.5, tt - 1.5), Pt = 3.6, Zt = 0.65, j.position.set(Et, Vt(Et, Ot) + 1.4, Ot), j.visible = true;
+        let pt = Math.min(8, 4 + Math.floor((we.level - 1) / 2)), Fe = Math.max(2, Math.round((2.6 + we.level * 0.45) * we.ultiDamageMult)), vt = 0;
+        for (let bt = 0; bt < Lt.length && vt < pt; bt++) {
+          let et = Lt[bt];
+          if (et.active) continue;
+          let Me = vt / pt * Math.PI * 2 + Jt;
+          et.active = true, et.life = 4.8, et.maxLife = 4.8, et.damage = Fe, et.orbitPhase = vt * 1.1, et.vx = Math.sin(Me) * 12, et.vy = 2.8, et.vz = Math.cos(Me) * 12, et.root.position.set(le + Math.sin(Me) * 1, _t + 1.8, ce + Math.cos(Me) * 1), et.root.rotation.y = Me, et.root.visible = true, vt += 1;
+        }
+        let ft = he.filter((bt) => !bt.defeated).sort((bt, et) => Math.hypot(bt.root.position.x - le, bt.root.position.z - ce) - Math.hypot(et.root.position.x - le, et.root.position.z - ce)), De = Math.max(3, Math.round(3.5 * we.ultiDamageMult));
+        for (let bt = 0; bt < 3; bt++) {
+          let et = L[bt], Me = le + Math.cos(bt / 3 * Math.PI * 2) * 5.8, je = ce + Math.sin(bt / 3 * Math.PI * 2) * 5.8;
+          ft[bt] && (Me = ft[bt].root.position.x, je = ft[bt].root.position.z);
+          let Je = Vt(Me, je);
+          et.life = 0.85, et.mat.color.setHex(14753096), et.mesh.position.set(Me, Je + 10, je), et.mesh.scale.setScalar(1.4), et.mesh.visible = true, et.mat.opacity = 0.9, wt(Me, Je + 1.4, je, "#e11d48"), he.forEach((ye) => {
+            if (!ye.defeated && Math.hypot(ye.root.position.x - Me, ye.root.position.z - je) <= 4.5) {
+              ye.chillTimer = Math.max(ye.chillTimer, 3), Uo(ye, 2);
+              let Ye = Math.max(0.01, Math.hypot(ye.root.position.x - le, ye.root.position.z - ce));
+              en(ye, De, (ye.root.position.x - le) / Ye, (ye.root.position.z - ce) / Ye, 9.5, false);
+            }
+          }), Tt.forEach((ye) => {
+            if (ye.active && Math.hypot(ye.root.position.x - Me, ye.root.position.z - je) <= 4.5) {
+              let Ye = Math.max(0.01, Math.hypot(ye.root.position.x - le, ye.root.position.z - ce));
+              _n(ye, De, (ye.root.position.x - le) / Ye, (ye.root.position.z - ce) / Ye, 9.5, false);
+            }
+          });
+        }
+        wh.forEach((bt) => {
+          bt.active && (bt.attracted = true);
+        }), at.current.onEventMessage(`ULTI: Penyihir Iblis Bersayap! Terbang gelap, ${pt} Kelelawar (${Fe} Dmg) & Pusaran Abyss!`);
+      } else if (v === "dragon_tamer") {
+        let pt = null, Fe = 22;
+        if (he.forEach((De) => {
+          if (De.defeated) return;
+          let bt = Math.hypot(De.root.position.x - le, De.root.position.z - ce);
+          bt < Fe && (Fe = bt, pt = De);
+        }), pt) {
+          let De = pt;
+          Jt = Math.atan2(De.root.position.x - le, De.root.position.z - ce);
+        }
+        let vt = Math.sin(Jt), ft = Math.cos(Jt);
+        if (Pe.current === "dragon") {
+          Tn = 6.8 + we.extraDragonSeconds, d0 = true, sl = 0.72, Ah = 0, Vn = 7.2, ni = false, Zi = Math.max(Zi, 1.4), xi = 0.44, Be.playDragonRoar(), Be.playDragonBreath();
+          let De = le + vt * 1.95, bt = _t + 1.4, et = ce + ft * 1.95;
+          ka(le, ce, 6.5, 16347926), wt(De, bt, et, "#f97316");
+          let Me = -0.14;
+          if (pt) {
+            let Xe = pt, Ye = Xe.root.position.x - le, Dt = Xe.root.position.y + 1.2 - bt, ua = Xe.root.position.z - ce, ya = Math.max(0.01, Math.hypot(Ye, Dt, ua));
+            Me = Dt / ya;
+          }
+          let je = Math.max(0.05, Math.sqrt(Math.max(0.01, 1 - Me * Me))), Je = Math.max(3, Math.round(3.2 * we.ultiDamageMult)), ye = 27;
+          [-0.3, -0.15, 0, 0.15, 0.3].forEach((Xe, Ye) => {
+            let Dt = Jt + Xe;
+            Cn(De, bt, et, Math.sin(Dt) * je * ye, Me * ye, Math.cos(Dt) * je * ye, Ye % 2 === 0 ? 16347926 : 16707722, Je, 1.15, false, 1.55, false, false, { grantUlti: false });
+          }), at.current.onEventMessage("ULTI: Naga Sembur Api! Terbang menunggangi Naga & semburkan api (F)!");
+        } else {
+          Zi = Math.max(Zi, 1), xi = 0.45, Be.playFireTornado();
+          let De = le + vt * 6, bt = ce + ft * 6;
+          if (pt && Fe <= 14) {
+            let Me = pt;
+            De = Me.root.position.x, bt = Me.root.position.z;
+          }
+          let et = Math.hypot(De, bt);
+          et > tt - 2.5 && (De *= (tt - 2.5) / et, bt *= (tt - 2.5) / et), Gn = De, Fn = bt, al = 4.8, t0 = 0.12, vh = Math.round(3 * we.ultiDamageMult), Qo.position.set(Gn, Vt(Gn, Fn), Fn), Qo.scale.setScalar(1), yh.forEach((Me) => {
+            Me.mat.opacity = Me.baseOpacity;
+          }), Qo.visible = true, ka(Gn, Fn, 6.4, 16347926), wt(Gn, Vt(Gn, Fn) + 1.5, Fn, "#f97316"), at.current.onEventMessage("ULTI: Tornado Api! Pusaran api raksasa menyedot & membakar semua musuh!");
+        }
+      }
+    }, N3 = () => {
+      le = 0, ce = 5.5, _t = Vt(le, ce), Vn = 0, Jt = Math.PI, ni = true, $o = -1.2, es = 5.2, Mr = _t + 1.5, ec = 1.4, So = 0, l0 = 0, js = 0, ol = 0, Js = 0, fu = 0, hu = 0, pu = 0, ts = 0, oo = 0, as = 0, Ch = 0, so = 0, Bo = 0, Rh = 0, ns = 0, Qs = 0, c0 = 8, is = false, mu = false, Td = false, tc = false, gu = 0, xu = 0, u0 = 0, Ki = null, Ql.length = 0, Jl = 0, Tn = 0, ii = 0, d0 = false, sl = 0, Ah = 0, ve.root.visible = false, ve.breathConeMesh.visible = false, y.witchWingsGroup.visible = false, Fa = 0, Ua = 0, pn = 0, jn = false, xe.hp = xe.maxHp, xe.hitFlashTimer = 0, xe.root.visible = false, mn = 0, hi = 0, pi = 0, jo = false, Le.hp = Le.maxHp, Le.hitFlashTimer = 0, Le.root.visible = false, Lt.forEach((v) => {
+        v.active = false, v.life = 0, v.root.visible = false;
+      }), na.forEach((v) => {
+        v.active = false, v.hp = 0, v.timer = 0, v.root.visible = false, v.hpBarGroup.visible = false;
+      }), Tt.forEach((v) => {
+        v.active = false, v.hp = 0, v.life = 0, v.root.visible = false, v.hpBarGroup.visible = false;
+      }), y.shieldDomeMesh.visible = false, y.rootTrapGroup.visible = false, Pt = 0, ea = false, j.visible = false, Eo = 0, ma.visible = false, d1 = false, uu = 0, f1.clear(), h1.clear(), io.visible = false, al = 0, Qo.visible = false, ic = 0, Object.keys(y.weaponMeshes).forEach((v) => {
+        y.weaponMeshes[v].visible = v === Re.current;
+      }), oc = 0, sc = 0, ro = 0, un = As, L.forEach((v) => {
+        v.life = 0, v.mesh.visible = false;
+      }), S1.forEach((v) => {
+        v.active = false, v.ringMesh.visible = false, v.beamMesh.visible = false, v.poolMesh.visible = false, v.rootClusterGroup.visible = false;
+      }), ne.windWaystones.forEach((v) => {
+        v.cooldown = 0;
+      }), ac = 0, Lh = 0, _d = 0, rl = 0, oi = "none", wo = 0, a0 = false, br.visible = false, Sd = 0, Sh = 0, du.fill(0), Sr = 0, y.bodyGroup.rotation.set(0, 0, 0), y.weaponMount.rotation.set(0, 0, 0), y.bowStringMesh.position.z = -0.27, y.bowNockedArrow.visible = true, Zi = 0, xi = 0, C1 = 0, Ih = false, Zl.forEach((v) => {
+        v.life = 0, v.mesh.visible = false;
+      }), jl.forEach((v) => {
+        v.life = 0, v.mesh.visible = false;
+      }), ue.vortexMaterial.color.setHex(4674921), ue.vortexMaterial.opacity = 0.25, ue.beaconMesh.visible = false, Jn.forEach((v) => {
+        v.active = false, v.mesh.visible = false;
+      }), mi.forEach((v) => {
+        v.active = false, v.stuckTimer = 0, v.group.visible = false;
+      }), wh.forEach((v) => {
+        v.active = false, v.mesh.visible = false;
+      }), Yt(fe.current), _t = Vt(le, ce), Ls = 0, yu = 0.46, rc = 12.6, _camSpringArm.currentDist = 12.6, ou.set(le, _t + 1.35, ce);
+    };
+    const _camSpringArm = { currentDist: 12.6 };
+    const _activateRuneSwitch = () => {
+      if (runeSwitch.activated) return false;
+      runeSwitch.setActivated(true);
+      un = Math.min(As, un + 60);
+      ts = Math.max(ts, 6);
+      ro = Math.min(100, ro + 12);
+      const _morphRes = _syncDynamicRunMap(false);
+      Be.playQuestComplete();
+      wt(runeSwitch.x, runeSwitch.root.position.y + 1.5, runeSwitch.z, "#34d399");
+      il("SEGEL AKTIF! +60 MP", runeSwitch.x, runeSwitch.root.position.y + 2.4, runeSwitch.z, "#34d399", true);
+      if (_morphRes && _morphRes.newlyTriggeredEvents && _morphRes.newlyTriggeredEvents.length > 0) {
+        at.current.onEventMessage("Sakelar Segel Kuno aktif! Jembatan Aether naik & Dinding Segel bergeser terbuka (+60 MP).");
+      } else {
+        at.current.onEventMessage("Sakelar Segel Kuno aktif! Resonansi Relik (+60 Mana & Kecepatan +32%).");
+      }
+      return true;
+    };
+    const _onInteract = () => {
+      if ($.current !== "playing" || ie.current || qt.current) return;
+      const interactReach = 4.5 + (W.current?.interactRangeBonus || 0);
+      if (!runeSwitch.activated && Math.hypot(le - runeSwitch.x, ce - runeSwitch.z) <= interactReach) {
+        _activateRuneSwitch();
+      }
+    };
+    se.current = { restart: N3, resetCamera: () => _playerInputRig.resetCamera(Jt), triggerInteract: _onInteract, triggerJump: P1, triggerDash: k1, triggerWeaponSkill: D1, triggerSkill: N1, triggerShield: H1, triggerUlti: US, triggerAttack: Hh, triggerLevelUpCelebration: () => {
+      Be.playLevelUp(), y.pulseRing.visible = true, y.pulseRing.scale.setScalar(1), y.pulseMaterial.color.set("#fbbf24"), y.pulseMaterial.opacity = 0.95, Js = 0.55, wt(le, _t + 1.5, ce, "#fbbf24");
+    }, triggerUpgradeSound: () => {
+      Be.playUpgrade();
+    }, setMoveInput: (v, oe) => {
+      A1 = v, L1 = oe;
+    } };
+    const _playerInputRig = createPlayerInputAndCamera({
+      domElement: Nt.domElement,
+      container: ze,
+      camera: He,
+      renderer: Nt,
+      getFovForAspect: ot,
+      getStatus: () => $.current,
+      keys: Is,
+      cameraState: {
+        getYaw: () => Ls,
+        setYaw: (val) => {
+          Ls = val;
+        },
+        getPitch: () => yu,
+        setPitch: (val) => {
+          yu = val;
+        },
+        getDistance: () => rc,
+        setDistance: (val) => {
+          rc = val;
+        }
+      },
+      actions: {
+        onJump: P1,
+        onDash: k1,
+        onWeaponSkill: D1,
+        onSkill: N1,
+        onShield: H1,
+        onUlti: US,
+        onAttack: Hh,
+        onInteract: _onInteract
+      },
+      getCameraSensitivity: () => camSensRef.current,
+      onWebglStateChange: (lost, fallback) => at.current.onWebglStateChange(lost, fallback)
+    });
+    const _emitEventMsg = (msg) => at.current.onEventMessage(msg);
+    const _emitVoidFall = () => lc(0, 0, 160);
+    const _pmCtx = {
+      isMenuOrbit: false,
+      canControl: false,
+      elapsed: 0,
+      biomeId: zt.biomeId,
+      joyX: 0,
+      joyZ: 0,
+      keys: Is,
+      cameraSensitivity: 1,
+      x: 0,
+      y: 0,
+      z: 0,
+      yaw: 0,
+      velY: 0,
+      vx: 0,
+      vz: 0,
+      grounded: true,
+      coyoteTimer: 0,
+      iceVelX: 0,
+      iceVelZ: 0,
+      camYaw: 0,
+      camPitch: 0.46,
+      camDist: 12.6,
+      stunTimer: 0,
+      dashTimer: 0,
+      onIce: false,
+      slowTimer: 0,
+      chilledTimer: 0,
+      bogTimer: 0,
+      sprintBoostTimer: 0,
+      dragonFlightTimer: 0,
+      tornadoFlightTimer: 0,
+      baseMoveSpeed: 9,
+      heroSpeedBonusMult: 1,
+      colliders: _cachedColliders,
+      destroyedObstacles: Ft,
+      activePointers: 0,
+      lastManualOrbitTime: 0,
+      spawnSparks: wt,
+      spawnFloatingText: il,
+      onEventMessage: _emitEventMsg,
+      onVoidFallDamage: _emitVoidFall
+    };
+    const _animCfg = {
+      elapsed: 0,
+      speed: 0,
+      grounded: true,
+      velY: 0,
+      groundOffset: 0,
+      isDragonFlight: false,
+      isTornadoFlight: false,
+      isAttacking: false,
+      isCasting: false,
+      activeWeapon: Re.current,
+      skillCooldownRatio: 0,
+      skillReady: true
+    };
+    const _camUpdateCfg = {
+      x: 0,
+      y: 0,
+      z: 0,
+      biomeId: zt.biomeId,
+      camYaw: 0,
+      camPitch: 0.46,
+      camDist: 12.6,
+      isDragonFlight: false,
+      isTornadoFlight: false,
+      shake: 0,
+      colliders: _cachedColliders,
+      destroyedObstacles: Ft,
+      springArmState: _camSpringArm
+    };
+    let Rd = 0, B1 = false, $S = 0, ew = 0, h0 = 0, tw = 0, U1 = 1 / 60, aw = new fm(), _frameIdx = 0, _simTick = 0, _lastMenuRender = 0, _tabHidden = typeof document < "u" && document.hidden, _AaPool = /* @__PURE__ */ new Set(), _YnPool = /* @__PURE__ */ new Map(), _QnPool = /* @__PURE__ */ new Set(), _dnPool = /* @__PURE__ */ new Set(), _meleeSlots = [], _ringSlots = [], _minionSlots = [], _emptyPopups = Object.freeze([]), _targetOut = { targetX: 0, targetY: 0, targetZ: 0, targetDist: 0, targetKind: "player", targetIndex: -1 }, _onVis = () => {
+      _tabHidden = document.hidden, !_tabHidden && !B1 && (aw.getDelta(), h0 = 0);
+    };
+    document.addEventListener("visibilitychange", _onVis);
+    function B3(v) {
+      let oe = Nt.getContext(), we = oe.fenceSync(oe.SYNC_GPU_COMMANDS_COMPLETE, 0);
+      oe.flush();
+      let gt = () => {
+        if (B1) {
+          we && oe.deleteSync(we);
+          return;
+        }
+        (we && oe.getSyncParameter(we, oe.SYNC_STATUS)) === oe.UNSIGNALED ? Rd = window.setTimeout(gt, 5) : (we && oe.deleteSync(we), Rd = window.setTimeout(v, 80));
+      };
+      Rd = window.setTimeout(gt, 5);
+    }
+    let U3 = (v) => {
+      tw += v;
+      let oe = tw, we = $.current, gt = ie.current && we === "playing", _e = we === "playing" && !gt && !qt.current, pt = we === "menu" || we === "briefing", Fe = cn[fe.current], vt = Sn[de.current], ft = W.current, De = pe.current, bt = di[Se.current], et = Fe.biomeId;
+      if (Ki) {
+        if (performance.now() > Ki.expiresAt) Ki = null;
+        else if (_e) {
+          let r = Ki.type;
+          r === "attack" && ac <= 0 ? (Ki = null, Hh()) : r === "dash" && ol <= 0 && js <= 0 ? (Ki = null, k1()) : r === "jump" && (ni || $l > 0) ? (Ki = null, P1()) : r === "weapon_skill" && fu <= 0 ? (Ki = null, D1()) : r === "skill" && hu <= 0 ? (Ki = null, N1()) : r === "shield" && pu <= 0 && (Ki = null, H1());
+        }
+      }
+      if (_e) {
+        C1 += v;
+        let r = tc ? 2.4 : 1;
+        un = Math.min(As, un + (3.2 + De.manaRegenPerSec) * r * v);
+      }
+      for (let r = Ql.length - 1; r >= 0; r--) {
+        let G = Ql[r];
+        G.life -= v, G.y += G.vy * v, G.vy *= Math.exp(-3.2 * v), G.life <= 0 && Ql.splice(r, 1);
+      }
+      if (et === "frost_peaks" && _e) c0 -= v, c0 <= 0 && (is = !is, c0 = is ? 9.5 : 22, is && at.current.onEventMessage("BADAI SALJU! Berlindung di dekat Api Unggun atau aktifkan Perisai!")), Td = EL(et, le, ce), mu = ni && uS(et, le, ce), tc = false, Td ? (Qs = 0, u0 += v, u0 >= 0.75 && (u0 = 0, un = Math.min(As, un + 5), Ge.current && (at.current.onHealPickup(24), il("+24 HANGAT", le, _t + 2, ce, "#fb923c")))) : is && oo <= 0 && (Qs = Math.max(Qs, 1.1));
+      else if (et === "sky_throne" && _e) {
+        is = false, mu = false, Td = false, tc = false;
+        for (let r of ld[et]) {
+          let G = Math.hypot(le - r.x, ce - r.z);
+          r.kind === "wind_pad" && G <= r.radius && _t <= Vt(r.x, r.z) + 1.8 && Vn < 10 ? (Vn = 16.5, ni = false, $l = 0, ts = Math.max(ts, 2.2), Be.playJump(), wt(le, _t + 0.5, ce, "#38bdf8"), il("DORONGAN ANGIN!", le, _t + 2.1, ce, "#38bdf8")) : r.kind === "aether_altar" && G <= r.radius && (tc = true);
+        }
+      } else is = false, mu = false, Td = false, tc = false;
+      if (ne.floatingMonoliths.forEach((r, G) => {
+        r.position.y = 14.5 + G % 2 * 3 + Math.sin(oe * 0.9 + G) * 0.75, r.rotation.y += v * 0.18;
+      }), ne.waterMesh) {
+        let r = ne.waterMesh.material;
+        r.emissiveIntensity = 0.28 + Math.sin(oe * 2) * 0.1;
+      }
+      ne.campfireFlames.forEach((r, G) => {
+        let J = 0.88 + Math.sin(oe * 14 + G * 2.1) * 0.18;
+        r.scale.set(J, 0.9 + J * 0.2, J);
+      }), ne.windPadRings.forEach((r, G) => {
+        r.rotation.z += v * (2.6 + G % 2 * 0.6);
+      }), ne.altarPrisms.forEach((r, G) => {
+        r.rotation.y += v * 1.8, r.position.y = 1.65 + Math.sin(oe * 2.4 + G) * 0.22;
+      }), ne.cloudSeaRings.forEach((r, G) => {
+        r.rotation.z += v * (G % 2 === 0 ? 0.04 : -0.03);
+      }), ne.windWaystones.forEach((r) => {
+        r.cooldown = Math.max(0, r.cooldown - v), r.ringMesh.rotation.y += v * (r.cooldown > 0 ? 0.5 : 2.5), r.ringMesh.visible = r.cooldown <= 0, _e && r.cooldown <= 0 && Math.hypot(le - r.x, ce - r.z) < (Tn > 0 || ii > 0 ? 3.2 : 2.1) && (r.cooldown = 8, ts = Math.max(ts, 3.6), Be.playSkillVolley(), wt(r.x, Vt(r.x, r.z) + 1.2, r.z, "#22d3ee"), at.current.onEventMessage("Batu Angin aktif! Kecepatan gerak meningkat!"));
+      });
+      let Me = De.skillHasteMult * (tc ? 1.25 : 1);
+      if (ol = Math.max(0, ol - v), fu = Math.max(0, fu - v * Me), hu = Math.max(0, hu - v * Me), pu = Math.max(0, pu - v * Me), ts = Math.max(0, ts - v), oo = Math.max(0, oo - v), so = Math.max(0, so - v), ns = Math.max(0, ns - v), Qs = Math.max(0, Qs - v), _e && oo <= 0 ? (as > 0 && (as = Math.max(0, as - v), Ch -= v, Ch <= 0 && (Ch = 0.9, wt(le, _t + 1, ce, "#10b981"), at.current.onDamageTaken(36))), Bo > 0 && (Bo = Math.max(0, Bo - v), Rh -= v, Rh <= 0 && (Rh = 0.85, wt(le, _t + 1, ce, "#f97316"), at.current.onDamageTaken(42)))) : oo > 0 && (as = 0, so = 0, Bo = 0, ns = 0), de.current !== "dragon_tamer" ? Tn = 0 : _e && Tn > 0 && (Tn = Math.max(0, Tn - v), Tn === 0 && (d0 = false, Vn = -1.2)), de.current !== "mage" ? ii = 0 : _e && ii > 0 && (ii = Math.max(0, ii - v), ii === 0 && (Vn = -1.2)), sl = Math.max(0, sl - v), ac = Math.max(0, ac - v), _d > 0 && (_d = Math.max(0, _d - v), _d === 0 && (Lh = 0)), rl = Math.max(0, rl - v), wo = Math.max(0, wo - v), wo === 0 && (oi = "none"), Sh = Math.max(0, Sh - v), Sd > 0 && _e && (Sd = Math.max(0, Sd - v), Sd === 0)) {
+        let r = St.clamp(le + b1 * 1.9, -tt + 1.5, tt - 1.5), G = St.clamp(ce + M1 * 1.9, -tt + 1.5, tt - 1.5), J = Vt(r, G);
+        xi = 0.42, Be.playHammerSlam(), ka(r, G, 6.4, 16096779), ka(r, G, 3.8, 16707722), wt(r, J + 0.85, G, "#f59e0b"), Jn.forEach((Q) => {
+          !Q.active || !Q.isEnemy || Math.hypot(Q.mesh.position.x - r, Q.mesh.position.z - G) < 6.4 && (Q.active = false, Q.mesh.visible = false);
+        }), he.forEach((Q) => {
+          if (Q.defeated) return;
+          let B = Q.root.position.x - r, ge = Q.root.position.z - G, D = Math.hypot(B, ge);
+          D <= 6.4 + (Q.isBoss ? 0.6 : 0) && (Q.pendingSkill && (Q.pendingSkill = null, Q.telegraphMesh.visible = false), Uo(Q, 2.2), en(Q, E1, B / Math.max(0.01, D), ge / Math.max(0.01, D), 14.5, false));
+        }), Tt.forEach((Q) => {
+          if (!Q.active) return;
+          let B = Q.root.position.x - r, ge = Q.root.position.z - G, D = Math.hypot(B, ge);
+          D <= 6.4 && _n(Q, E1, B / Math.max(0.01, D), ge / Math.max(0.01, D), 14, false);
+        });
+        for (let Q = 0; Q < 3; Q++) {
+          let B = 2.4 + Q * 2.55, ge = St.clamp(le + b1 * B, -tt + 1.5, tt - 1.5), D = St.clamp(ce + M1 * B, -tt + 1.5, tt - 1.5), F = Vt(ge, D), it = L[Q];
+          it.life = 0.66 + Q * 0.1, it.mat.color.setHex(Q === 2 ? 15680580 : 16347926), it.mesh.position.set(ge, F + 10, D), it.mesh.scale.setScalar(1.22), it.mesh.visible = true, it.mat.opacity = 0.88, ka(ge, D, 2.8, 16347926), wt(ge, F + 1, D, "#f97316");
+        }
+      }
+      if (a0 && _e) if (br.rotation.z += v * 1.4, bh > 0) {
+        bh = Math.max(0, bh - v);
+        let r = 0.92 + Math.sin(oe * 18) * 0.08;
+        if (br.scale.setScalar(r), bh === 0 && !v1) {
+          v1 = true;
+          let G = Vt(i0, o0);
+          Be.playBowShoot(true), wt(i0, G + 16.5, o0, "#fef08a");
+        }
+      } else {
+        for (Mh = Math.max(0, Mh - v), n0 -= v, y1.opacity = Math.min(0.78, Mh * 0.9); Eh > 0 && n0 <= 0; ) {
+          n0 += 0.068, Eh -= 1;
+          let r = Math.random() * Math.PI * 2, G = Math.sqrt(Math.random()) * 5.2, J = St.clamp(i0 + Math.cos(r) * G, -tt + 1.5, tt - 1.5), Q = St.clamp(o0 + Math.sin(r) * G, -tt + 1.5, tt - 1.5), ge = Vt(J, Q) + 17.5 + Math.random() * 3.5;
+          kh(J + (Math.random() - 0.5) * 0.9, ge, Q + (Math.random() - 0.5) * 0.9, (Math.random() - 0.5) * 2.4, -29 - Math.random() * 5, (Math.random() - 0.5) * 2.4, AS, 1.1, { isPiercing: false, grantUlti: false, gravity: 10, tipHex: Eh % 3 === 0 ? 16498468 : 3462041, fletchHex: 7268279, scale: 1.12 });
+        }
+        Mh <= 0 && Eh <= 0 && (a0 = false, br.visible = false);
+      }
+      if (ic > 0) {
+        ic = Math.max(0, ic - v);
+        let r = ic > 0 ? f0 : Re.current;
+        Object.keys(y.weaponMeshes).forEach((G) => {
+          y.weaponMeshes[G].visible = G === r;
+        });
+      }
+      if (Zi = Math.max(0, Zi - v), sc > 0 && (sc = Math.max(0, sc - v), sc === 0 && (oc = 0)), oo > 0 ? (y.shieldDomeMesh.visible = true, y.shieldDomeMesh.rotation.y += v * 1.4, y.shieldDomeMaterial.opacity = 0.2 + Math.sin(oe * 8) * 0.08) : y.shieldDomeMesh.visible = false, so > 0 && _e) {
+        y.rootTrapGroup.visible = true, y.rootTrapGroup.rotation.y = Math.sin(oe * 7) * 0.08;
+        let r = 1 + Math.sin(oe * 10) * 0.05;
+        y.rootTrapGroup.scale.set(r, 1, r);
+      } else y.rootTrapGroup.visible = false;
+      _pmCtx.isMenuOrbit = pt;
+      _pmCtx.canControl = _e;
+      _pmCtx.elapsed = oe;
+      _pmCtx.biomeId = et;
+      _pmCtx.joyX = A1;
+      _pmCtx.joyZ = L1;
+      _pmCtx.cameraSensitivity = camSensRef.current;
+      _pmCtx.x = le;
+      _pmCtx.y = _t;
+      _pmCtx.z = ce;
+      _pmCtx.yaw = Jt;
+      _pmCtx.velY = Vn;
+      _pmCtx.vx = kS;
+      _pmCtx.vz = HS;
+      _pmCtx.grounded = ni;
+      _pmCtx.coyoteTimer = $l;
+      _pmCtx.iceVelX = gu;
+      _pmCtx.iceVelZ = xu;
+      _pmCtx.camYaw = Ls;
+      _pmCtx.camPitch = yu;
+      _pmCtx.camDist = rc;
+      _pmCtx.stunTimer = so;
+      _pmCtx.dashTimer = js;
+      _pmCtx.onIce = mu;
+      _pmCtx.slowTimer = ns;
+      _pmCtx.chilledTimer = Bo;
+      _pmCtx.bogTimer = Qs;
+      _pmCtx.sprintBoostTimer = ts;
+      _pmCtx.dragonFlightTimer = Tn;
+      _pmCtx.tornadoFlightTimer = ii;
+      _pmCtx.baseMoveSpeed = ft.moveSpeed;
+      _pmCtx.heroSpeedBonusMult = De.heroSpeedBonusMult;
+      _pmCtx.colliders = _cachedColliders;
+      _pmCtx.activePointers = _playerInputRig.getActivePointerCount();
+      _pmCtx.lastManualOrbitTime = _playerInputRig.getLastManualOrbitTime();
+      const _pmRes = stepPlayerMovement(_pmCtx, v);
+      le = _pmCtx.x;
+      _t = _pmCtx.y;
+      ce = _pmCtx.z;
+      Jt = _pmCtx.yaw;
+      Vn = _pmCtx.velY;
+      kS = _pmCtx.vx;
+      HS = _pmCtx.vz;
+      ni = _pmCtx.grounded;
+      $l = _pmCtx.coyoteTimer;
+      gu = _pmCtx.iceVelX;
+      xu = _pmCtx.iceVelZ;
+      Ls = _pmCtx.camYaw;
+      yu = _pmCtx.camPitch;
+      rc = _pmCtx.camDist;
+      js = _pmCtx.dashTimer;
+      let ye = _pmRes.inputMag, Xe = _pmRes.appliedSpeed, ua = _pmRes.groundHeight, ya = _pmRes.isDragonFlight, Oa = _pmRes.isTornadoFlight;
+      if (y.root.position.set(le, _t, ce), y.root.rotation.y = Jt, y.bodyGroup.visible = Zi > 0 ? Math.floor(Zi * 16) % 2 === 0 : true, y.witchWingsGroup.visible = Oa, ya) {
+        ve.root.visible = true, ve.root.position.set(le, _t - 0.52, ce), ve.root.rotation.y = Jt;
+        let r = Xe > 1.5 ? 12 : 8.5, G = Xe > 1.5 ? 0.65 : 0.48, J = Math.sin(oe * r) * G;
+        if (ve.leftWingPivot.rotation.z = J, ve.rightWingPivot.rotation.z = -J, ve.bodyGroup.rotation.x = St.damp(ve.bodyGroup.rotation.x, Xe > 1.5 ? 0.12 : -0.04, 8, v), ve.tailGroup.rotation.y = Math.sin(oe * 4.8) * 0.24, ve.tailGroup.rotation.x = Math.cos(oe * 3.6) * 0.1, ve.jawPivot.rotation.x = sl > 0 ? 0.52 : 0.08 + Math.sin(oe * 3) * 0.04, ve.emberLight.intensity = sl > 0 ? 3.5 : 2.2, sl > 0) {
+          ve.breathConeMesh.visible = true;
+          let Q = 0.85 + Math.sin(oe * 38) * 0.18;
+          ve.breathConeMesh.scale.set(Q, Q * 1.1, Q), ve.breathConeMat.opacity = Math.min(0.85, sl / 0.36 * 0.82);
+        } else ve.breathConeMesh.visible = false;
+        Ah += v, Ah >= 0.72 && (Ah = 0, Be.playDragonWing());
+      } else {
+        ve.root.visible = false;
+        ve.breathConeMesh.visible = false;
+      }
+      _animCfg.elapsed = oe;
+      _animCfg.speed = Xe;
+      _animCfg.grounded = ni;
+      _animCfg.velY = Vn;
+      _animCfg.groundOffset = Math.max(0, _t - ua);
+      _animCfg.isDragonFlight = ya;
+      _animCfg.isTornadoFlight = Oa;
+      _animCfg.isAttacking = rl > 0;
+      _animCfg.isCasting = wo > 0 && oi !== "none";
+      _animCfg.activeWeapon = ic > 0 ? f0 : Re.current;
+      _animCfg.skillCooldownRatio = hu / Math.max(0.5, BS);
+      _animCfg.skillReady = hu <= 0.02;
+      const _animRes = animatePlayerCharacter(y, _animCfg, v);
+      if (_animRes.stepTriggered) Be.playStep();
+      if (wo > 0 && oi !== "none") {
+        let r = St.clamp(1 - wo / Math.max(0.05, Er), 0, 1);
+        if (oi === "bow_sky") {
+          y.bodyGroup.rotation.x = -0.28 * Math.sin(Math.min(1, r * 1.4) * Math.PI * 0.5), y.bodyGroup.rotation.y = -0.38, y.rightArmPivot.rotation.set(-2.45, 0.35, -0.18), y.weaponMount.rotation.set(-0.58, 0, 0.12);
+          let G = r < 0.4 ? r / 0.4 : Math.max(0, 1 - (r - 0.4) / 0.2);
+          y.leftArmPivot.rotation.set(-2.25, 0.35 + G * 0.55, 0.25), y.bowStringMesh.position.z = -0.27 - G * 0.16, y.bowNockedArrow.visible = r < 0.42;
+        } else if (oi === "sword_tempest") y.bodyGroup.rotation.y = r * Math.PI * 4, y.bodyGroup.rotation.x = 0.16, y.rightArmPivot.rotation.set(-1.45, 0.4, -1.25), y.leftArmPivot.rotation.set(-0.9, 0, 0.65), y.weaponMount.rotation.set(0, 0, -Math.PI / 2);
+        else if (oi === "hammer_quake") {
+          if (r < 0.44) {
+            let G = r / 0.44;
+            y.rightArmPivot.rotation.set(-1.35 - G * 1.45, 0, 0.14), y.leftArmPivot.rotation.set(-1.25 - G * 1.45, 0, -0.14), y.bodyGroup.rotation.x = -0.24 * G;
+          } else {
+            let G = (r - 0.44) / 0.56;
+            y.rightArmPivot.rotation.set(-2.8 + G * 3.35, 0, 0.14), y.leftArmPivot.rotation.set(-2.7 + G * 2.95, 0, -0.14), y.bodyGroup.rotation.x = -0.24 + G * 0.58;
+          }
+          y.weaponMount.rotation.set(0.14, 0, 0), y.bodyGroup.rotation.y = 0;
+        } else if (oi === "staff_channel") y.bodyGroup.position.y += Math.sin(r * Math.PI) * 0.22, y.bodyGroup.rotation.x = -0.12, y.rightArmPivot.rotation.set(-2.45, 0, -0.22), y.leftArmPivot.rotation.set(-1.55, -0.3, 0.48), y.weaponMount.rotation.set(0.12, 0, r * Math.PI * 2);
+        else if (oi === "ranger_wind") y.bodyGroup.rotation.y = r * Math.PI * 2, y.bodyGroup.rotation.x = 0.08, y.rightArmPivot.rotation.set(-1.52, 0.45, -0.25), y.leftArmPivot.rotation.set(-1.42, -0.45, 0.42), y.weaponMount.rotation.set(0, 0, -Math.PI / 4), y.bowNockedArrow.visible = r > 0.45;
+        else if (oi === "paladin_pray") y.bodyGroup.rotation.x = r < 0.4 ? -0.16 : 0.12, y.rightArmPivot.rotation.set(-2.48 + r * 0.55, 0, -0.28), y.leftArmPivot.rotation.set(-2.15 + r * 0.65, 0.25, 0.48), y.weaponMount.rotation.set(0.2, 0, 0);
+        else if (oi === "mage_necro") y.bodyGroup.position.y += Math.sin(r * Math.PI) * 0.28, y.bodyGroup.rotation.x = -0.12, y.rightArmPivot.rotation.set(-1.95, 0, -0.62), y.leftArmPivot.rotation.set(-1.95, 0, 0.62), y.weaponMount.rotation.set(0.25, 0, Math.sin(r * Math.PI * 2) * 0.35);
+        else if (oi === "fire_cast") {
+          if (r < 0.3) {
+            let G = r / 0.3;
+            y.rightArmPivot.rotation.set(-0.4 - G * 0.4, 0, -0.35), y.leftArmPivot.rotation.set(-0.4 - G * 0.4, 0, 0.35), y.bodyGroup.rotation.x = -0.2 * G;
+          } else {
+            let G = (r - 0.3) / 0.7;
+            y.rightArmPivot.rotation.set(-1.72, -0.22 * G, -0.15), y.leftArmPivot.rotation.set(-1.72, 0.22 * G, 0.15), y.bodyGroup.rotation.x = 0.24 * Math.sin(G * Math.PI);
+          }
+          y.weaponMount.rotation.set(0.35, 0, 0);
+        } else oi === "ulti_roar" && (y.bodyGroup.position.y += Math.sin(r * Math.PI) * 0.2, y.bodyGroup.rotation.x = r < 0.35 ? 0.18 : -0.22, y.rightArmPivot.rotation.set(-1.9, 0, -0.85), y.leftArmPivot.rotation.set(-1.9, 0, 0.85), y.weaponMount.rotation.set(0, 0, -0.35));
+      } else if (rl > 0) {
+        let r = St.clamp(1 - rl / Math.max(0.05, _1), 0, 1), G = ic > 0 ? f0 : Re.current;
+        if (G === "sword") os === 0 ? (y.rightArmPivot.rotation.x = -2.15 + r * 2.65, y.rightArmPivot.rotation.y = 0.85 - r * 1.8, y.rightArmPivot.rotation.z = -0.35 + r * 0.72, y.weaponMount.rotation.set(0.32, 0, -0.38 + r * 0.85), y.bodyGroup.rotation.y = 0.36 - r * 0.74, y.bodyGroup.rotation.x = Math.sin(r * Math.PI) * 0.14) : os === 1 ? (y.rightArmPivot.rotation.x = -0.55 - r * 1.25, y.rightArmPivot.rotation.y = -1.15 + r * 2.25, y.rightArmPivot.rotation.z = 0.45 - r * 0.9, y.weaponMount.rotation.set(0.22, 0, 0.45 - r * 0.9), y.bodyGroup.rotation.y = -0.38 + r * 0.84, y.bodyGroup.rotation.x = 0.14) : (y.rightArmPivot.rotation.x = -1.45, y.rightArmPivot.rotation.y = 0.55, y.rightArmPivot.rotation.z = -0.95, y.leftArmPivot.rotation.z = -0.55, y.weaponMount.rotation.set(0, 0, -Math.PI / 2), y.bodyGroup.rotation.y = r * Math.PI * 2, y.bodyGroup.rotation.x = 0.12);
+        else if (G === "hammer") if (os === 0) {
+          let J = r < 0.3 ? r / 0.3 * 0.12 : 0.12 + (r - 0.3) / 0.7 * 0.88;
+          y.rightArmPivot.rotation.x = -1.9 + J * 1.65, y.rightArmPivot.rotation.y = 1.25 - J * 2.35, y.rightArmPivot.rotation.z = -0.4 + J * 0.65, y.weaponMount.rotation.set(0.25, 0, 0), y.bodyGroup.rotation.y = 0.45 - J * 0.95, y.bodyGroup.rotation.x = Math.sin(r * Math.PI) * 0.16;
+        } else if (os === 1) y.rightArmPivot.rotation.x = 0.65 - r * 2.85, y.rightArmPivot.rotation.y = -0.6 + r * 1.05, y.rightArmPivot.rotation.z = 0.25 - r * 0.45, y.weaponMount.rotation.set(0.18, 0, 0), y.bodyGroup.rotation.x = 0.22 - r * 0.38, y.bodyGroup.rotation.y = -0.22 + r * 0.44;
+        else {
+          if (r < 0.36) {
+            let J = r / 0.36;
+            y.rightArmPivot.rotation.x = -1.2 - J * 1.45, y.leftArmPivot.rotation.x = -1.1 - J * 1.45, y.bodyGroup.rotation.x = -0.22 * J;
+          } else {
+            let J = (r - 0.36) / 0.64;
+            y.rightArmPivot.rotation.x = -2.65 + J * 3.1, y.leftArmPivot.rotation.x = -2.55 + J * 2.75, y.bodyGroup.rotation.x = -0.22 + J * 0.54;
+          }
+          y.rightArmPivot.rotation.y = 0, y.rightArmPivot.rotation.z = 0.14, y.leftArmPivot.rotation.z = -0.14, y.weaponMount.rotation.set(0.12, 0, 0), y.bodyGroup.rotation.y = 0;
+        }
+        else if (G === "bow") {
+          if (y.bodyGroup.rotation.y = os === 2 ? -0.52 : -0.45, y.bodyGroup.rotation.x = os === 2 ? -0.16 : 0.04, y.rightArmPivot.rotation.x = -Math.PI / 2 + (os === 2 ? -0.08 : 0), y.rightArmPivot.rotation.y = 0.45, y.rightArmPivot.rotation.z = os === 2 ? -0.12 : 0, os === 2) y.weaponMount.rotation.set(0, 0, -Math.PI / 2 + 0.18), y.leftArmPivot.rotation.x = -1.25, y.leftArmPivot.rotation.y = -0.4 + r * 0.5, y.leftArmPivot.rotation.z = 0.35;
+          else {
+            let J = os === 1 ? -0.38 : 0.1;
+            y.weaponMount.rotation.set(0, 0, J);
+            let Q = r < 0.35 ? 1 - r / 0.35 : 0;
+            y.leftArmPivot.rotation.x = -1.48, y.leftArmPivot.rotation.y = 0.45 + Q * 0.55, y.leftArmPivot.rotation.z = 0.25;
+          }
+          if (r < 0.35) {
+            let J = Math.sin(r / 0.35 * Math.PI * 3) * 0.04;
+            y.bowStringMesh.position.z = -0.27 - J, y.bowNockedArrow.visible = false;
+          } else y.bowStringMesh.position.z = -0.27, y.bowNockedArrow.visible = true;
+        } else os === 0 ? (y.rightArmPivot.rotation.x = -1.55 + Math.sin(r * Math.PI) * 0.45, y.rightArmPivot.rotation.y = 0, y.rightArmPivot.rotation.z = 0, y.weaponMount.rotation.set(0.42 - r * 0.32, 0, 0), y.bodyGroup.rotation.x = Math.sin(r * Math.PI) * 0.12) : os === 1 ? (y.rightArmPivot.rotation.x = -1.32, y.rightArmPivot.rotation.y = (0.5 - r) * 0.55, y.rightArmPivot.rotation.z = -0.28 + Math.sin(r * Math.PI) * 0.42, y.weaponMount.rotation.set(0.15, 0, r * Math.PI * 2), y.leftArmPivot.rotation.x = -0.95, y.bodyGroup.rotation.y = 0.25 - r * 0.5) : (y.rightArmPivot.rotation.x = -2.5 + r * 0.38, y.rightArmPivot.rotation.y = 0, y.rightArmPivot.rotation.z = -0.18, y.leftArmPivot.rotation.x = -1.65, y.leftArmPivot.rotation.z = -0.35, y.weaponMount.rotation.set(0, 0, 0), y.bodyGroup.rotation.x = -0.14 * Math.sin(r * Math.PI));
+      } else {
+        let r = (ic > 0 ? f0 : Re.current) === "bow";
+        y.rightArmPivot.rotation.y = St.damp(y.rightArmPivot.rotation.y, 0, 12, v), y.rightArmPivot.rotation.z = St.damp(y.rightArmPivot.rotation.z, r ? -0.16 : 0, 12, v), y.leftArmPivot.rotation.y = St.damp(y.leftArmPivot.rotation.y, 0, 12, v), y.leftArmPivot.rotation.z = St.damp(y.leftArmPivot.rotation.z, 0, 12, v), y.weaponMount.rotation.x = St.damp(y.weaponMount.rotation.x, 0, 14, v), y.weaponMount.rotation.y = St.damp(y.weaponMount.rotation.y, 0, 14, v), y.weaponMount.rotation.z = St.damp(y.weaponMount.rotation.z, 0, 14, v), y.bowStringMesh.position.z = -0.27, y.bowNockedArrow.visible = true;
+      }
+      So = Math.max(0, So - v);
+      let Va = So > 0 ? Math.sin(So / 0.42 * Math.PI) * 0.85 : 0, Ra = Math.cos(Jt), Rn = -Math.sin(Jt), dn = -Math.sin(Jt), Ct = -Math.cos(Jt), ct = le - Ra * 1.15 + dn * (0.65 - Va), on = ce - Rn * 1.15 + Ct * (0.65 - Va), Qa = _t + 1.55 + Math.sin(oe * 3.6) * 0.14 + (So > 0 ? 0.22 : 0);
+      $o = St.damp($o, ct, 8.5, v), es = St.damp(es, on, 8.5, v), Mr = St.damp(Mr, Qa, 8.5, v), re.root.position.set($o, Mr, es), re.root.rotation.y += hh(re.root.rotation.y, Jt) * (1 - Math.exp(-8 * v)), re.bodyGroup.rotation.x = St.damp(re.bodyGroup.rotation.x, So > 0 ? 0.36 : 0, 14, v);
+      let yi = So > 0 ? 18 : 10.5, lo = Math.sin(oe * yi) * (So > 0 ? 0.62 : 0.38);
+      re.leftWingPivot.rotation.z = lo, re.rightWingPivot.rotation.z = -lo;
+      let ar = Math.sin(oe * (So > 0 ? 20 : 12.5)) * (So > 0 ? 0.72 : 0.52);
+      if (re.batLeftWingPivot.rotation.z = ar, re.batRightWingPivot.rotation.z = -ar, re.haloRing.rotation.z += v * (So > 0 ? 5.5 : 2.2), _e && (ec = Math.max(0, ec - v), ec <= 0)) {
+        let r = null, G = 17.5;
+        if (he.forEach((J) => {
+          if (J.defeated) return;
+          let Q = Math.hypot(J.root.position.x - $o, J.root.position.z - es);
+          Q < G && (G = Q, r = { x: J.root.position.x, y: J.root.position.y + 1.2, z: J.root.position.z });
+        }), Tt.forEach((J) => {
+          if (!J.active) return;
+          let Q = Math.hypot(J.root.position.x - $o, J.root.position.z - es);
+          Q < G && (G = Q, r = { x: J.root.position.x, y: J.root.position.y + 0.85, z: J.root.position.z });
+        }), Se.current === "emerald_wisp") {
+          let J = as > 0 || Bo > 0 || ns > 0 || so > 0;
+          if (Ge.current || J) ec = De.cooldown, So = 0.42, Be.playPetCast(), as = 0, Bo = 0, ns = 0, so = 0, y.rootTrapGroup.visible = false, un = Math.min(As, un + De.manaOnCast), ka(le, ce, 2.8, 3462041), wt(le, _t + 1.2, ce, "#34d399"), at.current.onHealPickup(De.healAmount), at.current.onEventMessage(J ? `Roh Zamrud memulihkan +${De.healAmount} HP, +${De.manaOnCast} Mana & memurnikan kutukan!` : `Roh Zamrud memulihkan +${De.healAmount} HP & +${De.manaOnCast} Mana!`);
+          else if (r && G < 14) {
+            let Q = r;
+            ec = Math.max(1.8, 3.4 * (De.cooldown / bt.cooldown)), So = 0.42, Be.playPetCast();
+            let B = Q.x - $o, ge = Q.y - Mr, D = Q.z - es, F = Math.max(0.01, Math.hypot(B, ge, D)), it = 23;
+            Cn($o, Mr, es, B / F * it, ge / F * it, D / F * it, 3462041, De.baseBoltDamage, 1, false, 0.95, false, true, { grantUlti: false, manaOnHit: 5 });
+          }
+        } else if (r) {
+          let J = r;
+          ec = De.cooldown, So = 0.42, l0 += 1;
+          let Q = J.x - $o, B = J.y - Mr, ge = J.z - es, D = Math.atan2(Q, ge), F = Math.max(0.05, Math.hypot(Q, ge)), it = Math.max(0.01, Math.hypot(Q, B, ge)), dt = De.multiBoltCount === 3 ? [-0.17, 0, 0.17] : De.multiBoltCount === 2 ? [-0.09, 0.09] : [0];
+          if (Se.current === "shadow_bat") {
+            Be.playPetSonicDrain(), ka($o, es, 2.2, 16007006), wt($o, Mr, es, "#f43f5e");
+            let Oe = 24, Qe = l0 % 3 === 0;
+            dt.forEach((Ke) => {
+              let Rt = D + Ke, $t = F / it;
+              Cn($o, Mr, es, Math.sin(Rt) * $t * Oe, B / it * Oe, Math.cos(Rt) * $t * Oe, 16007006, De.baseBoltDamage, 1.15, false, 0.92 + De.damageBonus * 0.05, false, Qe, { grantUlti: false, homingTarget: "enemy", homingTimer: 1.15, vampiricHeal: De.vampiricHealPerHit, manaOnHit: De.manaOnCast, aoeBlastRadius: De.aoeRadius, aoeBlastColor: 16007006 });
+            });
+          } else {
+            Be.playPetCast();
+            let Oe = Se.current === "frost_owl", Qe = Oe && l0 % 3 === 0, Ke = Oe ? 24 : 22;
+            dt.forEach((Rt) => {
+              let $t = D + Rt, wa = F / it;
+              Cn($o, Mr, es, Math.sin($t) * wa * Ke, B / it * Ke, Math.cos($t) * wa * Ke, Oe ? 3718648 : 16347926, De.baseBoltDamage, 1, false, 0.88 + De.damageBonus * 0.06, Oe, Qe, Oe ? { grantUlti: false } : { grantUlti: false, aoeBlastRadius: De.aoeRadius, aoeBlastColor: 16347926 });
+            });
+          }
+        }
+      }
+      if (L.forEach((r) => {
+        if (r.life > 0) {
+          r.life = Math.max(0, r.life - v);
+          let G = Math.min(1, r.life / 0.72);
+          r.mat.opacity = Math.min(0.92, G * 0.92);
+          let J = 1 + (1 - G) * 0.55;
+          r.mesh.scale.set(J, 1, J), r.mesh.rotation.y += v * 5.2, r.life === 0 && (r.mesh.visible = false);
+        }
+      }), Pt > 0) {
+        Pt = Math.max(0, Pt - v), Zt -= v, be.rotation.z += v * 4.2, be.rotation.x += v * 2.1, Te.rotation.z -= v * 3.8;
+        let r = (ea ? 1.22 : 1) + Math.sin(oe * 8) * 0.1;
+        if (j.scale.setScalar(r), he.forEach((G) => {
+          if (G.defeated) return;
+          let J = Et - G.root.position.x, Q = Ot - G.root.position.z, B = Math.hypot(J, Q);
+          if (B < (ea ? 13.5 : 11.5) && B > 0.6) {
+            let D = G.isBoss ? 3.2 : 6.2;
+            G.root.position.x += J / B * D * v, G.root.position.z += Q / B * D * v;
+          }
+        }), Tt.forEach((G) => {
+          if (!G.active) return;
+          let J = Et - G.root.position.x, Q = Ot - G.root.position.z, B = Math.hypot(J, Q);
+          B < (ea ? 13.5 : 11.5) && B > 0.6 && (G.root.position.x += J / B * 6.5 * v, G.root.position.z += Q / B * 6.5 * v);
+        }), Zt <= 0 && (Zt = 0.85, he.forEach((G) => {
+          G.defeated || Math.hypot(G.root.position.x - Et, G.root.position.z - Ot) < 5.8 && (G.chillTimer = Math.max(G.chillTimer, 2.8), en(G, 1, 0, 0, 1, false));
+        }), Tt.forEach((G) => {
+          G.active && Math.hypot(G.root.position.x - Et, G.root.position.z - Ot) < 5.8 && (G.chillTimer = Math.max(G.chillTimer, 2.8), _n(G, 1, 0, 0, 1, false));
+        })), Pt === 0) {
+          j.visible = false, Be.playDarkCurse(), xi = 0.28, wt(Et, j.position.y, Ot, "#e11d48");
+          let G = Math.round((ea ? 6 : 4) * ft.skillDamageMult), J = ea ? 9 : 7.5, Q = 0;
+          if (he.forEach((B) => {
+            if (B.defeated) return;
+            let ge = B.root.position.x - Et, D = B.root.position.z - Ot, F = Math.hypot(ge, D);
+            if (F < J) {
+              Q += 1, B.chillTimer = Math.max(B.chillTimer, 2.8), Uo(B, 2.6);
+              let it = ge / Math.max(0.01, F), dt = D / Math.max(0.01, F);
+              en(B, G, it, dt, 10.5, false);
+            }
+          }), Tt.forEach((B) => {
+            if (!B.active) return;
+            let ge = B.root.position.x - Et, D = B.root.position.z - Ot, F = Math.hypot(ge, D);
+            if (F < J) {
+              Q += 1, B.chillTimer = Math.max(B.chillTimer, 2.8);
+              let it = ge / Math.max(0.01, F), dt = D / Math.max(0.01, F);
+              _n(B, G, it, dt, 10.5, false);
+            }
+          }), ea) {
+            Q >= 2 && at.current.onHealPickup(140);
+            for (let B = 0; B < 6; B++) {
+              let ge = B / 6 * Math.PI * 2;
+              Cn(Et, j.position.y, Ot, Math.sin(ge) * 22, 0, Math.cos(ge) * 22, 14753096, 2, 0.75, false, 1.05, true, false, { grantUlti: false });
+            }
+          }
+        }
+      }
+      if (Fa > 0) if (Fa = Math.max(0, Fa - v), Ua = Math.max(0, Ua - v), pn = Math.max(0, pn - v), xe.hitFlashTimer = Math.max(0, xe.hitFlashTimer - v), xe.hpBarGroup.lookAt(He.position), Fa === 0) xe.root.visible = false, wt(xe.root.position.x, xe.root.position.y + 1.2, xe.root.position.z, "#d97706");
+      else {
+        let r = xe.root.position.x, G = xe.root.position.z, J = null, Q = 22;
+        he.forEach((D) => {
+          if (D.defeated) return;
+          let F = Math.hypot(D.root.position.x - r, D.root.position.z - G);
+          F < Q && (Q = F, J = { x: D.root.position.x, z: D.root.position.z });
+        }), Tt.forEach((D) => {
+          if (!D.active) return;
+          let F = Math.hypot(D.root.position.x - r, D.root.position.z - G);
+          F < Q && (Q = F, J = { x: D.root.position.x, z: D.root.position.z });
+        });
+        let B = false;
+        if (J) {
+          let D = J, F = D.x - r, it = D.z - G, dt = Math.hypot(F, it);
+          if (xe.root.rotation.y = Math.atan2(F, it), dt > 2.4) {
+            B = true;
+            let Oe = jn ? 7.8 : 6.8;
+            r += F / Math.max(0.01, dt) * Oe * v, G += it / Math.max(0.01, dt) * Oe * v;
+          }
+          if (_e && dt <= 3.6 && Ua <= 0) {
+            Ua = 2.05, pn = 0.36, Be.playHammerSlam(), xi = 0.16, ka(r, G, 4.2, 14251782), wt(r, Vt(r, G) + 0.6, G, "#f59e0b");
+            let Oe = Math.min(4, 2 + Math.floor(ft.level * 0.2));
+            he.forEach((Qe) => {
+              if (Qe.defeated) return;
+              let Ke = Qe.root.position.x - r, Rt = Qe.root.position.z - G, $t = Math.hypot(Ke, Rt);
+              $t <= 4.2 && (Uo(Qe, 0.9), Qe.pendingSkill = null, Qe.telegraphMesh.visible = false, en(Qe, Oe, Ke / Math.max(0.01, $t), Rt / Math.max(0.01, $t), 9, false));
+            }), Tt.forEach((Qe) => {
+              if (!Qe.active) return;
+              let Ke = Qe.root.position.x - r, Rt = Qe.root.position.z - G, $t = Math.hypot(Ke, Rt);
+              $t <= 4.2 && _n(Qe, Oe, Ke / Math.max(0.01, $t), Rt / Math.max(0.01, $t), 9, false);
+            });
+          }
+        } else {
+          let D = le + Math.cos(Jt) * 2.6, F = ce - Math.sin(Jt) * 2.6, it = D - r, dt = F - G, Oe = Math.hypot(it, dt);
+          if (Oe > 0.6) {
+            B = true, xe.root.rotation.y = Math.atan2(it, dt);
+            let Qe = 7.5;
+            r += it / Oe * Qe * v, G += dt / Oe * Qe * v;
+          }
+        }
+        let ge = Math.hypot(r, G);
+        if (ge > tt - 1 && (r *= (tt - 1) / ge, G *= (tt - 1) / ge), xe.root.position.set(r, Vt(r, G), G), xe.hitFlashTimer > 0 ? (xe.coreMat.color.setHex(16777215), xe.coreMat.emissive.setHex(16007006), xe.coreMat.emissiveIntensity = 1.9) : (xe.coreMat.color.setHex(16707722), xe.coreMat.emissive.setHex(16096779), xe.coreMat.emissiveIntensity = 0.95 + Math.sin(oe * 6) * 0.25), pn > 0) {
+          let F = -2 + (1 - pn / 0.36) * 2.4;
+          xe.leftArmPivot.rotation.x = F, xe.rightArmPivot.rotation.x = F;
+        } else if (B) {
+          let D = Math.sin(oe * 8) * 0.52;
+          xe.leftLegPivot.rotation.x = D, xe.rightLegPivot.rotation.x = -D, xe.leftArmPivot.rotation.x = -D * 0.65, xe.rightArmPivot.rotation.x = D * 0.65;
+        } else xe.leftLegPivot.rotation.x = St.damp(xe.leftLegPivot.rotation.x, 0, 10, v), xe.rightLegPivot.rotation.x = St.damp(xe.rightLegPivot.rotation.x, 0, 10, v), xe.leftArmPivot.rotation.x = St.damp(xe.leftArmPivot.rotation.x, -0.15, 10, v), xe.rightArmPivot.rotation.x = St.damp(xe.rightArmPivot.rotation.x, -0.15, 10, v);
+      }
+      if (mn > 0) if (mn = Math.max(0, mn - v), hi = Math.max(0, hi - v), pi = Math.max(0, pi - v), Le.hitFlashTimer = Math.max(0, Le.hitFlashTimer - v), Le.hpBarGroup.lookAt(He.position), mn === 0) Le.root.visible = false, wt(Le.root.position.x, Le.root.position.y + 0.9, Le.root.position.z, "#34d399");
+      else {
+        let r = Le.root.position.x, G = Le.root.position.z, J = null, Q = null, B = null, ge = 24;
+        he.forEach((dt) => {
+          if (dt.defeated) return;
+          let Oe = Math.hypot(dt.root.position.x - r, dt.root.position.z - G);
+          Oe < ge && (ge = Oe, J = dt, Q = null, B = { x: dt.root.position.x, z: dt.root.position.z });
+        }), Tt.forEach((dt) => {
+          if (!dt.active) return;
+          let Oe = Math.hypot(dt.root.position.x - r, dt.root.position.z - G);
+          Oe < ge && (ge = Oe, J = null, Q = dt, B = { x: dt.root.position.x, z: dt.root.position.z });
+        });
+        let D = false;
+        if (B) {
+          let dt = B, Oe = dt.x - r, Qe = dt.z - G, Ke = Math.hypot(Oe, Qe);
+          if (Le.root.rotation.y = Math.atan2(Oe, Qe), Ke > 1.7) {
+            D = true;
+            let Rt = jo ? 16.5 : 13.5;
+            r += Oe / Math.max(0.01, Ke) * Rt * v, G += Qe / Math.max(0.01, Ke) * Rt * v;
+          }
+          if (_e && Ke <= 4.6 && hi <= 0) {
+            hi = 1.25, pi = 0.28, Be.playTigerRoar();
+            let Rt = Oe / Math.max(0.01, Ke), $t = Qe / Math.max(0.01, Ke);
+            r = St.clamp(r + Rt * 1.4, -tt + 1, tt - 1), G = St.clamp(G + $t * 1.4, -tt + 1, tt - 1);
+            let wa = Math.min(4, Math.max(2, Math.round(2.3 + ft.level * 0.16)));
+            jo ? (ka(r, G, 4.4, 16498468), wt(r, Vt(r, G) + 0.85, G, "#fbbf24"), he.forEach((Kn) => {
+              if (Kn.defeated) return;
+              let Na = Kn.root.position.x - r, Sa = Kn.root.position.z - G, si = Math.hypot(Na, Sa);
+              if (si <= 4.4 + (Kn.isBoss ? 0.6 : 0)) {
+                Uo(Kn, 0.8);
+                let An = Math.max(0.01, si);
+                en(Kn, wa, Na / An, Sa / An, 8, false);
+              }
+            }), Tt.forEach((Kn) => {
+              if (!Kn.active) return;
+              let Na = Kn.root.position.x - r, Sa = Kn.root.position.z - G, si = Math.hypot(Na, Sa);
+              if (si <= 4.4) {
+                let An = Math.max(0.01, si);
+                _n(Kn, wa, Na / An, Sa / An, 8, false);
+              }
+            })) : (ka(r, G, 2.4, 3462041), wt(r, Vt(r, G) + 0.8, G, "#34d399"), J ? en(J, wa, Rt, $t, 6, false) : Q && _n(Q, wa, Rt, $t, 6, false));
+          }
+        } else {
+          let dt = le - Math.cos(Jt) * 2.1, Oe = ce + Math.sin(Jt) * 2.1, Qe = dt - r, Ke = Oe - G, Rt = Math.hypot(Qe, Ke);
+          if (Rt > 0.6) {
+            D = true, Le.root.rotation.y = Math.atan2(Qe, Ke);
+            let $t = 12;
+            r += Qe / Rt * $t * v, G += Ke / Rt * $t * v;
+          }
+        }
+        let F = Math.hypot(r, G);
+        F > tt - 1 && (r *= (tt - 1) / F, G *= (tt - 1) / F);
+        let it = pi > 0 ? Math.sin(pi / 0.28 * Math.PI) * 0.55 : 0;
+        if (Le.root.position.set(r, Vt(r, G) + it, G), Le.hitFlashTimer > 0 ? (Le.auraMat.color.setHex(16777215), Le.auraMat.emissive.setHex(16007006)) : jo ? (Le.auraMat.color.setHex(16707722), Le.auraMat.emissive.setHex(16096779)) : (Le.auraMat.color.setHex(7268279), Le.auraMat.emissive.setHex(1096065)), Le.tailPivot.rotation.y = Math.sin(oe * 9) * 0.45, Le.jawPivot.rotation.x = pi > 0 ? 0.52 : 0.08, D) {
+          let dt = Math.sin(oe * 16) * 0.65;
+          Le.frontLeftLeg.rotation.x = dt, Le.frontRightLeg.rotation.x = dt, Le.backLeftLeg.rotation.x = -dt, Le.backRightLeg.rotation.x = -dt;
+        } else Le.frontLeftLeg.rotation.x = St.damp(Le.frontLeftLeg.rotation.x, 0, 12, v), Le.frontRightLeg.rotation.x = St.damp(Le.frontRightLeg.rotation.x, 0, 12, v), Le.backLeftLeg.rotation.x = St.damp(Le.backLeftLeg.rotation.x, 0, 12, v), Le.backRightLeg.rotation.x = St.damp(Le.backRightLeg.rotation.x, 0, 12, v);
+      }
+      Lt.forEach((r) => {
+        if (!r.active) return;
+        r.life = Math.max(0, r.life - v);
+        let G = Math.sin(oe * 20 + r.orbitPhase) * 0.65;
+        r.leftWingPivot.rotation.z = G, r.rightWingPivot.rotation.z = -G;
+        let J = null, Q = 30;
+        if (he.forEach((D) => {
+          if (D.defeated) return;
+          let F = Math.hypot(D.root.position.x - r.root.position.x, D.root.position.z - r.root.position.z);
+          F < Q && (Q = F, J = { x: D.root.position.x, y: D.root.position.y + 1.25, z: D.root.position.z });
+        }), Tt.forEach((D) => {
+          if (!D.active) return;
+          let F = Math.hypot(D.root.position.x - r.root.position.x, D.root.position.z - r.root.position.z);
+          F < Q && (Q = F, J = { x: D.root.position.x, y: D.root.position.y + 0.85, z: D.root.position.z });
+        }), J && v > 0) {
+          let D = J, F = D.x - r.root.position.x, it = D.y - r.root.position.y, dt = D.z - r.root.position.z, Oe = Math.max(0.01, Math.hypot(F, it, dt)), Qe = 19.5, Ke = 1 - Math.exp(-8.5 * v);
+          r.vx += (F / Oe * Qe - r.vx) * Ke, r.vy += (it / Oe * Qe - r.vy) * Ke, r.vz += (dt / Oe * Qe - r.vz) * Ke;
+        }
+        r.root.position.x += r.vx * v, r.root.position.y += r.vy * v, r.root.position.z += r.vz * v, r.root.rotation.y = Math.atan2(r.vx, r.vz);
+        let B = null;
+        for (let D of he) if (!D.defeated && Math.hypot(D.root.position.x - r.root.position.x, D.root.position.y + 1.2 - r.root.position.y, D.root.position.z - r.root.position.z) < (D.isBoss ? 1.85 : 1.35)) {
+          B = D;
+          break;
+        }
+        let ge = null;
+        if (!B) {
+          for (let D of Tt) if (D.active && Math.hypot(D.root.position.x - r.root.position.x, D.root.position.y + 0.8 - r.root.position.y, D.root.position.z - r.root.position.z) < 1.25) {
+            ge = D;
+            break;
+          }
+        }
+        if (B) {
+          let D = B, F = r.root.position.x, it = r.root.position.y, dt = r.root.position.z;
+          r.active = false, r.life = 0, r.root.visible = false, D.chillTimer = Math.max(D.chillTimer, 1.8), ka(F, dt, 2.2, 14753096), wt(F, it, dt, "#e11d48");
+          let Oe = Math.max(0.01, Math.hypot(r.vx, r.vz));
+          en(D, r.damage, r.vx / Oe, r.vz / Oe, 5.5, false);
+        } else if (ge) {
+          let D = ge, F = r.root.position.x, it = r.root.position.y, dt = r.root.position.z;
+          r.active = false, r.life = 0, r.root.visible = false, D.chillTimer = Math.max(D.chillTimer, 1.8), ka(F, dt, 2.2, 14753096), wt(F, it, dt, "#e11d48");
+          let Oe = Math.max(0.01, Math.hypot(r.vx, r.vz));
+          _n(D, r.damage, r.vx / Oe, r.vz / Oe, 5.5, false);
+        } else r.life <= 0 && (r.active = false, r.root.visible = false);
+      });
+      let Ps = ft.level >= 7 ? 2 : 1;
+      if (na.forEach((r, G) => {
+        if (!r.active) return;
+        if (r.timer = Math.max(0, r.timer - v), r.attackCooldown = Math.max(0, r.attackCooldown - v), r.swingAnimTimer = Math.max(0, r.swingAnimTimer - v), r.hitFlashTimer = Math.max(0, r.hitFlashTimer - v), r.hpBarGroup.lookAt(He.position), r.timer <= 0 || r.hp <= 0) {
+          r.active = false, r.root.visible = false, r.hpBarGroup.visible = false, wt(r.root.position.x, r.root.position.y + 0.9, r.root.position.z, "#34d399");
+          return;
+        }
+        let J = r.root.position.x, Q = r.root.position.z, B = null, ge = null, D = null, F = 22;
+        he.forEach((Qe) => {
+          if (Qe.defeated) return;
+          let Ke = Math.hypot(Qe.root.position.x - J, Qe.root.position.z - Q);
+          Ke < F && (F = Ke, B = Qe, ge = null, D = { x: Qe.root.position.x, y: Qe.root.position.y, z: Qe.root.position.z });
+        }), Tt.forEach((Qe) => {
+          if (!Qe.active) return;
+          let Ke = Math.hypot(Qe.root.position.x - J, Qe.root.position.z - Q);
+          Ke < F && (F = Ke, B = null, ge = Qe, D = { x: Qe.root.position.x, y: Qe.root.position.y, z: Qe.root.position.z });
+        });
+        let it = false;
+        if (D) {
+          let Qe = D, Ke = Qe.x - J, Rt = Qe.z - Q, $t = Math.hypot(Ke, Rt);
+          if (r.root.rotation.y = Math.atan2(Ke, Rt), $t > 2.05) {
+            it = true;
+            let wa = 7.6;
+            J += Ke / Math.max(0.01, $t) * wa * v, Q += Rt / Math.max(0.01, $t) * wa * v;
+          }
+          if (_e && $t <= 2.85 && r.attackCooldown <= 0) {
+            r.attackCooldown = 1.35, r.swingAnimTimer = 0.28, Be.playSwordSlash();
+            let wa = Math.max(0.01, $t);
+            wt(Qe.x, Qe.y + 1, Qe.z, "#34d399"), B ? en(B, Ps, Ke / wa, Rt / wa, 5.5, false) : ge && _n(ge, Ps, Ke / wa, Rt / wa, 5.5, false);
+          }
+        } else {
+          let Qe = Jt + (G - 3) * 0.55, Ke = le + Math.sin(Qe) * 2.8, Rt = ce + Math.cos(Qe) * 2.8, $t = Ke - J, wa = Rt - Q, Kn = Math.hypot($t, wa);
+          Kn > 0.65 && (it = true, r.root.rotation.y = Math.atan2($t, wa), J += $t / Kn * 8.2 * v, Q += wa / Kn * 8.2 * v);
+        }
+        let dt = Math.hypot(J, Q);
+        dt > tt - 1 && (J *= (tt - 1) / dt, Q *= (tt - 1) / dt), du[G] > 0 && (du[G] = Math.max(0, du[G] - v));
+        let Oe = du[G] / 0.45 * 1.35;
+        if (r.root.position.set(J, Vt(J, Q) - Oe, Q), r.hitFlashTimer > 0 ? (r.coreMat.color.setHex(16777215), r.coreMat.emissive.setHex(16007006)) : (r.coreMat.color.setHex(7268279), r.coreMat.emissive.setHex(1096065)), r.swingAnimTimer > 0) {
+          let Qe = 1 - r.swingAnimTimer / 0.28;
+          r.rightArmPivot.rotation.x = -1.7 + Qe * 2.3, r.leftArmPivot.rotation.x = -0.35;
+        } else if (it) {
+          let Qe = Math.sin(oe * 9.5 + G) * 0.55;
+          r.leftLegPivot.rotation.x = Qe, r.rightLegPivot.rotation.x = -Qe, r.leftArmPivot.rotation.x = -Qe * 0.55, r.rightArmPivot.rotation.x = Qe * 0.55 - 0.25;
+        } else r.leftLegPivot.rotation.x = St.damp(r.leftLegPivot.rotation.x, 0, 10, v), r.rightLegPivot.rotation.x = St.damp(r.rightLegPivot.rotation.x, 0, 10, v), r.rightArmPivot.rotation.x = St.damp(r.rightArmPivot.rotation.x, -0.25, 10, v);
+      }), al > 0) {
+        al = Math.max(0, al - v), t0 -= v, p1.rotation.y += v * 7.5, g1.rotation.y -= v * 5.2, _S.forEach((B, ge) => {
+          B.rotation.z += v * (4.5 + ge * 1.1) * (ge % 2 === 0 ? 1 : -1);
+        });
+        let r = al < 0.7 ? al / 0.7 : 1, G = 1 + Math.sin(oe * 12) * 0.07;
+        Qo.scale.set(G, 0.85 + 0.15 * r, G), yh.forEach((B) => {
+          B.mat.opacity = B.baseOpacity * r;
+        });
+        let J = null, Q = 24;
+        if (he.forEach((B) => {
+          if (B.defeated) return;
+          let ge = Math.hypot(B.root.position.x - Gn, B.root.position.z - Fn);
+          ge < Q && (Q = ge, J = { x: B.root.position.x, z: B.root.position.z });
+        }), Tt.forEach((B) => {
+          if (!B.active) return;
+          let ge = Math.hypot(B.root.position.x - Gn, B.root.position.z - Fn);
+          ge < Q && (Q = ge, J = { x: B.root.position.x, z: B.root.position.z });
+        }), J && Q > 0.8) {
+          let B = J, ge = B.x - Gn, D = B.z - Fn;
+          Gn += ge / Q * 6 * v, Fn += D / Q * 6 * v;
+          let F = Math.hypot(Gn, Fn);
+          F > tt - 2 && (Gn *= (tt - 2) / F, Fn *= (tt - 2) / F);
+        }
+        Qo.position.set(Gn, Vt(Gn, Fn), Fn), he.forEach((B) => {
+          if (B.defeated) return;
+          let ge = Gn - B.root.position.x, D = Fn - B.root.position.z, F = Math.hypot(ge, D);
+          if (F < 13.5 && F > 0.7) {
+            let it = B.isBoss ? 3.5 : 6.8;
+            B.root.position.x += ge / F * it * v, B.root.position.z += D / F * it * v;
+          }
+        }), Tt.forEach((B) => {
+          if (!B.active) return;
+          let ge = Gn - B.root.position.x, D = Fn - B.root.position.z, F = Math.hypot(ge, D);
+          F < 13.5 && F > 0.7 && (B.root.position.x += ge / F * 6.8 * v, B.root.position.z += D / F * 6.8 * v);
+        }), Jn.forEach((B) => {
+          !B.active || !B.isEnemy || Math.hypot(B.mesh.position.x - Gn, B.mesh.position.z - Fn) < 5.2 && (B.active = false, B.mesh.visible = false);
+        }), t0 <= 0 && (t0 = 0.42, he.forEach((B) => {
+          if (B.defeated) return;
+          let ge = B.root.position.x - Gn, D = B.root.position.z - Fn, F = Math.hypot(ge, D);
+          if (F <= 6.2 + (B.isBoss ? 0.6 : 0)) {
+            let it = Math.max(0.01, F);
+            en(B, vh, ge / it, D / it, 3.5, false), wt(B.root.position.x, B.root.position.y + 1.2, B.root.position.z, "#f97316");
+          }
+        }), Tt.forEach((B) => {
+          if (!B.active) return;
+          let ge = B.root.position.x - Gn, D = B.root.position.z - Fn, F = Math.hypot(ge, D);
+          if (F <= 6.2) {
+            let it = Math.max(0.01, F);
+            _n(B, vh, ge / it, D / it, 3.5, false);
+          }
+        })), al === 0 && (Qo.visible = false, Be.playFireBurst(), ka(Gn, Fn, 7.2, 16347926), wt(Gn, Vt(Gn, Fn) + 1.4, Fn, "#ef4444"), he.forEach((B) => {
+          if (B.defeated) return;
+          let ge = B.root.position.x - Gn, D = B.root.position.z - Fn, F = Math.hypot(ge, D);
+          if (F <= 7.2) {
+            Uo(B, 1.8);
+            let it = Math.max(0.01, F);
+            en(B, vh * 2, ge / it, D / it, 12, false);
+          }
+        }), Tt.forEach((B) => {
+          if (!B.active) return;
+          let ge = B.root.position.x - Gn, D = B.root.position.z - Fn, F = Math.hypot(ge, D);
+          if (F <= 7.2) {
+            let it = Math.max(0.01, F);
+            _n(B, vh * 2, ge / it, D / it, 12, false);
+          }
+        }));
+      }
+      if (Zl.forEach((r) => {
+        if (r.life > 0) {
+          r.life = Math.max(0, r.life - v);
+          let ratio = r.life / Math.max(0.05, r.maxLife || 0.24);
+          let thickness = 0.25 + ratio * 0.85;
+          r.mesh.scale.set(thickness, r.baseLen || r.mesh.scale.y, thickness);
+          r.mat.opacity = Math.min(0.95, ratio * 0.95);
+          r.life === 0 && (r.mesh.visible = false);
+        }
+      }), jl.forEach((r) => {
+        if (r.life > 0) {
+          r.life = Math.max(0, r.life - v);
+          let G = 1 - r.life / Math.max(0.05, r.maxLife);
+          let eased = 1 - (1 - G) * (1 - G);
+          r.mesh.scale.setScalar(0.35 + eased * (r.maxRadius - 0.35));
+          r.mesh.rotation.z += v * 2.4;
+          r.mat.opacity = Math.pow(1 - G, 1.35) * 0.92;
+          r.life === 0 && (r.mesh.visible = false);
+        }
+      }), S1.forEach((r) => {
+        if (!r.active) return;
+        let G = Vt(r.x, r.z);
+        if (r.detonated) {
+          if (r.detonateLife = Math.max(0, r.detonateLife - v), r.lingerTimer = Math.max(0, r.lingerTimer - v), r.beamMat.opacity = Math.max(0, r.detonateLife / 0.42 * 0.85), r.detonateLife <= 0 && (r.beamMesh.visible = false), r.zoneKind === "root" && r.lingerTimer > 0) {
+            let J = Math.min(1.05, Math.max(0.15, r.lingerTimer / 0.45));
+            r.rootClusterGroup.scale.y = J;
+          }
+          if (r.lingerTimer > 0 && _e) {
+            let J = Math.min(1, r.lingerTimer / 0.7);
+            r.ringMat.opacity = 0.45 * J, r.poolMat.opacity = (0.36 + Math.sin(oe * 6) * 0.08) * J, r.debuffTickAccum -= v, r.debuffTickAccum <= 0 && (r.debuffTickAccum = 0.55, Math.hypot(le - r.x, ce - r.z) < r.radius && _t < G + 1.55 && (r.zoneKind === "poison" ? ss("poison", 3.2) : r.zoneKind === "inferno" ? ss("burn", 2.6) : r.zoneKind === "abyss" ? ss("curse", 2.4) : r.zoneKind === "root" && ss("root", 1.4)));
+          } else r.ringMat.opacity = Math.max(0, r.detonateLife / 0.42 * 0.65);
+          r.detonateLife <= 0 && r.lingerTimer <= 0 && (r.active = false, r.ringMesh.visible = false, r.beamMesh.visible = false, r.poolMesh.visible = false, r.rootClusterGroup.visible = false);
+        } else {
+          r.timer -= v;
+          let J = 1 - Math.max(0, r.timer) / r.duration;
+          if (r.ringMesh.scale.setScalar(r.radius * (0.45 + J * 0.55)), r.ringMat.opacity = 0.35 + J * 0.55, _e && r.zoneKind === "abyss" && oo <= 0) {
+            let Q = r.x - le, B = r.z - ce, ge = Math.hypot(Q, B);
+            ge < r.radius * 2.2 && ge > 0.45 && (le += Q / ge * 2.35 * v, ce += B / ge * 2.35 * v);
+          }
+          if (r.timer <= 0) {
+            r.detonated = true, r.detonateLife = 0.42, r.beamMesh.position.set(r.x, G + 8, r.z), r.beamMesh.visible = true, r.zoneKind === "root" ? (r.rootClusterGroup.visible = true, r.rootClusterGroup.scale.set(Math.max(0.85, r.radius * 0.45), 1.05, Math.max(0.85, r.radius * 0.45)), r.poolMesh.visible = true, r.poolMat.opacity = 0.32) : (r.zoneKind === "poison" || r.zoneKind === "inferno" || r.zoneKind === "abyss") && (r.poolMesh.visible = true, r.poolMat.opacity = 0.46), Be.playHammerSlam();
+            let Q = r.zoneKind === "root" ? "#22c55e" : r.zoneKind === "poison" ? "#10b981" : r.zoneKind === "inferno" ? "#f97316" : r.zoneKind === "abyss" ? "#e11d48" : "#f43f5e";
+            if (wt(r.x, G + 0.6, r.z, Q), _e) {
+              let B = Math.hypot(le - r.x, ce - r.z), ge = r.tallReach ? 4.8 : 1.35, D = _t > G + ge;
+              if (B < r.radius && !D) {
+                let F = (le - r.x) / Math.max(0.01, B), it = (ce - r.z) / Math.max(0.01, B);
+                lc(F, it, r.damageAmount), r.zoneKind === "root" ? ss("root", 1.8) : r.zoneKind === "poison" ? ss("poison", 3.5) : r.zoneKind === "inferno" ? ss("burn", 3) : r.zoneKind === "abyss" || r.zoneKind === "aether" ? ss("curse", 2.8) : r.zoneKind === "frost" && oo <= 0 && (Qs = Math.max(Qs, 2.8));
+              }
+              if (Fa > 0 && xe.hp > 0) {
+                let F = Math.hypot(xe.root.position.x - r.x, xe.root.position.z - r.z);
+                F < r.radius + 0.5 && To("golem", r.damageAmount, (xe.root.position.x - r.x) / Math.max(0.01, F), (xe.root.position.z - r.z) / Math.max(0.01, F));
+              }
+              if (mn > 0 && Le.hp > 0) {
+                let F = Math.hypot(Le.root.position.x - r.x, Le.root.position.z - r.z);
+                F < r.radius + 0.35 && To("tiger", r.damageAmount, (Le.root.position.x - r.x) / Math.max(0.01, F), (Le.root.position.z - r.z) / Math.max(0.01, F));
+              }
+              na.forEach((F, it) => {
+                if (!F.active || F.hp <= 0) return;
+                let dt = Math.hypot(F.root.position.x - r.x, F.root.position.z - r.z);
+                dt < r.radius + 0.35 && To("undead", r.damageAmount, (F.root.position.x - r.x) / Math.max(0.01, dt), (F.root.position.z - r.z) / Math.max(0.01, dt), it);
+              });
+            }
+          }
+        }
+      }), Eo > 0) {
+        Eo = Math.max(0, Eo - v);
+        let r = Eo < 1.6 ? Eo / 1.6 : 1, G = Eo > 4.2 ? 0.4 + (4.5 - Eo) / 0.3 * 0.6 : 1;
+        Ia.forEach((J) => {
+          J.mat.opacity = J.baseOpacity * r;
+        }), oa.forEach((J, Q) => {
+          let B = 0.22 * G * (0.3 + 0.7 * r);
+          J.position.y = B + (Q % 2 === 0 ? 0.03 : 0);
+        }), Eo === 0 && (ma.visible = false);
+      }
+      if (d1) {
+        uu = Math.max(0, uu - v);
+        let r = 1 - uu / b3;
+        Md += el * 22.5 * v, Ed += tl * 22.5 * v;
+        let G = Vt(Md, Ed) + 1.15, J = 1.15 + r * 3.5;
+        io.position.set(Md, G, Ed), io.scale.set(J, 1 + r * 0.3, 1.15 + r * 0.45);
+        let Q = uu < 0.25 ? uu / 0.25 : 1;
+        Cs.forEach((ge) => {
+          ge.mat.opacity = ge.baseOpacity * Q;
+        });
+        let B = 2.1 + r * 4.4;
+        he.forEach((ge) => {
+          if (ge.defeated || f1.has(ge)) return;
+          let D = ge.root.position.x - Md, F = ge.root.position.z - Ed, it = D * el + F * tl, dt = D * tl - F * el;
+          Math.abs(it) <= 2.6 + (ge.isBoss ? 0.8 : 0) && Math.abs(dt) <= B + (ge.isBoss ? 0.9 : 0) && (f1.add(ge), Uo(ge, 1.8), en(ge, TS, el, tl, 11, false), wt(ge.root.position.x, ge.root.position.y + 1.2, ge.root.position.z, "#f97316"));
+        }), Tt.forEach((ge) => {
+          if (!ge.active || h1.has(ge)) return;
+          let D = ge.root.position.x - Md, F = ge.root.position.z - Ed, it = D * el + F * tl, dt = D * tl - F * el;
+          Math.abs(it) <= 2.6 && Math.abs(dt) <= B && (h1.add(ge), _n(ge, TS, el, tl, 11, false));
+        }), Jn.forEach((ge) => {
+          if (!ge.active || !ge.isEnemy) return;
+          let D = ge.mesh.position.x - Md, F = ge.mesh.position.z - Ed, it = D * el + F * tl, dt = D * tl - F * el;
+          Math.abs(it) <= 2.4 && Math.abs(dt) <= B && (ge.active = false, ge.mesh.visible = false);
+        }), uu <= 0 && (d1 = false, io.visible = false);
+      }
+      if (Sr > 0) {
+        Sr = Math.max(0, Sr - v);
+        let r = 1 - Sr / Math.max(0.05, Rs);
+        y.slashArcMaterial.opacity = Sr / Math.max(0.05, Rs) * 0.85, y.slashArcMesh.rotation.z = $s + r * nc, Sr === 0 && (y.slashArcMesh.visible = false);
+      }
+      if (Js > 0) {
+        Js = Math.max(0, Js - v);
+        let r = 1 - Js / 0.55;
+        y.pulseRing.scale.setScalar(1 + r * 10.5), y.pulseMaterial.opacity = (1 - r) * 0.85, Js === 0 && (y.pulseRing.visible = false);
+      }
+      Jn.forEach((r) => {
+        if (!r.active) return;
+        if (r.life -= v, r.homingTarget !== "none" && r.homingTimer > 0 && v > 0) {
+          if (r.homingTimer = Math.max(0, r.homingTimer - v), r.homingTarget === "enemy") {
+            let B = null, ge = 18;
+            if (he.forEach((D) => {
+              if (D.defeated || r.hitSet.has(D)) return;
+              let F = Math.hypot(D.root.position.x - r.mesh.position.x, D.root.position.z - r.mesh.position.z);
+              F < ge && (ge = F, B = { x: D.root.position.x, y: D.root.position.y + 1.25, z: D.root.position.z });
+            }), Tt.forEach((D) => {
+              if (!D.active || r.hitMinionSet.has(D)) return;
+              let F = Math.hypot(D.root.position.x - r.mesh.position.x, D.root.position.z - r.mesh.position.z);
+              F < ge && (ge = F, B = { x: D.root.position.x, y: D.root.position.y + 0.85, z: D.root.position.z });
+            }), B) {
+              let D = B, F = Math.max(1, Math.hypot(r.vx, r.vy, r.vz));
+              wn.set(D.x - r.mesh.position.x, D.y - r.mesh.position.y, D.z - r.mesh.position.z).normalize().multiplyScalar(F);
+              let it = 1 - Math.exp(-9.5 * v);
+              r.vx += (wn.x - r.vx) * it, r.vy += (wn.y - r.vy) * it, r.vz += (wn.z - r.vz) * it;
+            }
+          } else if (r.homingTarget === "player" && _e) {
+            let B = le, ge = _t + 1.15, D = ce, F = Math.hypot(le - r.mesh.position.x, ce - r.mesh.position.z);
+            if (Fa > 0 && xe.hp > 0) {
+              let Oe = Math.hypot(xe.root.position.x - r.mesh.position.x, xe.root.position.z - r.mesh.position.z);
+              Oe < F && (F = Oe, B = xe.root.position.x, ge = xe.root.position.y + 1.25, D = xe.root.position.z);
+            }
+            if (mn > 0 && Le.hp > 0) {
+              let Oe = Math.hypot(Le.root.position.x - r.mesh.position.x, Le.root.position.z - r.mesh.position.z);
+              Oe < F && (F = Oe, B = Le.root.position.x, ge = Le.root.position.y + 0.85, D = Le.root.position.z);
+            }
+            na.forEach((Oe) => {
+              if (!Oe.active || Oe.hp <= 0) return;
+              let Qe = Math.hypot(Oe.root.position.x - r.mesh.position.x, Oe.root.position.z - r.mesh.position.z);
+              Qe < F && (F = Qe, B = Oe.root.position.x, ge = Oe.root.position.y + 1.05, D = Oe.root.position.z);
+            });
+            let it = Math.max(1, Math.hypot(r.vx, r.vy, r.vz));
+            wn.set(B - r.mesh.position.x, ge - r.mesh.position.y, D - r.mesh.position.z).normalize().multiplyScalar(it);
+            let dt = 1 - Math.exp(-3.8 * v);
+            r.vx += (wn.x - r.vx) * dt, r.vy += (wn.y - r.vy) * dt, r.vz += (wn.z - r.vz) * dt;
+          }
+        }
+        r.mesh.position.x += r.vx * v, r.mesh.position.y += r.vy * v, r.mesh.position.z += r.vz * v, Math.abs(r.mesh.scale.z - r.mesh.scale.x) > 0.15 ? (wn.set(r.vx, r.vy, r.vz), wn.lengthSq() > 0.01 && (wn.normalize(), r.mesh.quaternion.setFromUnitVectors(gS, wn))) : (r.mesh.rotation.y += v * 6.5, r.mesh.rotation.x += v * 3.8);
+        let G = false, J = Vt(r.mesh.position.x, r.mesh.position.z), Q = pS(r.mesh.position.x, r.mesh.position.y, r.mesh.position.z, J, 0.36, _cachedColliders, Ft);
+        if (Q && (!r.isEnemy && Q.destructible ? (Ft.add(Q.id), ne.setIcePillarBroken(Q.id, true), at.current.onCoopDestroyObstacle?.(Q.id), ka(Q.x, Q.z, 3.2, 8246268), wt(Q.x, Vt(Q.x, Q.z) + 1.4, Q.z, "#7dd3fc"), il("PILAR ES HANCUR!", Q.x, Vt(Q.x, Q.z) + 2.2, Q.z, "#7dd3fc", true), _h(Q.x, Q.z)) : wt(r.mesh.position.x, r.mesh.position.y, r.mesh.position.z, "#94a3b8"), r.isPiercing || (G = true)), r.isEnemy) {
+          if (_e) {
+            let B = le - r.mesh.position.x, ge = _t + 1.15 - r.mesh.position.y, D = ce - r.mesh.position.z, F = Tn > 0 || ii > 0;
+            if (Math.hypot(B, ge, D) < (F ? 1.28 : 1.08)) {
+              let it = Math.max(0.01, Math.hypot(r.vx, r.vz));
+              lc(r.vx / it, r.vz / it, r.damage), r.appliesChill && fe.current >= 8 && ss("poison", 2.8), G = true;
+            } else if (Fa > 0 && xe.hp > 0 && Math.hypot(xe.root.position.x - r.mesh.position.x, xe.root.position.y + 1.25 - r.mesh.position.y, xe.root.position.z - r.mesh.position.z) < 1.38) {
+              let it = Math.max(0.01, Math.hypot(r.vx, r.vz));
+              To("golem", r.damage, r.vx / it, r.vz / it), G = true;
+            } else if (mn > 0 && Le.hp > 0 && Math.hypot(Le.root.position.x - r.mesh.position.x, Le.root.position.y + 0.85 - r.mesh.position.y, Le.root.position.z - r.mesh.position.z) < 1.15) {
+              let it = Math.max(0.01, Math.hypot(r.vx, r.vz));
+              To("tiger", r.damage, r.vx / it, r.vz / it), G = true;
+            } else for (let it = 0; it < na.length; it++) {
+              let dt = na[it];
+              if (!(!dt.active || dt.hp <= 0) && Math.hypot(dt.root.position.x - r.mesh.position.x, dt.root.position.y + 1.05 - r.mesh.position.y, dt.root.position.z - r.mesh.position.z) < 1.05) {
+                let Oe = Math.max(0.01, Math.hypot(r.vx, r.vz));
+                To("undead", r.damage, r.vx / Oe, r.vz / Oe, it), G = true;
+                break;
+              }
+            }
+          }
+        } else {
+          for (let B of he) {
+            if (B.defeated || r.hitSet.has(B)) continue;
+            let ge = B.root.position.x - r.mesh.position.x, D = B.root.position.y + 1.25 - r.mesh.position.y, F = B.root.position.z - r.mesh.position.z, it = (B.isBoss ? 1.7 : 1.3) + (r.isPiercing ? 0.55 : 0);
+            if (ge * ge + D * D + F * F < it * it) {
+              r.hitSet.add(B), r.appliesChill && (B.chillTimer = Math.max(B.chillTimer, 2.8 + De.chillDurationBonusSec)), r.appliesStun && Uo(B, 1.8);
+              let dt = Math.max(0.01, Math.hypot(r.vx, r.vz));
+              if (en(B, r.damage, r.vx / dt, r.vz / dt, 6, r.grantUlti), r.triggersChain) {
+                let Oe = 0, Qe = Math.max(2, Math.round(r.damage * 0.65));
+                for (let Ke of he) {
+                  if (Ke === B || Ke.defeated || Oe >= 2) continue;
+                  let Rt = Ke.root.position.x - B.root.position.x, $t = Ke.root.position.z - B.root.position.z, wa = Math.hypot(Rt, $t);
+                  wa <= 7.2 && (Oe += 1, Be.playChainLightning(), Ph(B.root.position.x, B.root.position.y + 1.3, B.root.position.z, Ke.root.position.x, Ke.root.position.y + 1.3, Ke.root.position.z, 15235577), wt(Ke.root.position.x, Ke.root.position.y + 1.3, Ke.root.position.z, "#e879f9"), en(Ke, Qe, Rt / Math.max(0.01, wa), $t / Math.max(0.01, wa), 4.5, false));
+                }
+              }
+              if (r.explodesNova && (ka(B.root.position.x, B.root.position.z, 3.5, 12616956), wt(B.root.position.x, B.root.position.y + 1.2, B.root.position.z, "#c084fc"), he.forEach((Oe) => {
+                if (Oe === B || Oe.defeated) return;
+                let Qe = Oe.root.position.x - B.root.position.x, Ke = Oe.root.position.z - B.root.position.z, Rt = Math.hypot(Qe, Ke);
+                Rt < 3.5 && (Uo(Oe, 0.85), en(Oe, Math.max(2, r.damage), Qe / Math.max(0.01, Rt), Ke / Math.max(0.01, Rt), 7.5, false));
+              })), r.vampiricHeal > 0 && (at.current.onHealPickup(r.vampiricHeal), wt(le, _t + 1.1, ce, "#f43f5e")), r.manaOnHit > 0 && (un = Math.min(As, un + r.manaOnHit)), r.aoeBlastRadius > 0) {
+                ka(B.root.position.x, B.root.position.z, r.aoeBlastRadius, r.aoeBlastColor);
+                let Oe = r.aoeBlastColor === 16007006 ? "#f43f5e" : "#fb923c";
+                wt(B.root.position.x, B.root.position.y + 1.1, B.root.position.z, Oe);
+                let Qe = Math.max(2, Math.round(r.damage * 0.7));
+                he.forEach((Ke) => {
+                  if (Ke === B || Ke.defeated) return;
+                  let Rt = Ke.root.position.x - B.root.position.x, $t = Ke.root.position.z - B.root.position.z, wa = Math.hypot(Rt, $t);
+                  wa <= r.aoeBlastRadius && en(Ke, Qe, Rt / Math.max(0.01, wa), $t / Math.max(0.01, wa), 4.5, false);
+                });
+              }
+              if (!r.isPiercing) {
+                G = true;
+                break;
+              }
+            }
+          }
+          if (!G) for (let B of Tt) {
+            if (!B.active || r.hitMinionSet.has(B)) continue;
+            let ge = B.root.position.x - r.mesh.position.x, D = B.root.position.y + 0.85 - r.mesh.position.y, F = B.root.position.z - r.mesh.position.z, it = 1.15 + (r.isPiercing ? 0.45 : 0);
+            if (Math.hypot(ge, D, F) < it) {
+              r.hitMinionSet.add(B), r.appliesChill && (B.chillTimer = Math.max(B.chillTimer, 2.8 + De.chillDurationBonusSec));
+              let dt = Math.max(0.01, Math.hypot(r.vx, r.vz));
+              if (_n(B, r.damage, r.vx / dt, r.vz / dt, 6, r.grantUlti), r.triggersChain) {
+                let Oe = 0, Qe = Math.max(2, Math.round(r.damage * 0.65));
+                for (let Ke of he) {
+                  if (Ke.defeated || Oe >= 2) continue;
+                  let Rt = Ke.root.position.x - B.root.position.x, $t = Ke.root.position.z - B.root.position.z, wa = Math.hypot(Rt, $t);
+                  wa <= 7.2 && (Oe += 1, Be.playChainLightning(), Ph(B.root.position.x, B.root.position.y + 0.9, B.root.position.z, Ke.root.position.x, Ke.root.position.y + 1.3, Ke.root.position.z, 15235577), en(Ke, Qe, Rt / Math.max(0.01, wa), $t / Math.max(0.01, wa), 4.5, false));
+                }
+                for (let Ke of Tt) {
+                  if (Ke === B || !Ke.active || Oe >= 2) continue;
+                  let Rt = Ke.root.position.x - B.root.position.x, $t = Ke.root.position.z - B.root.position.z, wa = Math.hypot(Rt, $t);
+                  wa <= 7.2 && (Oe += 1, Be.playChainLightning(), Ph(B.root.position.x, B.root.position.y + 0.9, B.root.position.z, Ke.root.position.x, Ke.root.position.y + 0.9, Ke.root.position.z, 15235577), _n(Ke, Qe, Rt / Math.max(0.01, wa), $t / Math.max(0.01, wa), 4.5, false));
+                }
+              }
+              if (r.explodesNova && (ka(B.root.position.x, B.root.position.z, 3.5, 12616956), he.forEach((Oe) => {
+                if (Oe.defeated) return;
+                let Qe = Oe.root.position.x - B.root.position.x, Ke = Oe.root.position.z - B.root.position.z, Rt = Math.hypot(Qe, Ke);
+                Rt < 3.5 && en(Oe, Math.max(2, r.damage), Qe / Math.max(0.01, Rt), Ke / Math.max(0.01, Rt), 7.5, false);
+              }), Tt.forEach((Oe) => {
+                if (Oe === B || !Oe.active) return;
+                let Qe = Oe.root.position.x - B.root.position.x, Ke = Oe.root.position.z - B.root.position.z, Rt = Math.hypot(Qe, Ke);
+                Rt < 3.5 && _n(Oe, Math.max(2, r.damage), Qe / Math.max(0.01, Rt), Ke / Math.max(0.01, Rt), 7.5, false);
+              })), r.vampiricHeal > 0 && (at.current.onHealPickup(r.vampiricHeal), wt(le, _t + 1.1, ce, "#f43f5e")), r.manaOnHit > 0 && (un = Math.min(As, un + r.manaOnHit)), r.aoeBlastRadius > 0) {
+                ka(B.root.position.x, B.root.position.z, r.aoeBlastRadius, r.aoeBlastColor);
+                let Oe = Math.max(2, Math.round(r.damage * 0.7));
+                he.forEach((Qe) => {
+                  if (Qe.defeated) return;
+                  let Ke = Qe.root.position.x - B.root.position.x, Rt = Qe.root.position.z - B.root.position.z, $t = Math.hypot(Ke, Rt);
+                  $t <= r.aoeBlastRadius && en(Qe, Oe, Ke / Math.max(0.01, $t), Rt / Math.max(0.01, $t), 4.5, false);
+                }), Tt.forEach((Qe) => {
+                  if (Qe === B || !Qe.active) return;
+                  let Ke = Qe.root.position.x - B.root.position.x, Rt = Qe.root.position.z - B.root.position.z, $t = Math.hypot(Ke, Rt);
+                  $t <= r.aoeBlastRadius && _n(Qe, Oe, Ke / Math.max(0.01, $t), Rt / Math.max(0.01, $t), 4.5, false);
+                });
+              }
+              if (!r.isPiercing) {
+                G = true;
+                break;
+              }
+            }
+          }
+        }
+        (G || r.life <= 0) && (r.active = false, r.mesh.visible = false);
+      }), mi.forEach((r) => {
+        if (!r.active) return;
+        if (r.stuckTimer > 0) {
+          r.stuckTimer = Math.max(0, r.stuckTimer - v), r.stuckTimer === 0 && (r.active = false, r.group.visible = false);
+          return;
+        }
+        r.life -= v, r.vy -= r.gravity * v, r.group.position.x += r.vx * v, r.group.position.y += r.vy * v, r.group.position.z += r.vz * v, wn.set(r.vx, r.vy, r.vz), wn.lengthSq() > 1e-4 && (wn.normalize(), fh.setFromUnitVectors(gS, wn), r.group.quaternion.copy(fh));
+        let G = false;
+        for (let ge = 0; ge < he.length; ge++) {
+          let D = he[ge];
+          if (D.defeated || r.hitSet.has(ge)) continue;
+          let F = D.root.position.x - r.group.position.x, it = D.root.position.y + 1.2 - r.group.position.y, dt = D.root.position.z - r.group.position.z, Oe = (D.isBoss ? 1.85 : 1.35) + (r.isPiercing ? 0.45 : 0);
+          if (F * F + it * it + dt * dt < Oe * Oe) {
+            r.hitSet.add(ge), Be.playArrowHit();
+            let Qe = Math.max(0.01, Math.hypot(r.vx, r.vz));
+            if (en(D, r.damage, r.vx / Qe, r.vz / Qe, r.isPiercing ? 8 : 5.5, r.grantUlti), wt(r.group.position.x, r.group.position.y, r.group.position.z, "#34d399"), !r.isPiercing) {
+              G = true;
+              break;
+            }
+          }
+        }
+        if (!G) for (let ge = 0; ge < Tt.length; ge++) {
+          let D = Tt[ge];
+          if (!D.active || r.hitSet.has(100 + ge)) continue;
+          let F = D.root.position.x - r.group.position.x, it = D.root.position.y + 0.85 - r.group.position.y, dt = D.root.position.z - r.group.position.z, Oe = 1.2 + (r.isPiercing ? 0.4 : 0);
+          if (F * F + it * it + dt * dt < Oe * Oe) {
+            r.hitSet.add(100 + ge), Be.playArrowHit();
+            let Qe = Math.max(0.01, Math.hypot(r.vx, r.vz));
+            if (_n(D, r.damage, r.vx / Qe, r.vz / Qe, r.isPiercing ? 8 : 5.5, r.grantUlti), wt(r.group.position.x, r.group.position.y, r.group.position.z, "#34d399"), !r.isPiercing) {
+              G = true;
+              break;
+            }
+          }
+        }
+        if (G || r.life <= 0) {
+          r.active = false, r.group.visible = false;
+          return;
+        }
+        let J = Vt(r.group.position.x, r.group.position.z), Q = pS(r.group.position.x, r.group.position.y, r.group.position.z, J, 0.28, _cachedColliders, Ft);
+        if (Q) if (Q.destructible) Ft.add(Q.id), ne.setIcePillarBroken(Q.id, true), at.current.onCoopDestroyObstacle?.(Q.id), ka(Q.x, Q.z, 3, 8246268), wt(Q.x, Vt(Q.x, Q.z) + 1.2, Q.z, "#7dd3fc"), _h(Q.x, Q.z);
+        else {
+          r.stuckTimer = 0.85, r.trailMesh.visible = false;
+          return;
+        }
+        let B = Vt(r.group.position.x, r.group.position.z);
+        r.group.position.y <= B + 0.08 && (r.group.position.y = B + 0.08, r.stuckTimer = 1.15, r.trailMesh.visible = false, wt(r.group.position.x, B + 0.16, r.group.position.z, "#a7f3d0"));
+      }), wh.forEach((r) => {
+        if (!r.active) return;
+        r.life -= v;
+        let G = Math.hypot(le - r.x, ce - r.z);
+        if ((r.attracted || G < ft.orbMagnetRadius + 2.2) && _e) {
+          let B = le - r.x, ge = ce - r.z, D = Math.hypot(B, ge);
+          D > 0.2 && (r.x += B / D * 14 * v, r.z += ge / D * 14 * v, r.mesh.position.x = r.x, r.mesh.position.z = r.z);
+        }
+        r.mesh.rotation.y += v * 2.6, r.mesh.position.y = Vt(r.x, r.z) + 0.85 + Math.sin(oe * 3.5) * 0.14;
+        let Q = Tn > 0 || ii > 0 ? Math.max(2.4, ft.orbMagnetRadius) : ft.orbMagnetRadius;
+        _e && G < Q ? (r.active = false, r.mesh.visible = false, Be.playRelicPickup(2), wt(r.x, r.mesh.position.y, r.z, "#10b981"), il("+120 HP", le, _t + 2, ce, "#10b981"), at.current.onHealPickup(120)) : r.life <= 0 && (r.active = false, r.mesh.visible = false);
+      }), ne.updateDynamicMap(v, oe), (() => {
+        const swDist = Math.hypot(le - runeSwitch.x, ce - runeSwitch.z);
+        const swSpin = runeSwitch.activated ? 2.6 : swDist < 5.5 ? 3.2 : 1.2;
+        runeSwitch.runeRing.rotation.z += v * swSpin;
+        runeSwitch.crystal.rotation.y += v * (runeSwitch.activated ? 2.8 : 1.5);
+        runeSwitch.crystal.position.y = 1.48 + Math.sin(oe * (runeSwitch.activated ? 3.6 : 2.2)) * 0.14;
+        if (_e && !runeSwitch.activated && swDist < 2.05 && Math.abs(_t - runeSwitch.root.position.y) < 2.5) {
+          _activateRuneSwitch();
+        }
+      })(), $e.forEach((r, G) => {
+        if (!(G >= Fe.relicTarget || r.collected)) {
+          let J = Math.hypot(le - r.root.position.x, ce - r.root.position.z);
+          let nearBoost = J < 6.5 ? 2.2 : 1;
+          r.crystal.rotation.y += v * 1.4 * nearBoost;
+          r.crystal.position.y = 1.95 + Math.sin(oe * 2.1 * nearBoost + G) * 0.16;
+          r.runeRing.rotation.x = Math.sin(oe * 1.2 + G) * 0.65;
+          r.runeRing.rotation.y += v * 1.8 * nearBoost;
+          if (_e) {
+            let Q = Tn > 0 || ii > 0, B = Q ? 7.5 : 2.8;
+            if (J < (Q ? 2.8 : 2.25) && Math.abs(_t - r.root.position.y) < B) {
+              r.collected = true, r.crystal.visible = false, r.runeRing.visible = false, r.beam.visible = false, ro = Math.min(100, ro + 14), un = Math.min(As, un + 25);
+              let ge = lt[G] ?? Ul[G];
+              Be.playRelicPickup(G + 1), wt(r.root.position.x, r.root.position.y + 1.8, r.root.position.z, ge.colorHex), il("+180 HP", le, _t + 2.2, ce, "#34d399", true), at.current.onHealPickup(180), at.current.onRelicCollected(ge.id, ge.name), _syncDynamicRunMap(true);
+            }
+          }
+        }
+      });
+      let bu = Ue.current;
+      if (bu && !Ih ? (Ih = true, ue.vortexMaterial.color.setHex(16096779), ue.vortexMaterial.opacity = 0.92, ue.beaconMesh.visible = true, ue.beaconMaterial.opacity = 0.28, Be.playQuestComplete(), _syncDynamicRunMap(false)) : !bu && Ih && (Ih = false, ue.vortexMaterial.color.setHex(4674921), ue.vortexMaterial.opacity = 0.25, ue.beaconMesh.visible = false, _syncDynamicRunMap(false)), ue.vortexMesh.rotation.z += v * (bu ? 2.4 : 0.45), bu) {
+        let r = 1 + Math.sin(oe * 4) * 0.06;
+        ue.vortexMesh.scale.setScalar(r), _e && Math.hypot(le, ce) < 2.6 && (Be.playVictory(), wt(0, Vt(0, 0) + 2, 0, "#f59e0b"), at.current.onPortalReached());
+      }
+      _simTick++;
+      let ll = (r, G) => {
+        let J = Math.hypot(le - r, ce - G), Q = le, B = _t, ge = ce, D = J, F = J, it = "player", dt = -1;
+        if (Fa > 0 && xe.hp > 0) {
+          let Oe = xe.root.position.x, Qe = xe.root.position.z, Ke = Math.hypot(Oe - r, Qe - G), Rt = Ke * 0.65;
+          Rt < F && Ke < 16.5 && (F = Rt, Q = Oe, B = xe.root.position.y, ge = Qe, D = Ke, it = "golem");
+        }
+        if (mn > 0 && Le.hp > 0) {
+          let Oe = Le.root.position.x, Qe = Le.root.position.z, Ke = Math.hypot(Oe - r, Qe - G), Rt = Ke * 0.78;
+          Rt < F && Ke < 15.5 && (F = Rt, Q = Oe, B = Le.root.position.y, ge = Qe, D = Ke, it = "tiger");
+        }
+        for (let Qe = 0; Qe < na.length; Qe++) {
+          let Oe = na[Qe];
+          if (!Oe.active || Oe.hp <= 0) continue;
+          let Ke = Oe.root.position.x, Rt = Oe.root.position.z, $t = Math.hypot(Ke - r, Rt - G), wa = $t * 0.72;
+          wa < F && $t < 15 && (F = wa, Q = Ke, B = Oe.root.position.y, ge = Rt, D = $t, it = "undead", dt = Qe);
+        }
+        return _targetOut.targetX = Q, _targetOut.targetY = B, _targetOut.targetZ = ge, _targetOut.targetDist = D, _targetOut.targetKind = it, _targetOut.targetIndex = dt, _targetOut;
+      }, Aa = _AaPool, Yn = _YnPool, ji = false;
+      if (Aa.clear(), Yn.clear(), _e) {
+        let r = _meleeSlots, G = _ringSlots, chaseSq = Fe.sentinelChaseRange * Fe.sentinelChaseRange;
+        r.length = 0, G.length = 0;
+        for (let qi2 = 0; qi2 < he.length; qi2++) {
+          let Q = he[qi2];
+          if (Q.defeated || (!Q.isBoss && Q.pendingSkill !== null && (ji = true), Q.stunTimer > 0)) continue;
+          let dx0 = Q.root.position.x - le, dz0 = Q.root.position.z - ce, dSq0 = dx0 * dx0 + dz0 * dz0;
+          if (dSq0 >= chaseSq) continue;
+          let B = Math.sqrt(dSq0);
+          G.push({ s: Q, angle: Math.atan2(dx0, dz0) }), !Q.isBoss && Q.archetype !== "pyromancer" && Q.archetype !== "storm_wisp" && r.push({ s: Q, dist: B, cd: Q.attackCooldown });
+        }
+        r.sort((Q, B) => Q.dist + (Q.cd > 0.35 ? 2.4 : 0) - (B.dist + (B.cd > 0.35 ? 2.4 : 0)));
+        for (let Q = 0; Q < Math.min(2, r.length); Q++) Aa.add(r[Q].s);
+        G.sort((Q, B) => Q.angle - B.angle);
+        let J = G.length;
+        for (let Q = 0; Q < J; Q++) {
+          let B = Q / J * Math.PI * 2 + oe * 0.18;
+          Yn.set(G[Q].s, B);
+        }
+      }
+      he.forEach((r) => {
+        if (r.defeated) {
+          (!r.isBoss || _e && !Ue.current) && (r.respawnTimer -= v, r.respawnTimer <= 0 && (r.defeated = false, r.enraged = false, r.hp = r.maxHp, r.stunTimer = 0, r.chillTimer = 0, r.hitFlashTimer = 0, r.knockVelX = 0, r.knockVelZ = 0, r.chargeVelX = 0, r.chargeVelZ = 0, r.chargeTimer = 0, r.pendingSkill = null, r.castingTimer = 0, r.pendingMelee = false, r.meleeWindupTimer = 0, r.coreEyeGroup && r.coreEyeGroup.scale.setScalar(1), r.telegraphMesh.visible = false, r.hpBarGroup.visible = r.isBoss, r.hpFillMesh.scale.x = 1, r.hpFillMesh.position.x = 0, r.root.position.set(r.homeX, Vt(r.homeX, r.homeZ), r.homeZ), r.root.visible = true, r.isBoss && (Be.playBossEnrage(), xi = 0.28, ka(r.homeX, r.homeZ, 6.8, 16007006), wt(r.homeX, Vt(r.homeX, r.homeZ) + 1.8, r.homeZ, "#f43f5e"), at.current.onBossRespawned())));
+          return;
+        }
+        r.hpBarGroup.visible && r.hpBarGroup.lookAt(He.position), r.chillTimer = Math.max(0, r.chillTimer - v);
+        let G = r.isBoss && r.enraged ? 1.3 : 1, J = r.isBoss && r.enraged ? 0.65 : 1, Q = (r.chillTimer > 0 ? 0.45 : 1) * G, B = r.archetype === "boss" && r.bossVariant !== "standard", _vs = 0;
+        r.hitFlashTimer > 0 ? (r.hitFlashTimer = Math.max(0, r.hitFlashTimer - v), _vs = 1) : r.chillTimer > 0 ? _vs = 2 : r.isBoss && r.enraged && (_vs = 3), r._visState !== _vs && (r._visState = _vs, _vs === 1 ? (r.coreMat.color.copy(YL), r.coreMat.emissive.copy(YL), r.coreMat.emissiveIntensity = 0.7) : _vs === 2 ? (r.coreMat.color.copy(KL), r.coreMat.emissive.copy(KL), r.coreMat.emissiveIntensity = 0.35) : _vs === 3 ? (r.coreMat.color.setHex(r.baseCoreColor), r.coreMat.emissive.setHex(10424889), r.coreMat.emissiveIntensity = 0.55) : (r.coreMat.color.setHex(r.baseCoreColor), r.coreMat.emissive.setHex(0), r.coreMat.emissiveIntensity = 0)), r.attackCooldown = Math.max(0, r.attackCooldown - v), r.skillCooldown = Math.max(0, r.skillCooldown - v * Q);
+        let ge = r.isBoss ? 0.42 : r.archetype === "juggernaut" ? 0.5 : 1, D = r.root.position.x + r.knockVelX * ge * v, F = r.root.position.z + r.knockVelZ * ge * v, it = Math.exp(-9 * v);
+        if (r.knockVelX *= it, r.knockVelZ *= it, r.stunTimer > 0) {
+          r.stunTimer = Math.max(0, r.stunTimer - v), r._staggerRecoil = Math.max(0, (r._staggerRecoil || 0) - v * 2.4), r.pendingSkill = null, r.castingTimer = 0, r.pendingMelee = false, r.meleeWindupTimer = 0, r.chargeTimer = 0, r.telegraphMesh.visible = false;
+          let stFlicker = Math.sin(oe * 24) > 0;
+          r.visorMat.color.setHex(stFlicker ? 0xfef08a : 0x38bdf8), r.visorMat.emissive.setHex(stFlicker ? 0xf59e0b : 0x0284c7), r.visorMat.emissiveIntensity = stFlicker ? 1.15 : 0.45;
+          r.coreEyeGroup && r.coreEyeGroup.scale.setScalar(0.74 + Math.sin(oe * 22) * 0.08);
+          r.ringGlowMat && (r.ringGlowMat.opacity = 0.22);
+          r.pauldronRing && (r.pauldronRing.rotation.y += v * 0.55);
+          r.body.rotation.x = St.damp(r.body.rotation.x, -0.26 - (r._staggerRecoil || 0) * 0.18, 12, v);
+          r.body.rotation.z = Math.sin(oe * 26) * (0.12 + (r._staggerRecoil || 0) * 0.1);
+          r.body.position.y = B ? 0 : St.damp(r.body.position.y, -0.28, 9, v), r.root.position.set(D, Vt(D, F), F);
+          return;
+        }
+        r.body.rotation.x = St.damp(r.body.rotation.x, 0, 10, v);
+        r.body.rotation.z = St.damp(r.body.rotation.z, 0, 10, v);
+        if (r.chargeTimer > 0) {
+          let Na = r.chargeTimer;
+          r.chargeTimer = Math.max(0, r.chargeTimer - v), D += r.chargeVelX * Q * v, F += r.chargeVelZ * Q * v;
+          let Sa = Math.hypot(D, F);
+          Sa > tt && (D *= tt / Sa, F *= tt / Sa, r.chargeTimer = 0), (r.archetype === "juggernaut" || r.isBoss) && Math.floor(Na * 3.5) !== Math.floor(r.chargeTimer * 3.5) && er(D, F, 2.3, 0.72, 16096779, 1, false), r.pauldronRing.rotation.y += v * 11, r.armLeftPivot && r.armRightPivot && (r.armLeftPivot.rotation.x = -1.1, r.armRightPivot.rotation.x = -1.1), r.jawPivot && (r.jawPivot.rotation.x = 0.45);
+          let si = Math.hypot(le - D, ce - F);
+          if (_e && si < (r.isBoss ? 2.2 : 1.95) && _t < Vt(D, F) + 2 && r.attackCooldown <= 0) {
+            r.attackCooldown = 0.95;
+            let An = Math.max(0.01, Math.hypot(r.chargeVelX, r.chargeVelZ));
+            lc(r.chargeVelX / An, r.chargeVelZ / An, r.isBoss && r.enraged && fe.current >= 4 ? 2 : 1);
+          }
+          if (_e && Fa > 0 && xe.hp > 0 && r.attackCooldown <= 0 && Math.hypot(xe.root.position.x - D, xe.root.position.z - F) < (r.isBoss ? 2.4 : 2.1)) {
+            r.attackCooldown = 0.95;
+            let An = Math.max(0.01, Math.hypot(r.chargeVelX, r.chargeVelZ));
+            To("golem", r.isBoss && r.enraged && fe.current >= 4 ? 2 : 1, r.chargeVelX / An, r.chargeVelZ / An);
+          }
+          if (_e && mn > 0 && Le.hp > 0 && r.attackCooldown <= 0 && Math.hypot(Le.root.position.x - D, Le.root.position.z - F) < (r.isBoss ? 2.1 : 1.85)) {
+            r.attackCooldown = 0.95;
+            let An = Math.max(0.01, Math.hypot(r.chargeVelX, r.chargeVelZ));
+            To("tiger", r.isBoss && r.enraged && fe.current >= 4 ? 2 : 1, r.chargeVelX / An, r.chargeVelZ / An);
+          }
+          if (_e && r.attackCooldown <= 0) for (let An = 0; An < na.length; An++) {
+            let co = na[An];
+            if (!(!co.active || co.hp <= 0) && Math.hypot(co.root.position.x - D, co.root.position.z - F) < (r.isBoss ? 2.1 : 1.85)) {
+              r.attackCooldown = 0.95;
+              let xn = Math.max(0.01, Math.hypot(r.chargeVelX, r.chargeVelZ));
+              To("undead", r.isBoss && r.enraged && fe.current >= 4 ? 2 : 1, r.chargeVelX / xn, r.chargeVelZ / xn, An);
+              break;
+            }
+          }
+          r.root.position.set(D, Vt(D, F), F);
+          return;
+        }
+        let dt = ll(D, F), Oe = dt.targetX, Qe = dt.targetY, Ke = dt.targetZ, Rt = dt.targetDist;
+        if (r.pendingSkill && _e) {
+          r.castingTimer -= v;
+          let Na = 1 - Math.max(0, r.castingTimer) / Math.max(0.1, r.castingDuration);
+          let flashPulse = Math.sin(oe * 40) > 0;
+          let warnHex = r.archetype === "storm_wisp" ? 0x67e8f9 : 0xf43f5e;
+          r.visorMat.color.setHex(flashPulse ? 0xfffbeb : 0xfef08a);
+          r.visorMat.emissive.setHex(flashPulse ? 0xffffff : warnHex);
+          r.visorMat.emissiveIntensity = 2.6 + Na * 1.8 + (flashPulse ? 0.9 : 0);
+          r.ringGlowMat && (r.ringGlowMat.opacity = 0.72 + Na * 0.25);
+          if (r.coreEyeGroup) {
+            let coreScale = 1.08 + Na * 0.78 + Math.sin(oe * 36) * 0.14;
+            r.coreEyeGroup.scale.setScalar(coreScale);
+          }
+          if (!B) {
+            r.body.position.y = St.damp(r.body.position.y, 0.22 + Na * 0.26, 12, v);
+          }
+          r.pauldronRing.rotation.y += v * (7.5 + Na * 6.5);
+          r.orbitRingMesh && (r.orbitRingMesh.rotation.z += v * (5.5 + Na * 5));
+          if (r.armLeftPivot && r.armRightPivot) {
+            let Sa = -1.6 * Na;
+            r.armLeftPivot.rotation.x = Sa, r.armRightPivot.rotation.x = Sa;
+          }
+          if (r.jawPivot && (r.jawPivot.rotation.x = 0.15 + Na * 0.4), r.pendingSkill === "slam") {
+            let Sa = r.isBoss ? 6 : r.archetype === "juggernaut" ? 5 : 4.2;
+            r.telegraphMesh.visible = true, r.telegraphMesh.scale.setScalar(0.8 + Na * (Sa - 0.8)), r.telegraphMat.opacity = 0.4 + Na * 0.55;
+          } else r.telegraphMesh.visible = true, r.telegraphMesh.scale.setScalar(1.1 + Math.sin(Na * 14) * 0.28), r.telegraphMat.opacity = 0.76;
+          if (r.castingTimer <= 0) {
+            let Sa = r.pendingSkill;
+            r.pendingSkill = null, r.telegraphMesh.visible = false;
+            r.coreEyeGroup && r.coreEyeGroup.scale.setScalar(1.0);
+            ka(D, F, r.isBoss ? 3.8 : 2.6, r.baseVisorColor, 0.34);
+            _spawnArcaneBurstTrails(D, r.root.position.y + 1.35, F, r.baseVisorColor, r.isBoss ? 5 : 3, r.isBoss ? 2.6 : 1.8, 1.1);
+            let si = Oe - D, An = Qe + 1.15 - (r.root.position.y + 1.45), co = Ke - F, xn = Math.atan2(si, co), cc = Math.max(0.01, Math.hypot(si, co)), Mu = Math.max(0.01, Math.hypot(si, An, co)), _o = An / Mu, uo = cc / Mu, ta = (pa) => _o > 0.1 ? _o * pa * 0.92 : St.clamp(_o, -0.35, 0.5) * 5.2;
+            if (Sa === "orb") Be.playEnemySkillCast(), (fe.current >= 3 ? [-0.14, 0, 0.14] : [-0.1, 0.1]).forEach((Bt) => {
+              let Xt = xn + Bt, mt = 16.5;
+              Cn(D, r.root.position.y + 1.35, F, Math.sin(Xt) * uo * mt, _o * mt, Math.cos(Xt) * uo * mt, 16007006, 1, 2.2, true, 1.25);
+            });
+            else if (Sa === "dash_slash") {
+              Be.playEnemyCharge();
+              let pa = Oe - D, Bt = Ke - F, Xt = Math.max(0.01, Math.hypot(pa, Bt));
+              r.chargeVelX = pa / Xt * 15.8, r.chargeVelZ = Bt / Xt * 15.8, r.chargeTimer = 0.34, [-0.18, 0.18].forEach((mt) => {
+                let xa = xn + mt, va = 15.5;
+                Cn(D, r.root.position.y + 1.3, F, Math.sin(xa) * uo * va, _o * va, Math.cos(xa) * uo * va, 15680580, 1, 1.9, true, 1.2);
+              });
+            } else if (Sa === "fan") Be.playEnemySkillCast(), (r.isBoss && r.enraged ? [-0.52, -0.26, 0, 0.26, 0.52] : fe.current >= 4 ? [-0.4, -0.2, 0, 0.2, 0.4] : [-0.3, 0, 0.3]).forEach((Bt) => {
+              let Xt = xn + Bt, mt = 16;
+              Cn(D, r.root.position.y + 1.6, F, Math.sin(Xt) * uo * mt, _o * mt, Math.cos(Xt) * uo * mt, 16486972, 1, 2.4, true, 1.35);
+            });
+            else if (Sa === "flame_spiral") {
+              Be.playEnemySkillCast();
+              let pa = r.isBoss ? r.enraged ? 12 : 10 : 8;
+              for (let Bt = 0; Bt < pa; Bt++) {
+                let Xt = Bt / pa * Math.PI * 2 + oe * 0.7, mt = r.isBoss ? 14.5 : 13, xa = ta(mt), va = Math.sqrt(Math.max(0.15, mt * mt - xa * xa)) / mt;
+                Cn(D, r.root.position.y + 1.5, F, Math.sin(Xt) * va * mt, xa, Math.cos(Xt) * va * mt, r.isBoss ? 16007006 : 16347926, 1, 2.3, true, 1.32);
+              }
+            } else if (Sa === "slam") {
+              Be.playEnemySkillCast();
+              let pa = r.isBoss ? 6 : r.archetype === "juggernaut" ? 5 : 4.2, Bt = r.isBoss && r.enraged && fe.current >= 4;
+              if (ka(D, F, pa, 16007006), wt(D, r.root.position.y + 0.4, F, "#f43f5e"), r.archetype === "juggernaut" || r.isBoss) for (let mt = 0; mt < 4; mt++) {
+                let xa = mt / 4 * Math.PI * 2 + xn, va = 12.5, ri = _o > 0.14 ? _o * va * 0.85 : 0;
+                Cn(D, r.root.position.y + 1.1, F, Math.sin(xa) * va, ri, Math.cos(xa) * va, 16096779, 1, 1.9, true, 1.2);
+              }
+              let Xt = Math.hypot(le - D, ce - F);
+              if (Xt < pa && _t < Vt(D, F) + (r.isBoss ? 2.2 : 1.35) && (lc((le - D) / Math.max(0.01, Xt), (ce - F) / Math.max(0.01, Xt), Bt ? 2 : 1), r.bossVariant === "forest_giant" ? ss("root", 1.4) : r.bossVariant === "demon_guardian" && ss("burn", 2.4)), Fa > 0 && xe.hp > 0) {
+                let mt = Math.hypot(xe.root.position.x - D, xe.root.position.z - F);
+                mt < pa + 0.4 && To("golem", Bt ? 2 : 1, (xe.root.position.x - D) / Math.max(0.01, mt), (xe.root.position.z - F) / Math.max(0.01, mt));
+              }
+              if (mn > 0 && Le.hp > 0) {
+                let mt = Math.hypot(Le.root.position.x - D, Le.root.position.z - F);
+                mt < pa + 0.3 && To("tiger", Bt ? 2 : 1, (Le.root.position.x - D) / Math.max(0.01, mt), (Le.root.position.z - F) / Math.max(0.01, mt));
+              }
+              na.forEach((mt, xa) => {
+                if (!mt.active || mt.hp <= 0) return;
+                let va = Math.hypot(mt.root.position.x - D, mt.root.position.z - F);
+                va < pa + 0.3 && To("undead", Bt ? 2 : 1, (mt.root.position.x - D) / Math.max(0.01, va), (mt.root.position.z - F) / Math.max(0.01, va), xa);
+              });
+            } else if (Sa === "earth_fissure") {
+              Be.playHammerSlam();
+              let pa = r.isBoss ? r.enraged ? 5 : 4 : 3, Bt = Math.sin(xn), Xt = Math.cos(xn), mt = r.bossVariant === "forest_giant" || r.bossVariant === "twin_golem";
+              for (let xa = 1; xa <= pa; xa++) {
+                let va = xa * 3.1;
+                er(D + Bt * va, F + Xt * va, 2.45, 0.58 + xa * 0.14, mt ? 2278750 : 16096779, 1, r.isBoss, mt ? "root" : "meteor", mt ? 1.8 : 0);
+              }
+              r.isBoss && mt && (zo("sprout_golem", D + Bt * 4.5 - Xt * 1.8, F + Xt * 4.5 + Bt * 1.8, 9, 1, 15), zo("sprout_golem", D + Bt * 4.5 + Xt * 1.8, F + Xt * 4.5 - Bt * 1.8, 9, 1, 15));
+            } else if (Sa === "meteor") {
+              Be.playEnemySkillCast();
+              let pa = r.isBoss ? r.enraged ? 5 : 4 : fe.current >= 4 ? 3 : 2, Bt = r.isBoss && r.enraged && fe.current >= 4, Xt = r.bossVariant === "demon_dragon" || r.bossVariant === "demon_guardian";
+              for (let mt = 0; mt < pa; mt++) {
+                let xa = mt / pa * Math.PI * 2 + oe, va = mt === 0 ? 0.35 : 3.5;
+                er(Oe + Math.cos(xa) * va, Ke + Math.sin(xa) * va, r.isBoss ? 2.85 : 2.45, r.isBoss && r.enraged ? 0.78 : 0.92, Xt ? 16347926 : 16007006, Bt ? 2 : 1, r.isBoss, Xt ? "inferno" : "meteor", Xt ? 3 : 0);
+              }
+              if (r.isBoss && r.bossVariant === "demon_dragon") zo("drakeling", Oe + 3.2, Ke, 8, 2, 15), zo("drakeling", Oe - 3.2, Ke, 8, 2, 15);
+              else if (r.isBoss && fe.current >= 2 && fe.current <= 5) {
+                let mt = 6 + Math.floor(fe.current * 0.5);
+                zo("imp", Oe + 2.8, Ke, mt, 1, 14), zo("imp", Oe - 2.8, Ke, mt, 1, 14);
+              }
+            } else if (Sa === "charge") {
+              Be.playEnemyCharge();
+              let pa = Oe - D, Bt = Ke - F, Xt = Math.max(0.01, Math.hypot(pa, Bt)), mt = r.isBoss ? 20 : 18;
+              r.chargeVelX = pa / Xt * mt, r.chargeVelZ = Bt / Xt * mt, r.chargeTimer = r.isBoss ? 0.64 : 0.58, r.root.rotation.y = Math.atan2(pa, Bt), wt(D, r.root.position.y + 0.9, F, "#f59e0b");
+            } else if (Sa === "blink") {
+              Be.playEnemyBlink(), wt(D, r.root.position.y + 1.2, F, "#22d3ee");
+              let pa = xn + Math.PI + (Math.random() - 0.5) * 1.4;
+              D = St.clamp(Oe + Math.sin(pa) * 5.2, -tt + 2, tt - 2), F = St.clamp(Ke + Math.cos(pa) * 5.2, -tt + 2, tt - 2);
+              let Bt = Vt(D, F);
+              r.root.position.set(D, Bt, F), wt(D, Bt + 1.2, F, "#22d3ee");
+              let Xt = Oe - D, mt = Qe + 1.15 - (Bt + 1.3), xa = Ke - F, va = Math.atan2(Xt, xa), ri = Math.max(0.01, Math.hypot(Xt, xa)), uc = Math.max(0.01, Math.hypot(Xt, mt, xa)), nw = ri / uc, z3 = mt / uc;
+              r.root.rotation.y = va, [-0.2, 0, 0.2].forEach((O3) => {
+                let iw = va + O3, O1 = 19;
+                Cn(D, Bt + 1.3, F, Math.sin(iw) * nw * O1, z3 * O1, Math.cos(iw) * nw * O1, r.bossVariant === "serpent_demon" ? 1096065 : 2282478, 1, 2, true, 1.18, r.bossVariant === "serpent_demon");
+              });
+            } else if (Sa === "homing_spark") {
+              Be.playEnemyBlink();
+              let pa = r.isBoss ? 3 : 2;
+              for (let Bt = 0; Bt < pa; Bt++) {
+                let Xt = xn + (Bt - (pa - 1) / 2) * 0.45, mt = 12.6;
+                Cn(D, r.root.position.y + 1.4, F, Math.sin(Xt) * uo * mt, _o * mt, Math.cos(Xt) * uo * mt, 3718648, 1, 2.8, true, 1.3, false, false, { homingTarget: "player", homingTimer: 1.45 });
+              }
+            } else if (Sa === "shock_nova") {
+              Be.playEnemyBlink();
+              let pa = r.isBoss ? r.enraged ? 12 : 9 : 7, Bt = r.bossVariant === "serpent_demon";
+              wt(D, r.root.position.y + 1.2, F, Bt ? "#10b981" : "#38bdf8");
+              for (let Xt = 0; Xt < pa; Xt++) {
+                let mt = Xt / pa * Math.PI * 2 + oe * 0.5, xa = 14, va = ta(xa), ri = Math.sqrt(Math.max(0.15, xa * xa - va * va)) / xa;
+                Cn(D, r.root.position.y + 1.3, F, Math.sin(mt) * ri * xa, va, Math.cos(mt) * ri * xa, Bt ? 1096065 : 3718648, 1, 2.2, true, 1.25, Bt);
+              }
+              fe.current >= 2 && (er(Oe, Ke, Bt ? 2.75 : 2.25, 0.78, Bt ? 1096065 : 2282478, 1, false, Bt ? "poison" : "meteor", Bt ? 4.2 : 0), r.isBoss && Bt && zo("snake", Oe + 2.2, Ke, 6, 1, 14));
+            } else if (Sa === "abyss_vortex") {
+              Be.playDarkCurse(), ka(D, F, 6.4, 14753096), wt(D, r.root.position.y + 1.5, F, "#e11d48");
+              let pa = r.isBoss && (r.enraged || fe.current >= 6) ? 2 : 1;
+              er(Oe, Ke, 3.45, 0.85, 14753096, pa, true, "abyss", 2.6);
+              let Bt = r.enraged ? 10 : 8;
+              for (let Xt = 0; Xt < Bt; Xt++) {
+                let mt = Xt / Bt * Math.PI * 2 + xn, xa = 15.5, va = ta(xa), ri = Math.sqrt(Math.max(0.15, xa * xa - va * va)) / xa;
+                Cn(D, r.root.position.y + 1.4, F, Math.sin(mt) * ri * xa, va, Math.cos(mt) * ri * xa, 14753096, 1, 2.2, true, 1.3);
+              }
+              if (r.isBoss && (r.bossVariant === "demon_guardian" || fe.current >= 4)) {
+                let Xt = 6 + Math.floor(fe.current * 0.5);
+                zo("imp", Oe + 2.8, Ke + 1.4, Xt, 1, 14), zo("imp", Oe - 2.8, Ke - 1.4, Xt, 1, 14);
+              }
+            } else if (Sa === "venom_barrage") Be.playEnemySkillCast(), (r.enraged ? [-0.52, -0.34, -0.17, 0, 0.17, 0.34, 0.52] : [-0.42, -0.21, 0, 0.21, 0.42]).forEach((Bt) => {
+              let Xt = xn + Bt, mt = 16.5;
+              Cn(D, r.root.position.y + 1.4, F, Math.sin(Xt) * uo * mt, _o * mt, Math.cos(Xt) * uo * mt, 1096065, 1, 2.5, true, 1.32, true, false, { homingTarget: "player", homingTimer: 1 });
+            }), [-1, 0, 1].forEach((Bt) => {
+              let Xt = xn + Bt * (Math.PI / 2), mt = Bt === 0 ? 0.3 : 2.6, xa = Oe + Math.sin(Xt) * mt, va = Ke + Math.cos(Xt) * mt;
+              er(xa, va, 2.65, 0.82, 1096065, 1, false, "poison", 4.5), r.isBoss && Bt !== 0 && zo("snake", xa, va, 7, 1, 15);
+            });
+            else if (Sa === "inferno_ring") {
+              Be.playFireBurst();
+              let pa = r.enraged ? 6 : 5, Bt = r.isBoss && (r.enraged || fe.current >= 6) ? 2 : 1;
+              for (let mt = 0; mt < pa; mt++) {
+                let xa = mt / pa * Math.PI * 2 + oe * 0.5, va = mt === 0 ? 0.4 : 4;
+                er(Oe + Math.cos(xa) * va, Ke + Math.sin(xa) * va, 2.75, 0.84, 16347926, Bt, true, "inferno", 3.5);
+              }
+              let Xt = r.enraged ? 12 : 8;
+              for (let mt = 0; mt < Xt; mt++) {
+                let xa = mt / Xt * Math.PI * 2 + xn, va = 15, ri = ta(va), uc = Math.sqrt(Math.max(0.15, va * va - ri * ri)) / va;
+                Cn(D, r.root.position.y + 1.6, F, Math.sin(xa) * uc * va, ri, Math.cos(xa) * uc * va, 16347926, 1, 2.2, true, 1.35);
+              }
+              if (r.isBoss && r.bossVariant === "demon_dragon") zo("drakeling", Oe + 3.2, Ke + 1.2, 8, 2, 15), zo("drakeling", Oe - 3.2, Ke - 1.2, 8, 2, 15);
+              else if (r.isBoss) {
+                let mt = 6 + Math.floor(fe.current * 0.5);
+                zo("imp", Oe + 2.6, Ke, mt, 1, 14);
+              }
+            } else if (Sa === "root_quake") {
+              Be.playHammerSlam(), ka(D, F, 7.2, 2278750), wt(D, r.root.position.y + 0.8, F, "#4ade80");
+              let pa = [-0.4, 0, 0.4], Bt = r.enraged ? 4 : 3;
+              pa.forEach((Xt) => {
+                let mt = xn + Xt, xa = Math.sin(mt), va = Math.cos(mt);
+                for (let ri = 1; ri <= Bt; ri++) {
+                  let uc = ri * 3.15;
+                  er(D + xa * uc, F + va * uc, 2.55, 0.56 + ri * 0.14, 2278750, r.enraged ? 2 : 1, true, "root", 1.9);
+                }
+              }), r.isBoss && [-0.45, 0.45].forEach((Xt) => {
+                let mt = xn + Xt;
+                zo("sprout_golem", D + Math.sin(mt) * 5.2, F + Math.cos(mt) * 5.2, 9, 1, 15);
+              });
+            } else if (Sa === "blizzard_nova") {
+              Be.playEnemySkillCast(), ka(D, F, 7.6, 3718648), wt(D, r.root.position.y + 1.4, F, "#bae6fd");
+              let pa = r.enraged ? 12 : 9;
+              for (let Bt = 0; Bt < pa; Bt++) {
+                let Xt = Bt / pa * Math.PI * 2 + oe * 0.4, mt = 14.2;
+                Cn(D, r.root.position.y + 1.4, F, Math.sin(Xt) * mt, ta(mt), Math.cos(Xt) * mt, 3718648, 1, 2.4, true, 1.3, true);
+              }
+              [-1, 0, 1].forEach((Bt) => {
+                er(Oe + Bt * 3, Ke + (Bt === 0 ? 0 : 2.2), 2.7, 0.82, 3718648, 1, true, "frost", 3.8);
+              });
+            } else if (Sa === "glacial_breath") Be.playDragonBreath(), [-0.36, -0.18, 0, 0.18, 0.36].forEach((pa) => {
+              let Bt = xn + pa, Xt = 17.5;
+              Cn(D, r.root.position.y + 1.65, F, Math.sin(Bt) * uo * Xt, _o * Xt, Math.cos(Bt) * uo * Xt, 8246268, r.enraged ? 2 : 1, 2.3, true, 1.42, true);
+            }), er(Oe, Ke, 3, 0.8, 8246268, 2, true, "frost", 3.4);
+            else if (Sa === "aether_spear") Be.playEnemyBlink(), (r.enraged ? [-0.32, -0.16, 0, 0.16, 0.32] : [-0.2, 0, 0.2]).forEach((Bt) => {
+              let Xt = xn + Bt, mt = 20.5;
+              Cn(D, r.root.position.y + 1.7, F, Math.sin(Xt) * uo * mt, _o * mt, Math.cos(Xt) * uo * mt, 15235577, r.enraged ? 2 : 1, 2.2, true, 1.38, false, false, { isPiercing: true, scaleZ: 2.2 });
+            });
+            else if (Sa === "sky_beam") {
+              Be.playDarkCurse(), ka(D, F, 7.8, 12616956);
+              let pa = r.enraged ? 5 : 4;
+              for (let Bt = 0; Bt < pa; Bt++) {
+                let Xt = Bt / pa * Math.PI * 2 + oe * 0.5, mt = Bt === 0 ? 0.4 : 4.2;
+                er(Oe + Math.cos(Xt) * mt, Ke + Math.sin(Xt) * mt, 2.85, 0.84, 12616956, r.enraged ? 2 : 1, true, "aether", 3.2);
+              }
+            }
+          }
+          r.root.position.set(D, Vt(D, F), F);
+          return;
+        }
+        let $t = r.isBoss && r.enraged ? 16007006 : r.baseVisorColor;
+        // Hover animation, orbiting stone ring/shards & melee windup core telegraph
+        let _meleeProg = r.pendingMelee ? 1 - Math.max(0, r.meleeWindupTimer) / Math.max(0.05, r.meleeWindupDuration || 0.3) : 0;
+        if (r.pendingMelee && _e) {
+          let mFlash = Math.sin(oe * 44) > 0;
+          r.visorMat.color.setHex(mFlash ? 0xfffbeb : 0xfef08a);
+          r.visorMat.emissive.setHex(mFlash ? 0xffffff : $t);
+          r.visorMat.emissiveIntensity = 2.5 + _meleeProg * 1.9;
+          r.coreEyeGroup && r.coreEyeGroup.scale.setScalar(1.12 + _meleeProg * 0.62);
+          r.telegraphMesh.visible = true;
+          r.telegraphMesh.scale.setScalar(0.85 + _meleeProg * 0.65);
+          r.telegraphMat.opacity = 0.45 + _meleeProg * 0.45;
+        } else {
+          r.visorMat.color.setHex($t);
+          r.visorMat.emissive.setHex($t);
+          r.visorMat.emissiveIntensity = 1.65 + Math.sin(oe * 3.8 + r.patrolAngle) * 0.28;
+          r.ringGlowMat && (r.ringGlowMat.opacity = 0.48 + Math.sin(oe * 3.2 + r.patrolAngle) * 0.12);
+          if (r.coreEyeGroup) {
+            let sCur = St.damp(r.coreEyeGroup.scale.x, 1.0, 10, v);
+            r.coreEyeGroup.scale.setScalar(sCur);
+          }
+          r.telegraphMesh.visible = false;
+        }
+        r.body.position.y = B ? 0 : 0.14 + Math.sin(oe * 2.8 + r.patrolAngle) * 0.18;
+        r.body.rotation.z = B ? 0 : Math.sin(oe * 1.65 + r.patrolAngle) * 0.055;
+        let _ringSpd = (r.isBoss ? r.enraged ? 4 : 2.6 : r.archetype === "storm_wisp" ? 3.5 : 2.1) * (r.pendingMelee ? 2.6 : 1) * Q;
+        r.pauldronRing.rotation.y += v * _ringSpd;
+        r.orbitRingMesh && (r.orbitRingMesh.rotation.z -= v * _ringSpd * 0.85);
+        if (r.orbitShards && r.orbitShards.length > 0) {
+          for (let sIdx = 0; sIdx < r.orbitShards.length; sIdx++) {
+            let shard = r.orbitShards[sIdx];
+            shard.position.y = shard.userData.baseY + Math.sin(oe * 3.3 + shard.userData.phase) * 0.11;
+          }
+        }
+        if (r.wingLeftPivot && r.wingRightPivot) {
+          let Na = Math.sin(oe * (r.enraged ? 7.5 : 5.2) + r.patrolAngle) * 0.28;
+          r.wingLeftPivot.rotation.z = Na, r.wingRightPivot.rotation.z = -Na;
+        }
+        r.tailPivot && (r.tailPivot.rotation.y = Math.sin(oe * 4.4 + r.patrolAngle) * 0.34), r.jawPivot && (r.jawPivot.rotation.x = 0.1 + Math.sin(oe * 4.2 + r.patrolAngle) * 0.08);
+        let wa = false;
+        if (_e && Rt < Fe.sentinelChaseRange) {
+          let Na = (Oe - D) / Math.max(0.01, Rt), Sa = (Ke - F) / Math.max(0.01, Rt), si = r.isBoss || r.archetype === "pyromancer" || r.archetype === "storm_wisp" || Aa.has(r), An = r.isBoss || !ji && Sh <= 0 && (si || r.archetype === "pyromancer" || r.archetype === "storm_wisp");
+          if (r.skillCooldown <= 0 && Rt < 19.5 && An) {
+            if (r.skillCounter += 1, r.isBoss || (ji = true, Sh = 0.95), r.archetype === "boss") {
+              let ta = r.skillCounter % 6;
+              r.bossVariant === "demon_guardian" ? ta === 1 || Rt < 5.6 ? (r.pendingSkill = "slam", r.castingDuration = 0.5, r.castingTimer = 0.5, r.skillCooldown = 2.15 * J) : ta === 2 ? (r.pendingSkill = "dash_slash", r.castingDuration = 0.45, r.castingTimer = 0.45, r.skillCooldown = 2.05 * J) : ta === 3 ? (r.pendingSkill = "abyss_vortex", r.castingDuration = 0.48, r.castingTimer = 0.48, r.skillCooldown = 2.2 * J) : ta === 4 ? (r.pendingSkill = "flame_spiral", r.castingDuration = 0.46, r.castingTimer = 0.46, r.skillCooldown = 2.1 * J) : ta === 5 ? (r.pendingSkill = "inferno_ring", r.castingDuration = 0.5, r.castingTimer = 0.5, r.skillCooldown = 2.25 * J) : (r.pendingSkill = "charge", r.castingDuration = 0.48, r.castingTimer = 0.48, r.skillCooldown = 2.15 * J) : r.bossVariant === "twin_golem" || r.bossVariant === "forest_giant" ? ta === 1 || Rt < 5.8 ? (r.pendingSkill = "slam", r.castingDuration = 0.52, r.castingTimer = 0.52, r.skillCooldown = 2.25 * J) : ta === 2 ? (r.pendingSkill = "root_quake", r.castingDuration = 0.5, r.castingTimer = 0.5, r.skillCooldown = 2.2 * J) : ta === 3 ? (r.pendingSkill = "charge", r.castingDuration = 0.48, r.castingTimer = 0.48, r.skillCooldown = 2.25 * J) : ta === 4 ? (r.pendingSkill = "earth_fissure", r.castingDuration = 0.48, r.castingTimer = 0.48, r.skillCooldown = 2.15 * J) : ta === 5 ? (r.pendingSkill = "meteor", r.castingDuration = 0.5, r.castingTimer = 0.5, r.skillCooldown = 2.25 * J) : (r.pendingSkill = "shock_nova", r.castingDuration = 0.46, r.castingTimer = 0.46, r.skillCooldown = 2.15 * J) : r.bossVariant === "serpent_demon" ? ta === 1 ? (r.pendingSkill = "blink", r.castingDuration = 0.38, r.castingTimer = 0.38, r.skillCooldown = 2 * J) : ta === 2 ? (r.pendingSkill = "venom_barrage", r.castingDuration = 0.44, r.castingTimer = 0.44, r.skillCooldown = 2.05 * J) : ta === 3 ? (r.pendingSkill = "dash_slash", r.castingDuration = 0.42, r.castingTimer = 0.42, r.skillCooldown = 2 * J) : ta === 4 ? (r.pendingSkill = "homing_spark", r.castingDuration = 0.44, r.castingTimer = 0.44, r.skillCooldown = 2.1 * J) : ta === 5 ? (r.pendingSkill = "abyss_vortex", r.castingDuration = 0.46, r.castingTimer = 0.46, r.skillCooldown = 2.15 * J) : (r.pendingSkill = "shock_nova", r.castingDuration = 0.44, r.castingTimer = 0.44, r.skillCooldown = 2.05 * J) : r.bossVariant === "demon_dragon" ? ta === 1 ? (r.pendingSkill = "inferno_ring", r.castingDuration = 0.46, r.castingTimer = 0.46, r.skillCooldown = 1.95 * J) : ta === 2 ? (r.pendingSkill = "flame_spiral", r.castingDuration = 0.44, r.castingTimer = 0.44, r.skillCooldown = 1.9 * J) : ta === 3 ? (r.pendingSkill = Rt < 6.4 ? "slam" : "charge", r.castingDuration = 0.46, r.castingTimer = 0.46, r.skillCooldown = 1.95 * J) : ta === 4 ? (r.pendingSkill = "abyss_vortex", r.castingDuration = 0.46, r.castingTimer = 0.46, r.skillCooldown = 2 * J) : ta === 5 ? (r.pendingSkill = "meteor", r.castingDuration = 0.46, r.castingTimer = 0.46, r.skillCooldown = 2 * J) : (r.pendingSkill = "shock_nova", r.castingDuration = 0.44, r.castingTimer = 0.44, r.skillCooldown = 1.95 * J) : r.bossVariant === "ice_yeti" ? ta === 1 || Rt < 5.6 ? (r.pendingSkill = "slam", r.castingDuration = 0.52, r.castingTimer = 0.52, r.skillCooldown = 2.15 * J) : ta === 2 || ta === 5 ? (r.pendingSkill = "blizzard_nova", r.castingDuration = 0.48, r.castingTimer = 0.48, r.skillCooldown = 2.1 * J) : ta === 3 ? (r.pendingSkill = "charge", r.castingDuration = 0.46, r.castingTimer = 0.46, r.skillCooldown = 2.1 * J) : (r.pendingSkill = "earth_fissure", r.castingDuration = 0.48, r.castingTimer = 0.48, r.skillCooldown = 2.15 * J) : r.bossVariant === "frost_queen" ? ta === 1 || ta === 4 ? (r.pendingSkill = "blizzard_nova", r.castingDuration = 0.44, r.castingTimer = 0.44, r.skillCooldown = 1.95 * J) : ta === 2 ? (r.pendingSkill = "blink", r.castingDuration = 0.38, r.castingTimer = 0.38, r.skillCooldown = 1.95 * J) : ta === 3 ? (r.pendingSkill = "homing_spark", r.castingDuration = 0.44, r.castingTimer = 0.44, r.skillCooldown = 2 * J) : (r.pendingSkill = "fan", r.castingDuration = 0.44, r.castingTimer = 0.44, r.skillCooldown = 2 * J) : r.bossVariant === "ice_wyrm" ? ta === 1 || ta === 4 ? (r.pendingSkill = "glacial_breath", r.castingDuration = 0.46, r.castingTimer = 0.46, r.skillCooldown = 1.95 * J) : ta === 2 ? (r.pendingSkill = "blizzard_nova", r.castingDuration = 0.46, r.castingTimer = 0.46, r.skillCooldown = 2 * J) : ta === 3 ? (r.pendingSkill = Rt < 6.2 ? "slam" : "charge", r.castingDuration = 0.46, r.castingTimer = 0.46, r.skillCooldown = 1.95 * J) : (r.pendingSkill = "meteor", r.castingDuration = 0.48, r.castingTimer = 0.48, r.skillCooldown = 2.05 * J) : r.bossVariant === "aether_valkyrie" ? ta === 1 || ta === 4 ? (r.pendingSkill = "aether_spear", r.castingDuration = 0.42, r.castingTimer = 0.42, r.skillCooldown = 1.85 * J) : ta === 2 ? (r.pendingSkill = "blink", r.castingDuration = 0.38, r.castingTimer = 0.38, r.skillCooldown = 1.9 * J) : ta === 3 ? (r.pendingSkill = "dash_slash", r.castingDuration = 0.42, r.castingTimer = 0.42, r.skillCooldown = 1.9 * J) : (r.pendingSkill = "shock_nova", r.castingDuration = 0.44, r.castingTimer = 0.44, r.skillCooldown = 1.95 * J) : r.bossVariant === "sky_architect" ? ta === 1 || ta === 4 ? (r.pendingSkill = "sky_beam", r.castingDuration = 0.46, r.castingTimer = 0.46, r.skillCooldown = 1.85 * J) : ta === 2 ? (r.pendingSkill = "abyss_vortex", r.castingDuration = 0.46, r.castingTimer = 0.46, r.skillCooldown = 1.95 * J) : ta === 3 ? (r.pendingSkill = "aether_spear", r.castingDuration = 0.42, r.castingTimer = 0.42, r.skillCooldown = 1.85 * J) : ta === 5 ? (r.pendingSkill = "homing_spark", r.castingDuration = 0.44, r.castingTimer = 0.44, r.skillCooldown = 1.95 * J) : (r.pendingSkill = "shock_nova", r.castingDuration = 0.44, r.castingTimer = 0.44, r.skillCooldown = 1.9 * J) : ta === 1 ? (r.pendingSkill = "meteor", r.castingDuration = 0.5, r.castingTimer = 0.5, r.skillCooldown = 2.3 * J) : ta === 2 ? (r.pendingSkill = "flame_spiral", r.castingDuration = 0.46, r.castingTimer = 0.46, r.skillCooldown = 2.15 * J) : ta === 3 ? (r.pendingSkill = Rt < 6 ? "slam" : "charge", r.castingDuration = 0.54, r.castingTimer = 0.54, r.skillCooldown = 2.3 * J) : ta === 4 ? (r.pendingSkill = "abyss_vortex", r.castingDuration = 0.48, r.castingTimer = 0.48, r.skillCooldown = 2.25 * J) : ta === 5 ? (r.pendingSkill = "inferno_ring", r.castingDuration = 0.5, r.castingTimer = 0.5, r.skillCooldown = 2.3 * J) : (r.pendingSkill = r.enraged ? "shock_nova" : "homing_spark", r.castingDuration = 0.46, r.castingTimer = 0.46, r.skillCooldown = 2.15 * J);
+            } else if (r.archetype === "pyromancer") {
+              let ta = r.skillCounter % 3;
+              ta === 1 ? (r.pendingSkill = "fan", r.castingDuration = 0.5, r.castingTimer = 0.5, r.skillCooldown = 2.7) : ta === 2 ? (r.pendingSkill = "meteor", r.castingDuration = 0.58, r.castingTimer = 0.58, r.skillCooldown = 3.1) : (r.pendingSkill = "flame_spiral", r.castingDuration = 0.54, r.castingTimer = 0.54, r.skillCooldown = 2.9);
+            } else if (r.archetype === "juggernaut") {
+              let ta = r.skillCounter % 3;
+              Rt < 4.6 ? (r.pendingSkill = "slam", r.castingDuration = 0.62, r.castingTimer = 0.62, r.skillCooldown = 2.9) : ta === 1 ? (r.pendingSkill = "charge", r.castingDuration = 0.54, r.castingTimer = 0.54, r.skillCooldown = 2.9) : (r.pendingSkill = "earth_fissure", r.castingDuration = 0.58, r.castingTimer = 0.58, r.skillCooldown = 3.1);
+            } else if (r.archetype === "storm_wisp") {
+              let ta = r.skillCounter % 3;
+              Rt < 5 ? (r.pendingSkill = "shock_nova", r.castingDuration = 0.45, r.castingTimer = 0.45, r.skillCooldown = 2.7) : ta === 1 ? (r.pendingSkill = "blink", r.castingDuration = 0.44, r.castingTimer = 0.44, r.skillCooldown = 2.6) : (r.pendingSkill = "homing_spark", r.castingDuration = 0.48, r.castingTimer = 0.48, r.skillCooldown = 2.8);
+            } else {
+              let ta = r.skillCounter % 3;
+              Rt < 4.4 ? (r.pendingSkill = "slam", r.castingDuration = 0.62, r.castingTimer = 0.62, r.skillCooldown = 3.4) : ta === 1 ? (r.pendingSkill = "dash_slash", r.castingDuration = 0.48, r.castingTimer = 0.48, r.skillCooldown = 3.1) : (r.pendingSkill = "orb", r.castingDuration = 0.48, r.castingTimer = 0.48, r.skillCooldown = 3.1);
+            }
+            r.pendingMelee = false, r.meleeWindupTimer = 0, r.root.rotation.y = Math.atan2(Na, Sa), r.root.position.set(D, Vt(D, F), F);
+            return;
+          }
+          let co = r.archetype === "storm_wisp" ? 1.38 : r.archetype === "juggernaut" ? 0.9 : r.archetype === "pyromancer" ? 0.88 : 1.04, xn = -Sa * r.strafeDir, cc = Na * r.strafeDir;
+          wa = true;
+          let Mu = Yn.get(r) ?? Math.atan2(D - Oe, F - Ke) + r.strafeDir * 0.4, _o = r.isBoss || Aa.has(r);
+          if (r.archetype === "pyromancer" || r.archetype === "storm_wisp") {
+            let Bt = Fe.sentinelSpeed * (r.archetype === "storm_wisp" ? 1.15 : 0.82) * Q;
+            if (Rt < 6.8) D += (-Na * 0.78 + xn * 0.62) * Bt * v, F += (-Sa * 0.78 + cc * 0.62) * Bt * v;
+            else if (Rt < 9.8) D += xn * 0.85 * Bt * v, F += cc * 0.85 * Bt * v;
+            else {
+              let Xt = Oe + Math.sin(Mu) * 9.8, mt = Ke + Math.cos(Mu) * 9.8, xa = Xt - D, va = mt - F, ri = Math.max(0.01, Math.hypot(xa, va));
+              D += xa / ri * Bt * v, F += va / ri * Bt * v;
+            }
+          } else if (_o) {
+            let ta = r.isBoss ? 3.45 : r.archetype === "juggernaut" ? 2.85 : 2.55;
+            if (Rt > ta) {
+              let pa = Rt > 4.6 ? 0.34 : 0.18, Bt = (r.isBoss ? Fe.sentinelSpeed + 0.75 : Fe.sentinelSpeed * co) * Q;
+              D += (Na + xn * pa) * Bt * v, F += (Sa + cc * pa) * Bt * v;
+            } else {
+              let pa = r.isBoss ? 1.85 : 1.2;
+              D += xn * pa * v, F += cc * pa * v, Rt < ta - 0.35 && (D -= Na * 2.6 * v, F -= Sa * 2.6 * v);
+            }
+          } else {
+            let ta = r.archetype === "juggernaut" ? 5.8 : 5.2, pa = Oe + Math.sin(Mu) * ta, Bt = Ke + Math.cos(Mu) * ta, Xt = pa - D, mt = Bt - F, xa = Math.hypot(Xt, mt), va = Fe.sentinelSpeed * co * 0.92 * Q;
+            Rt < ta - 0.7 ? (D += (-Na * 0.75 + xn * 0.65) * va * v, F += (-Sa * 0.75 + cc * 0.65) * va * v) : xa > 0.45 ? (D += Xt / xa * va * v, F += mt / xa * va * v) : (D += xn * 1.4 * v, F += cc * 1.4 * v);
+          }
+          r.root.rotation.y = Math.atan2(Na, Sa);
+          let uo = r.isBoss ? 3.95 : r.archetype === "juggernaut" ? 3.2 : 2.95;
+          if (r.pendingMelee) {
+            r.meleeWindupTimer -= v;
+            if (r.meleeWindupTimer <= 0) {
+              r.pendingMelee = false;
+              r.telegraphMesh.visible = false;
+              r.coreEyeGroup && r.coreEyeGroup.scale.setScalar(1.0);
+              ka(D, F, r.isBoss ? 3.1 : 2.2, r.baseVisorColor, 0.28);
+              if (Rt < uo + 0.55) {
+                dt.targetKind === "player" ? _t < Vt(D, F) + 1.85 && lc(Na, Sa, 1) : To(dt.targetKind, 1, Na, Sa, dt.targetIndex);
+              }
+            }
+          } else if (_o && Rt < uo && r.attackCooldown <= 0) {
+            r.attackCooldown = 1.2 * J;
+            r.pendingMelee = true;
+            r.meleeWindupDuration = r.isBoss ? 0.34 : 0.28;
+            r.meleeWindupTimer = r.meleeWindupDuration;
+          }
+        } else {
+          r.pendingMelee = false;
+          r.meleeWindupTimer = 0;
+          r.patrolAngle += v * 0.55 * Q;
+          let Na = r.homeX + Math.cos(r.patrolAngle) * 5, Sa = r.homeZ + Math.sin(r.patrolAngle) * 5, si = Na - D, An = Sa - F, co = Math.hypot(si, An);
+          if (co > 0.1) {
+            wa = true;
+            let xn = Math.min(co, 3.2 * Q * v);
+            D += si / co * xn, F += An / co * xn, r.root.rotation.y = Math.atan2(si, An);
+          }
+        }
+        let _edSq = (D - le) * (D - le) + (F - ce) * (F - ce);
+        if (r.isBoss || _edSq <= _activeProf.aiLodSq || (_simTick & 1) === 0) {
+          let _av = _edSq > _activeProf.aiLodSq ? v * 2 : v;
+          if (r.legLeftPivot && r.legRightPivot) {
+            let Na = wa ? Math.sin(oe * 6.5 * Q + r.patrolAngle) * 0.46 : 0;
+            r.legLeftPivot.rotation.x = St.damp(r.legLeftPivot.rotation.x, Na, 10, _av), r.legRightPivot.rotation.x = St.damp(r.legRightPivot.rotation.x, -Na, 10, _av);
+          }
+          if (r.armLeftPivot && r.armRightPivot) {
+            let Na = r.attackCooldown > 0.65 ? -1.1 : wa ? Math.sin(oe * 6.5 * Q + r.patrolAngle) * 0.35 : -0.14;
+            r.armLeftPivot.rotation.x = St.damp(r.armLeftPivot.rotation.x, -Na, 10, _av), r.armRightPivot.rotation.x = St.damp(r.armRightPivot.rotation.x, Na, 10, _av);
+          }
+        }
+        let Kn = hS(D, F, r.isBoss ? 1.05 : 0.72, _cachedColliders, Ft);
+        D = Kn.x, F = Kn.z, r.root.position.set(D, Vt(D, F), F), r._sepDirty = false;
+      });
+      for (let r = 0; r < 2; r++) for (let G = 0; G < he.length; G++) {
+        let J = he[G];
+        if (!J.defeated) {
+          for (let Q = G + 1; Q < he.length; Q++) {
+            let B = he[Q];
+            if (B.defeated) continue;
+            let ge = B.root.position.x - J.root.position.x, D = B.root.position.z - J.root.position.z, dSq = ge * ge + D * D, it = J.isBoss || B.isBoss ? 4.3 : J.archetype === "juggernaut" || B.archetype === "juggernaut" ? 3.55 : 3.05;
+            if (dSq < it * it) {
+              let F = Math.sqrt(dSq), dt = F > 0.01 ? ge / F : Math.cos(G * 1.7 + Q), Oe = F > 0.01 ? D / F : Math.sin(G * 1.7 + Q), Qe = (it - F) * 0.55, Ke = J.isBoss ? 0.25 : 0.5, Rt = B.isBoss ? 0.25 : 0.5;
+              J.root.position.x = St.clamp(J.root.position.x - dt * Qe * Ke * 2, -tt + 1.5, tt - 1.5), J.root.position.z = St.clamp(J.root.position.z - Oe * Qe * Ke * 2, -tt + 1.5, tt - 1.5), J._sepDirty = true, B.root.position.x = St.clamp(B.root.position.x + dt * Qe * Rt * 2, -tt + 1.5, tt - 1.5), B.root.position.z = St.clamp(B.root.position.z + Oe * Qe * Rt * 2, -tt + 1.5, tt - 1.5), B._sepDirty = true;
+            }
+          }
+          if (_e) {
+            let Q = J.root.position.x - le, B = J.root.position.z - ce, dSq = Q * Q + B * B, D = J.isBoss ? 2.55 : J.archetype === "juggernaut" ? 2.05 : 1.85;
+            if (dSq < D * D && _t < J.root.position.y + 1.5) {
+              let ge = Math.sqrt(dSq), F = ge > 0.01 ? Q / ge : Math.cos(G * 2.1), it = ge > 0.01 ? B / ge : Math.sin(G * 2.1);
+              J.root.position.x = St.clamp(le + F * D, -tt + 1.5, tt - 1.5), J.root.position.z = St.clamp(ce + it * D, -tt + 1.5, tt - 1.5), J._sepDirty = true;
+            }
+          }
+        }
+      }
+      for (let G = 0; G < he.length; G++) {
+        let J = he[G];
+        !J.defeated && J._sepDirty && (J.root.position.y = Vt(J.root.position.x, J.root.position.z), J._sepDirty = false);
+      }
+      let Qn = _QnPool;
+      if (Qn.clear(), _e) {
+        let r = _minionSlots;
+        r.length = 0;
+        for (let mi0 = 0; mi0 < Tt.length; mi0++) {
+          let G = Tt[mi0];
+          if (!G.active || G.kind !== "snake" && G.kind !== "sprout_golem") continue;
+          let dxm = le - G.root.position.x, dzm = ce - G.root.position.z;
+          r.push({ m: G, dist: dxm * dxm + dzm * dzm });
+        }
+        r.sort((G, J) => G.dist - J.dist);
+        for (let G = 0; G < Math.min(2, r.length); G++) Qn.add(r[G].m);
+      }
+      Tt.forEach((r) => {
+        if (!r.active) return;
+        if (r.life = Math.max(0, r.life - v), r.attackCooldown = Math.max(0, r.attackCooldown - v), r.hitFlashTimer = Math.max(0, r.hitFlashTimer - v), r.chillTimer = Math.max(0, r.chillTimer - v), r.hpBarGroup.visible && r.hpBarGroup.lookAt(He.position), r.life <= 0 || r.hp <= 0) {
+          r.active = false, r.root.visible = false, r.hpBarGroup.visible = false, wt(r.root.position.x, r.root.position.y + 0.7, r.root.position.z, "#64748b");
+          return;
+        }
+        let G = r.root.position.x, J = r.root.position.z, Q = ll(G, J), B = Q.targetX - G, ge = Q.targetZ - J, D = Q.targetDist, F = B / Math.max(0.01, D), it = ge / Math.max(0.01, D), dt = -it * r.strafeDir, Oe = F * r.strafeDir, Qe = r.chillTimer > 0 ? 0.45 : 1;
+        if (_e) if (r.root.rotation.y = Math.atan2(B, ge), r.kind === "snake" || r.kind === "sprout_golem") {
+          let $t = r.kind === "snake" ? 5.6 : 4.1, wa = Qn.has(r), Kn = wa ? r.kind === "snake" ? 1.95 : 2.2 : 4.3;
+          D > Kn + 0.3 ? (G += (F + dt * 0.28) * $t * Qe * v, J += (it + Oe * 0.28) * $t * Qe * v) : D < Kn - 0.35 ? (G += (-F * 0.7 + dt * 0.65) * $t * Qe * v, J += (-it * 0.7 + Oe * 0.65) * $t * Qe * v) : (G += dt * 1.45 * Qe * v, J += Oe * 1.45 * Qe * v);
+          let Na = r.kind === "snake" ? 2.35 : 2.6;
+          wa && D <= Na && r.attackCooldown <= 0 && (r.attackCooldown = r.kind === "snake" ? 1.45 : 1.75, Q.targetKind === "player" ? _t < Vt(G, J) + 1.8 && (lc(F, it, r.damage), ss(r.kind === "snake" ? "poison" : "root", r.kind === "snake" ? 2.8 : 1.1)) : To(Q.targetKind, r.damage, F, it, Q.targetIndex));
+        } else {
+          let $t = r.kind === "drakeling" ? 5.4 : 4.9, wa = 6.4, Kn = r.kind === "drakeling" ? 9.2 : 8.4;
+          if (D < wa ? (G += (-F * 0.72 + dt * 0.55) * $t * Qe * v, J += (-it * 0.72 + Oe * 0.55) * $t * Qe * v) : D > Kn ? (G += (F + dt * 0.3) * $t * Qe * v, J += (it + Oe * 0.3) * $t * Qe * v) : (G += dt * 1.6 * Qe * v, J += Oe * 1.6 * Qe * v), D <= 2.3 && r.attackCooldown <= 0) r.attackCooldown = 1.6, Q.targetKind === "player" ? (lc(F, it, r.damage), ss("burn", 2.4)) : To(Q.targetKind, r.damage, F, it, Q.targetIndex);
+          else if (D < 16 && r.attackCooldown <= 0) {
+            r.attackCooldown = r.kind === "drakeling" ? 2.25 : 2.55;
+            let Na = Q.targetY + 1 - (Vt(G, J) + 0.9), Sa = Math.max(0.01, Math.hypot(B, Na, ge)), si = r.kind === "drakeling" ? 15 : 13.5;
+            Cn(G, Vt(G, J) + 0.9, J, B / Sa * si, Na / Sa * si, ge / Sa * si, r.kind === "drakeling" ? 15680580 : 16347926, r.damage, 1.8, true, 1.05);
+          }
+        }
+        let Ke = Math.hypot(G, J);
+        Ke > tt - 1.4 && (G *= (tt - 1.4) / Ke, J *= (tt - 1.4) / Ke);
+        let Rt = r.kind === "imp" || r.kind === "drakeling" ? 0.48 + Math.sin(oe * 6.5 + r.phase) * 0.16 : r.kind === "sprout_golem" ? Math.abs(Math.sin(oe * 5 + r.phase)) * 0.12 : 0;
+        if (r.root.position.set(G, Vt(G, J) + Rt, J), r.kind === "snake") r.snakeGroup.rotation.y = Math.sin(oe * 9 + r.phase) * 0.28, r.bodyGroup.position.x = Math.sin(oe * 6.5 + r.phase) * 0.08;
+        else if (r.kind === "imp" || r.kind === "drakeling") {
+          r.bodyGroup.position.x = 0;
+          let $t = Math.sin(oe * 14 + r.phase) * 0.55;
+          r.leftWingPivot.rotation.z = $t, r.rightWingPivot.rotation.z = -$t;
+        } else r.bodyGroup.position.x = 0;
+      });
+      for (let r = 0; r < Tt.length; r++) {
+        let G = Tt[r];
+        if (G.active) {
+          for (let J = r + 1; J < Tt.length; J++) {
+            let Q = Tt[J];
+            if (!Q.active) continue;
+            let B = Q.root.position.x - G.root.position.x, ge = Q.root.position.z - G.root.position.z, dSq = B * B + ge * ge;
+            if (dSq < 3.8025) {
+              let D = Math.sqrt(dSq), F = D > 0.01 ? B / D : Math.cos(r * 1.9 + J), it = D > 0.01 ? ge / D : Math.sin(r * 1.9 + J), dt = (1.95 - D) * 0.5;
+              G.root.position.x -= F * dt, G.root.position.z -= it * dt, Q.root.position.x += F * dt, Q.root.position.z += it * dt;
+            }
+          }
+          for (let J = 0; J < he.length; J++) {
+            let Q = he[J];
+            if (Q.defeated) continue;
+            let B = G.root.position.x - Q.root.position.x, ge = G.root.position.z - Q.root.position.z, F = Q.isBoss ? 2.8 : 2.25, dSq = B * B + ge * ge;
+            if (dSq < F * F) {
+              let D = Math.sqrt(dSq), it = D > 0.01 ? B / D : Math.cos(r + J), dt = D > 0.01 ? ge / D : Math.sin(r + J);
+              G.root.position.x = St.clamp(Q.root.position.x + it * F, -tt + 1.4, tt - 1.4), G.root.position.z = St.clamp(Q.root.position.z + dt * F, -tt + 1.4, tt - 1.4);
+            }
+          }
+        }
+      }
+    };
+    function z1() {
+      if (B1) return;
+      if (_tabHidden) {
+        Rd = window.setTimeout(z1, 180);
+        return;
+      }
+      let je = performance.now(), gt = $.current, oe = ie.current && gt === "playing";
+      if (!Ze && (gt === "menu" || oe)) {
+        let minStep = 1e3 / (_activeProf.menuFps || 30);
+        if (je - _lastMenuRender < minStep) {
+          Rd = requestAnimationFrame(z1);
+          return;
+        }
+        _lastMenuRender = je;
+      }
+      _frameIdx++;
+      let v = Math.min(aw.getDelta(), 0.05), we = aw.getElapsedTime(), _e = gt === "playing" && !oe, pt = cn[fe.current], Fe = pt.biomeId, vt = W.current, ft = pe.current, De = _e && Tn > 0, bt = _e && ii > 0, et = Ue.current;
+      if (!oe) if (Jl > 0) Jl = Math.max(0, Jl - v);
+      else for (h0 = Math.min(0.1, h0 + v); h0 >= U1; ) U3(U1), h0 -= U1;
+      if (rt.current === "online" && _e && fi.isPlaceholderMode()) {
+        fi.stepPlaceholderSync(v, (px, pz) => Vt(px, pz, Fe));
+      }
+      let Me = Wt.current;
+      if (rt.current === "online" && Me) {
+        syncCoopWorldSnapshot({
+          snapshot: Me,
+          destroyedObstacles: Ft,
+          worldController: ne,
+          relicPedestals: $e,
+          enemies: he,
+          levelConfig: cn[fe.current]
+        });
+        syncCoopRemotePlayersToScene({
+          scene: I,
+          camera: He,
+          remoteMeshMap: At,
+          seenIdPool: _dnPool,
+          snapshot: Me,
+          localPlayerId: Qt.current,
+          isSoftwareGl: Ze,
+          createRemoteMesh: OL,
+          disposeTree: r8,
+          angleDeltaFn: hh,
+          dt: v
+        });
+      } else if (At.size > 0) {
+        syncCoopRemotePlayersToScene({
+          scene: I,
+          camera: He,
+          remoteMeshMap: At,
+          seenIdPool: _dnPool,
+          snapshot: null,
+          localPlayerId: Qt.current,
+          isSoftwareGl: Ze,
+          createRemoteMesh: OL,
+          disposeTree: r8,
+          angleDeltaFn: hh,
+          dt: v
+        });
+      }
+      if (rt.current === "online" && gt === "playing" && !oe && je - ew >= 50 && (ew = je, at.current.onPlayerMoveSync?.({ x: le, y: _t, z: ce, yaw: Jt, vx: kS, vz: HS, shieldActive: oo > 0, flying: De || bt, attacking: rl > 0 })), ne.skyDome.mesh.position.set(le, _t, ce), _activeProf.skyFx > 0 && (ne.skyDome.material.uniforms.uTime.value = we), Nt.shadowMap.enabled) {
+        let _st = _activeProf.shadowStride || 1;
+        if (_st <= 1 || _frameIdx % _st === 0) {
+          let _tx = _activeProf.shadowFrustum * 2 / Math.max(256, _activeProf.shadowSize), _sx = Math.round(le / _tx) * _tx, _sz = Math.round(ce / _tx) * _tx;
+          Ae.position.set(_sx + 16, _t + 24, _sz + 14), Ae.target.position.set(_sx, _t, _sz), _st > 1 && (Nt.shadowMap.needsUpdate = true);
+        }
+      } else Ae.position.set(le + 16, _t + 24, ce + 14), Ae.target.position.set(le, _t, ce);
+      _camUpdateCfg.x = le;
+      _camUpdateCfg.y = _t;
+      _camUpdateCfg.z = ce;
+      _camUpdateCfg.biomeId = Fe;
+      _camUpdateCfg.camYaw = Ls;
+      _camUpdateCfg.camPitch = yu;
+      _camUpdateCfg.camDist = rc;
+      _camUpdateCfg.isDragonFlight = De;
+      _camUpdateCfg.isTornadoFlight = bt;
+      _camUpdateCfg.shake = xi;
+      _camUpdateCfg.colliders = _cachedColliders;
+      xi = updatePlayerCamera(He, ou, XL, wn, _camUpdateCfg, v);
+      _refreshFireflies(Fe);
+      let Ra = wd.count;
+      if (Ra > 0 && (_activeProf.fireflyStride <= 1 || _frameIdx % _activeProf.fireflyStride === 0)) {
+        let _fm = is ? 1.8 : 0.4, _fc = is ? 1.6 : 0.35, _fa = is ? 2.8 : 1.1;
+        for (let dn = 0; dn < Ra; dn++) {
+          let Ct = P3[dn], ct = Ct.x + Math.sin(we * _fm + Ct.offset) * _fa, on = Ct.z + Math.cos(we * _fc + Ct.offset) * _fa, Qa = Ct.baseY + Math.sin(we * 1.4 + Ct.offset) * 0.35, yi = 0.6 + 0.4 * Math.sin(we * 2.5 + Ct.offset);
+          iu.makeScale(yi, yi, yi), iu.setPosition(ct, Qa, on), wd.setMatrixAt(dn, iu);
+        }
+        wd.instanceMatrix.needsUpdate = true;
+      }
+      if (nl.visible) {
+        let dn = false, _sl = Math.min(s0, nl.count);
+        for (let Ct = 0; Ct < _sl; Ct++) {
+          let ct = Th[Ct];
+          if (ct.life > 0) {
+            dn = true, ct.life = Math.max(0, ct.life - v), ct.pos.addScaledVector(ct.vel, v), ct.vel.y -= 9.5 * v;
+            let on = ct.life / ct.maxLife * 1.3;
+            iu.makeScale(on, on, on), iu.setPosition(ct.pos), nl.setMatrixAt(Ct, iu);
+          } else iu.makeScale(0, 0, 0), nl.setMatrixAt(Ct, iu);
+        }
+        nl.instanceMatrix.needsUpdate = true, dn || (nl.visible = false);
+      }
+      let Rn = je;
+      if (gt !== "menu" && !oe && Rn - $S > _activeProf.hudMs) {
+        $S = Rn;
+        let dn = 0, Ct = 0, ct = "Gerbang Suci (Pusat)", on = "#f59e0b", Qa = 1 / 0;
+        if (et) Qa = Math.hypot(le, ce);
+        else {
+          let Aa = false;
+          if ($e.forEach((Yn, ji) => {
+            if (ji >= pt.relicTarget || Yn.collected) return;
+            Aa = true;
+            let Qn = Math.hypot(Yn.root.position.x - le, Yn.root.position.z - ce);
+            if (Qn < Qa) {
+              Qa = Qn, dn = Yn.root.position.x, Ct = Yn.root.position.z;
+              let r = lt[ji] ?? Ul[ji];
+              ct = r.name, on = r.colorHex;
+            }
+          }), !Aa) {
+            let Yn = null, ji = 1 / 0;
+            if (he.forEach((Qn) => {
+              if (!Qn.isBoss || Qn.defeated) return;
+              let r = Math.hypot(Qn.root.position.x - le, Qn.root.position.z - ce);
+              r < ji && (ji = r, Yn = Qn);
+            }), pt.hasBoss && !ee.current && Yn) {
+              let Qn = Yn;
+              dn = Qn.root.position.x, Ct = Qn.root.position.z, Qa = ji, ct = pt.bossName ?? "Penjaga Elit (Boss)", on = "#f43f5e";
+            } else he.forEach((Qn) => {
+              if (Qn.defeated) return;
+              let r = Math.hypot(Qn.root.position.x - le, Qn.root.position.z - ce);
+              r < Qa && (Qa = r, dn = Qn.root.position.x, Ct = Qn.root.position.z, ct = "Kalahkan Penjaga", on = "#ef4444");
+            }), Number.isFinite(Qa) || (Qa = Math.hypot(le, ce));
+          }
+        }
+        He.getWorldDirection(dh);
+        let yi = Math.atan2(dh.x, dh.z), lo = Math.atan2(dn - le, Ct - ce), ar = hh(yi, lo), Ps = St.radToDeg(ar), bu = Ql.length > 0 ? [] : _emptyPopups;
+        for (let Aa of Ql) {
+          if (wn.set(Aa.x, Aa.y, Aa.z).project(He), wn.z > 1 || wn.z < -1) continue;
+          let Yn = (wn.x * 0.5 + 0.5) * 100, ji = (-wn.y * 0.5 + 0.5) * 100;
+          if (Yn < -5 || Yn > 105 || ji < -5 || ji > 105) continue;
+          let Qn = Math.max(0, Math.min(1, 1 - Aa.life / Math.max(0.01, Aa.maxLife))), r = Aa.colorHex === "#10b981" || Aa.colorHex === "#34d399" || Aa.text.startsWith("+");
+          bu.push({ id: Aa.id, xPercent: Yn, yPercent: ji, text: Aa.text, colorHex: Aa.colorHex, isCrit: Aa.isCrit, isHeal: r, progress: Qn });
+        }
+        let ll = [];
+        et && ll.push({ id: "portal", kind: "portal", x: 0, z: 0, colorHex: "#f59e0b" }), ll.push({ id: "rune_switch", kind: "altar", x: runeSwitch.x, z: runeSwitch.z, colorHex: runeSwitch.activated ? "#34d399" : "#38bdf8" }), $e.forEach((Aa, Yn) => {
+          if (Yn >= pt.relicTarget || Aa.collected) return;
+          let ji = lt[Yn] ?? Ul[Yn];
+          ll.push({ id: `relic_${Yn}`, kind: "relic", x: Aa.root.position.x, z: Aa.root.position.z, colorHex: ji.colorHex });
+        }), he.forEach((Aa, Yn) => {
+          Aa.defeated || ll.push({ id: `enemy_${Yn}`, kind: Aa.isBoss ? "boss" : "enemy", x: Aa.root.position.x, z: Aa.root.position.z, colorHex: Aa.isBoss ? "#f43f5e" : "#fb923c" });
+        }), ld[Fe].forEach((Aa) => {
+          (Aa.kind === "campfire" || Aa.kind === "aether_altar") && ll.push({ id: Aa.id, kind: Aa.kind === "campfire" ? "campfire" : "altar", x: Aa.x, z: Aa.z, colorHex: Aa.kind === "campfire" ? "#fb923c" : "#c084fc" });
+        }), rt.current === "online" && Me && Me.players.forEach((Aa) => {
+          Aa.id !== Qt.current && ll.push({ id: `ally_${Aa.id}`, kind: "ally", x: Aa.x, z: Aa.z, colorHex: Aa.downed ? "#f43f5e" : "#38bdf8", label: Aa.name });
+        });
+        let _objPrompt = null;
+        const _swD = Math.hypot(le - runeSwitch.x, ce - runeSwitch.z);
+        const _swReach = 4.5 + (vt?.interactRangeBonus || 0);
+        if (!runeSwitch.activated && _swD <= _swReach) {
+          _objPrompt = { kind: "switch", label: "Aktifkan Sakelar Segel Kuno", keyHint: "X", clickable: true };
+        } else if (et && Math.hypot(le, ce) <= 6.5) {
+          _objPrompt = { kind: "portal", label: "Masuki Gerbang Suci (Selesaikan Level)", keyHint: "Dekati", clickable: false };
+        } else {
+          for (let rIdx = 0; rIdx < pt.relicTarget && rIdx < $e.length; rIdx++) {
+            const ped = $e[rIdx];
+            if (!ped.collected && Math.hypot(le - ped.root.position.x, ce - ped.root.position.z) <= 5.8) {
+              const rInfo = lt[rIdx] ?? Ul[rIdx];
+              _objPrompt = { kind: "relic", label: `Serap ${rInfo.name}`, keyHint: "Dekati", clickable: false };
+              break;
+            }
+          }
+        }
+        let _activeUndead = 0;
+        for (let uIdx = 0; uIdx < na.length; uIdx++) {
+          if (na[uIdx].active) _activeUndead++;
+        }
+        at.current.onTickHud({ elapsedSeconds: C1, mana: Math.floor(un), maxMana: As, dashCooldownRatio: ol / Math.max(0.5, vt.dashCooldown), weaponSkillCooldownRatio: fu / Math.max(0.5, NS), skillCooldownRatio: hu / Math.max(0.5, BS), shieldCooldownRatio: pu / 16, aegisSecondsLeft: oo, petCooldownRatio: ec / Math.max(0.8, ft.cooldown), attackCooldownRatio: ac / Math.max(0.1, T1), attackChainStep: Lh, comboCount: oc, comboTimerRatio: sc / (R1 + ft.comboWindowBonusSec), ultiCharge: ro, speedBoostActive: ts > 0, aegisShieldActive: oo > 0, dragonFlightActive: Tn > 0, witchFlightActive: ii > 0, vaelUltiMode: Pe.current, undeadCount: _activeUndead, poisoned: as > 0, rooted: so > 0, burned: Bo > 0, cursed: ns > 0, chilled: Qs > 0, onIce: mu, nearCampfire: Td, inBlizzard: is, inSkyAltar: tc, runeSwitchActivated: runeSwitch.activated, objectivePrompt: _objPrompt, minimap: { playerX: le, playerZ: ce, playerYaw: yi, radius: tt, portalAwakened: et, markers: ll }, floatingPopups: bu, nearestTarget: { label: ct, distanceMeters: Math.round(Number.isFinite(Qa) ? Qa : 0), bearingDeg: Ps, colorHex: on } });
+      }
+      Nt.render(I, He), Ze ? B3(z1) : Rd = requestAnimationFrame(z1);
+    }
+    return z1(), () => {
+      B1 = true;
+      cancelAnimationFrame(Rd);
+      clearTimeout(Rd);
+      _playerInputRig.dispose();
+      document.removeEventListener("visibilitychange", _onVis);
+      ne.disposeRunMap();
+      r8(I, true);
+      _groundTexCache.forEach((tx) => tx.dispose());
+      _groundTexCache.clear();
+      resetRelicSharedResources();
+      resetArrowSharedResources();
+      xt.dispose();
+      Nt.dispose();
+      Be.dispose();
+      if (Nt.domElement.parentElement === ze) ze.removeChild(Nt.domElement);
+    };
+  }, []), (0, jL.jsx)("div", { ref: O, className: "fixed inset-0 w-full h-full z-0", "aria-label": "Dunia petualangan 3D interaktif" });
+}
+function SS() {
+  let t = React.useRef(null), e = React.useRef(null), [a, n] = React.useState(() => ES()), [i, o] = React.useState(false), [s, l] = React.useState(() => d3()), c = React.useRef(s);
+  c.current = s;
+  let [armory, setArmory] = React.useState(() => loadArmoryState()), armoryRef = React.useRef(armory);
+  armoryRef.current = armory;
+  let [showEquipment, setShowEquipment] = React.useState(false), [showShop, setShowShop] = React.useState(false);
+  let [u, h] = React.useState(() => wU()), [camSens, setCamSens] = React.useState(() => loadCameraSensitivity()), [p, f] = React.useState(false), [m, M] = React.useState(false), [w, x] = React.useState(false), [d, g] = React.useState(() => vU()), [S, E] = React.useState("disconnected"), [C, A] = React.useState(null), [b, _] = React.useState(null), [N, k] = React.useState(null), [V, te] = React.useState(null), [q, H] = React.useState(null), [se, O] = React.useState(() => ES() ? "joystick" : "desktopDock"), Z = React.useRef({ widgetId: null, startX: 0, startY: 0, origOffsetX: 0, origOffsetY: 0 }), [z, Y] = React.useState(() => {
+    let y = EU(), re = d3(), initArm = loadArmoryState(), initMods = getEquipmentModifiers(initArm.equipped, initArm.passives), ve = Sn.ranger, xe = bo("ranger", re.characters.ranger), Le = cn[1], initMaxHp = xe.maxHealth + initMods.maxHealthBonus;
+    return { status: "menu", selectedCharacter: "ranger", selectedPet: "ember_fox", selectedLevel: 1, charLevel: re.characters.ranger.level, petLevel: re.pets.ember_fox.level, aetherCrystals: re.aetherCrystals, relicShards: initArm.relicShards, earnedXpThisRun: 0, earnedCrystalsThisRun: 0, earnedShardsThisRun: 0, health: initMaxHp, maxHealth: initMaxHp, mana: 100, maxMana: 100, relicsCollected: 0, totalRelics: Le.relicTarget, collectedIds: [], defeatedCount: 0, bossDefeatedCount: 0, bossDefeated: false, equippedWeapon: initMods.weaponItem.weaponType || ve.defaultWeapon, attackCooldownRatio: 0, attackChainStep: 0, portalAwakened: false, elapsedSeconds: 0, bestTimesByLevel: y.bestTimesByLevel, completedLevels: y.completedLevels, dashCooldownRatio: 0, weaponSkillCooldownRatio: 0, skillCooldownRatio: 0, shieldCooldownRatio: 0, aegisSecondsLeft: 0, petCooldownRatio: 0, comboCount: 0, comboTimerRatio: 0, ultiCharge: 0, speedBoostActive: false, aegisShieldActive: false, dragonFlightActive: false, witchFlightActive: false, vaelUltiMode: bU(), undeadCount: 0, poisoned: false, rooted: false, burned: false, cursed: false, chilled: false, onIce: false, nearCampfire: false, inBlizzard: false, inSkyAltar: false, runeSwitchActivated: false, objectivePrompt: null, graphicsQuality: xU(), coopMode: "offline", coopRoomCode: null, coopPlayers: [], downed: false, bleedoutSec: 0, nearbyDownedAlly: null, minimap: null, floatingPopups: [], nearestTarget: { label: Ul[0].name, distanceMeters: 34, bearingDeg: 0, colorHex: Ul[0].colorHex }, eventBanner: null, muted: false, webglLost: false, webglUnsupported: false };
+  }), $ = React.useRef(z);
+  $.current = z;
+  let equipMods = React.useMemo(() => getEquipmentModifiers(armory.equipped, armory.passives), [armory.equipped, armory.passives]);
+  let equipModsRef = React.useRef(equipMods);
+  equipModsRef.current = equipMods;
+  let ie = React.useMemo(() => {
+    let base = bo(z.selectedCharacter, s.characters[z.selectedCharacter]);
+    return {
+      ...base,
+      maxHealth: base.maxHealth + equipMods.maxHealthBonus,
+      moveSpeed: Number((base.moveSpeed * equipMods.moveSpeedMult).toFixed(2)),
+      weaponDamageBonus: base.weaponDamageBonus + equipMods.weaponDamageBonus,
+      dashCooldown: Math.max(0.85, Number((base.dashCooldown * equipMods.dashCooldownMult).toFixed(2))),
+      skillCooldown: Math.max(4.5, Number((base.skillCooldown * equipMods.skillCooldownMult).toFixed(2))),
+      skillDamageMult: Number((base.skillDamageMult + equipMods.skillDamageBonus).toFixed(3)),
+      orbMagnetRadius: Number((base.orbMagnetRadius + equipMods.orbMagnetBonus).toFixed(2)),
+      skillRadiusMult: equipMods.skillRadiusMult,
+      interactRangeBonus: equipMods.interactRangeBonus
+    };
+  }, [z.selectedCharacter, s.characters, equipMods]), de = React.useMemo(() => {
+    let base = cd(z.selectedPet, s.pets[z.selectedPet]);
+    return {
+      ...base,
+      ultiChargeMult: Number((base.ultiChargeMult * equipMods.ultiChargeMult).toFixed(3))
+    };
+  }, [z.selectedPet, s.pets, equipMods]);
+  React.useEffect(() => {
+    SU(s);
+  }, [s]), React.useEffect(() => {
+    saveArmoryState(armory);
+  }, [armory]), React.useEffect(() => {
+    TU(u);
+  }, [u]);
+  let Se = React.useCallback((y) => {
+    e.current && window.clearTimeout(e.current), Y((re) => ({ ...re, eventBanner: y })), e.current = window.setTimeout(() => {
+      Y((re) => ({ ...re, eventBanner: null }));
+    }, 3e3);
+  }, []);
+  let awardRelicShards = React.useCallback((baseAmount) => {
+    let mult = equipModsRef.current?.shardBonusMult || 1;
+    let gained = Math.max(1, Math.round(baseAmount * mult));
+    let cur = armoryRef.current;
+    let next = { ...cur, relicShards: cur.relicShards + gained };
+    armoryRef.current = next;
+    setArmory(next);
+    Y((prev) => ({ ...prev, relicShards: next.relicShards, earnedShardsThisRun: prev.earnedShardsThisRun + gained }));
+    return gained;
+  }, []);
+  let handleEquipItem = React.useCallback((slot, itemId) => {
+    let item = EQUIPMENT_ITEMS[itemId];
+    if (!item || item.slot !== slot) return;
+    let cur = armoryRef.current;
+    if (!cur.ownedItems.includes(itemId)) return;
+    let next = { ...cur, equipped: { ...cur.equipped, [slot]: itemId } };
+    armoryRef.current = next;
+    setArmory(next);
+    let nextMods = getEquipmentModifiers(next.equipped, next.passives);
+    let baseChar = bo($.current.selectedCharacter, c.current.characters[$.current.selectedCharacter]);
+    let nextMaxHp = baseChar.maxHealth + nextMods.maxHealthBonus;
+    Y((prev) => ({
+      ...prev,
+      equippedWeapon: slot === "weapon" && item.weaponType ? item.weaponType : prev.equippedWeapon,
+      maxHealth: nextMaxHp,
+      health: prev.status === "playing" ? Math.min(nextMaxHp, prev.health) : nextMaxHp
+    }));
+    t.current?.triggerUpgradeSound?.();
+    Se(`Perlengkapan dipasang: ${item.name}`);
+  }, [Se]);
+  let handleBuyEquipmentItem = React.useCallback((itemId) => {
+    let item = EQUIPMENT_ITEMS[itemId];
+    if (!item) return;
+    let cur = armoryRef.current;
+    if (cur.ownedItems.includes(itemId)) {
+      handleEquipItem(item.slot, itemId);
+      return;
+    }
+    if (cur.relicShards < item.cost) {
+      Se(`Relic Shards tidak cukup! Butuh ${item.cost} Shards.`);
+      return;
+    }
+    let next = {
+      ...cur,
+      relicShards: cur.relicShards - item.cost,
+      ownedItems: [...cur.ownedItems, itemId],
+      equipped: { ...cur.equipped, [item.slot]: itemId }
+    };
+    armoryRef.current = next;
+    setArmory(next);
+    let nextMods = getEquipmentModifiers(next.equipped, next.passives);
+    let baseChar = bo($.current.selectedCharacter, c.current.characters[$.current.selectedCharacter]);
+    let nextMaxHp = baseChar.maxHealth + nextMods.maxHealthBonus;
+    Y((prev) => ({
+      ...prev,
+      relicShards: next.relicShards,
+      equippedWeapon: item.slot === "weapon" && item.weaponType ? item.weaponType : prev.equippedWeapon,
+      maxHealth: nextMaxHp,
+      health: prev.status === "playing" ? Math.min(nextMaxHp, prev.health) : nextMaxHp
+    }));
+    t.current?.triggerUpgradeSound?.();
+    Se(`Berhasil membeli & memasang ${item.name}!`);
+  }, [handleEquipItem, Se]);
+  let handleBuyPassiveUpgrade = React.useCallback((passiveId) => {
+    let passive = SHOP_PASSIVES.find((it) => it.id === passiveId);
+    if (!passive) return;
+    let cur = armoryRef.current;
+    let lv = cur.passives[passiveId] || 0;
+    if (lv >= passive.maxLevel) return;
+    let cost = getShopPassiveCost(passiveId, lv);
+    if (cost === null || cur.relicShards < cost) {
+      Se(`Relic Shards tidak cukup! Butuh ${cost ?? 0} Shards.`);
+      return;
+    }
+    let next = {
+      ...cur,
+      relicShards: cur.relicShards - cost,
+      passives: { ...cur.passives, [passiveId]: lv + 1 }
+    };
+    armoryRef.current = next;
+    setArmory(next);
+    Y((prev) => ({ ...prev, relicShards: next.relicShards }));
+    t.current?.triggerUpgradeSound?.();
+    Se(`${passive.name} meningkat ke Lv.${lv + 1}!`);
+  }, [Se]);
+  React.useEffect(() => {
+    let y = null, re = null, ve = () => {
+      let Lt = window.visualViewport?.height ?? window.innerHeight;
+      Lt > 0 && document.documentElement.style.setProperty("--app-height", `${Math.round(Lt)}px`);
+      let na = typeof navigator < "u" && navigator.maxTouchPoints > 0;
+      (window.innerWidth < 920 || window.innerHeight < 560 || na && window.innerWidth < 1024) && n(true);
+    }, xe = () => {
+      ve(), y !== null && window.clearTimeout(y), re !== null && window.clearTimeout(re), y = window.setTimeout(ve, 90), re = window.setTimeout(ve, 280);
+    }, Le = () => {
+      let Lt = document;
+      o(!!(Lt.fullscreenElement || Lt.webkitFullscreenElement)), xe();
+    };
+    return ve(), Le(), window.addEventListener("resize", ve), window.addEventListener("orientationchange", xe), window.visualViewport?.addEventListener("resize", ve), document.addEventListener("fullscreenchange", Le), document.addEventListener("webkitfullscreenchange", Le), () => {
+      window.removeEventListener("resize", ve), window.removeEventListener("orientationchange", xe), window.visualViewport?.removeEventListener("resize", ve), document.removeEventListener("fullscreenchange", Le), document.removeEventListener("webkitfullscreenchange", Le), y !== null && window.clearTimeout(y), re !== null && window.clearTimeout(re), e.current && window.clearTimeout(e.current);
+    };
+  }, []);
+  let W = React.useCallback((y, re, ve, xe) => {
+    let Le = c.current, Lt = Le.characters[y], na = Lt.level, Tt = Lt.xp + ve, Fa = Lt.points, Ua = null;
+    for (; na < Ti && Tt >= nu(na); ) Tt -= nu(na), na += 1, Fa += 1, Ua = na;
+    na >= Ti && (Tt = 0);
+    let pn = Le.pets[re], jn = pn.level, mn = pn.xp + ve, hi = pn.points, pi = null;
+    for (; jn < Ti && mn >= nu(jn); ) mn -= nu(jn), jn += 1, hi += 1, pi = jn;
+    jn >= Ti && (mn = 0);
+    let jo = { ...Lt, level: na, xp: Tt, points: Fa }, _s = bo(y, jo).maxHealth, Jn = { ...Le, aetherCrystals: Le.aetherCrystals + xe, characters: { ...Le.characters, [y]: jo }, pets: { ...Le.pets, [re]: { ...pn, level: jn, xp: mn, points: hi } } };
+    if (c.current = Jn, l(Jn), Y((mi) => ({ ...mi, charLevel: Ua ?? mi.charLevel, petLevel: pi ?? mi.petLevel, aetherCrystals: Jn.aetherCrystals, earnedXpThisRun: mi.earnedXpThisRun + ve, earnedCrystalsThisRun: mi.earnedCrystalsThisRun + xe, maxHealth: _s, health: Ua !== null ? Math.min(_s, mi.health + 110) : mi.health })), Ua !== null || pi !== null) {
+      t.current?.triggerLevelUpCelebration?.();
+      let mi = [];
+      Ua !== null && mi.push(`${Sn[y].name} Lv.${Ua}`), pi !== null && mi.push(`${di[re].name} Lv.${pi}`), Se(`NAIK LEVEL! ${mi.join(" & ")} (+1 Poin Upgrade)`);
+    }
+  }, [Se]), pe = React.useCallback((y) => {
+    let re = c.current.characters[y], ve = bo(y, re);
+    Y((xe) => ({ ...xe, selectedCharacter: y, charLevel: re.level, health: ve.maxHealth, maxHealth: ve.maxHealth }));
+  }, []), fe = React.useCallback((y) => {
+    let re = c.current.pets[y];
+    Y((ve) => ({ ...ve, selectedPet: y, petLevel: re.level }));
+  }, []), Re = React.useCallback((y) => {
+    if (!Ky(y, $.current.completedLevels)) return;
+    let re = cn[y];
+    Y((ve) => ({ ...ve, selectedLevel: y, totalRelics: re.relicTarget }));
+  }, []), K = React.useCallback((y) => {
+    let re = c.current, ve = re.characters[y], xe = uh(ve.level);
+    if (ve.level >= Ti || re.aetherCrystals < xe) return;
+    let Le = { ...ve, level: ve.level + 1, xp: 0, points: ve.points + 1 }, Lt = bo(y, Le), na = { ...re, aetherCrystals: re.aetherCrystals - xe, characters: { ...re.characters, [y]: Le } };
+    c.current = na, l(na), Y((Tt) => Tt.selectedCharacter === y ? { ...Tt, charLevel: Le.level, aetherCrystals: na.aetherCrystals, maxHealth: Lt.maxHealth, health: Math.min(Lt.maxHealth, Tt.health + 110) } : { ...Tt, aetherCrystals: na.aetherCrystals }), t.current?.triggerLevelUpCelebration?.();
+  }, []), Pe = React.useCallback((y, re) => {
+    let ve = c.current, xe = ve.characters[y];
+    if (xe.points <= 0 || xe.upgrades[re] >= Wi) return;
+    let Le = { ...xe, points: xe.points - 1, upgrades: { ...xe.upgrades, [re]: xe.upgrades[re] + 1 } }, Lt = bo(y, Le), na = { ...ve, characters: { ...ve.characters, [y]: Le } };
+    c.current = na, l(na), Y((Tt) => Tt.selectedCharacter === y ? { ...Tt, maxHealth: Lt.maxHealth, health: Lt.maxHealth > Tt.maxHealth ? Tt.health + (Lt.maxHealth - Tt.maxHealth) : Math.min(Tt.health, Lt.maxHealth) } : Tt), t.current?.triggerUpgradeSound?.();
+  }, []), Ue = React.useCallback((y) => {
+    let re = c.current, ve = re.characters[y], xe = ve.upgrades.skillPower + ve.upgrades.vitality + ve.upgrades.swiftness;
+    if (xe === 0) return;
+    let Le = { ...ve, points: ve.points + xe, upgrades: { skillPower: 0, vitality: 0, swiftness: 0 } }, Lt = bo(y, Le), na = { ...re, characters: { ...re.characters, [y]: Le } };
+    c.current = na, l(na), Y((Tt) => Tt.selectedCharacter === y ? { ...Tt, maxHealth: Lt.maxHealth, health: Math.min(Tt.health, Lt.maxHealth) } : Tt), t.current?.triggerUpgradeSound?.();
+  }, []), ee = React.useCallback((y) => {
+    let re = c.current, ve = re.pets[y], xe = uh(ve.level);
+    if (ve.level >= Ti || re.aetherCrystals < xe) return;
+    let Le = { ...ve, level: ve.level + 1, xp: 0, points: ve.points + 1 }, Lt = { ...re, aetherCrystals: re.aetherCrystals - xe, pets: { ...re.pets, [y]: Le } };
+    c.current = Lt, l(Lt), Y((na) => na.selectedPet === y ? { ...na, petLevel: Le.level, aetherCrystals: Lt.aetherCrystals } : { ...na, aetherCrystals: Lt.aetherCrystals }), t.current?.triggerLevelUpCelebration?.();
+  }, []), Ge = React.useCallback((y, re) => {
+    let ve = c.current, xe = ve.pets[y];
+    if (xe.points <= 0 || xe.upgrades[re] >= Wi) return;
+    let Le = { ...xe, points: xe.points - 1, upgrades: { ...xe.upgrades, [re]: xe.upgrades[re] + 1 } }, Lt = { ...ve, pets: { ...ve.pets, [y]: Le } };
+    c.current = Lt, l(Lt), t.current?.triggerUpgradeSound?.();
+  }, []), nt = React.useCallback((y) => {
+    let re = c.current, ve = re.pets[y], xe = ve.upgrades.potency + ve.upgrades.haste + ve.upgrades.aura;
+    if (xe === 0) return;
+    let Le = { ...ve, points: ve.points + xe, upgrades: { potency: 0, haste: 0, aura: 0 } }, Lt = { ...re, pets: { ...re.pets, [y]: Le } };
+    c.current = Lt, l(Lt), t.current?.triggerUpgradeSound?.();
+  }, []), rt = React.useCallback((y, re) => {
+    re.preventDefault(), re.stopPropagation(), O(y);
+    let ve = u[y];
+    Z.current = { widgetId: y, startX: re.clientX, startY: re.clientY, origOffsetX: ve.offsetX, origOffsetY: ve.offsetY };
+  }, [u]), Wt = React.useCallback((y, re) => {
+    h((ve) => ({ ...ve, [y]: { ...ve[y], ...re } }));
+  }, []), Qt = React.useCallback((y) => {
+    if (y === "default") {
+      h(zl);
+      return;
+    }
+    let re = y === "compact" ? 0.85 : 1.18, ve = y === "compact" ? 0.88 : 1;
+    h({ statusBar: { offsetX: 0, offsetY: 0, scale: re, opacity: ve, visible: true }, topActions: { offsetX: 0, offsetY: 0, scale: re, opacity: ve, visible: true }, joystick: { offsetX: 0, offsetY: 0, scale: re, opacity: ve, visible: true }, combatPad: { offsetX: 0, offsetY: 0, scale: re, opacity: ve, visible: true }, desktopHeader: { offsetX: 0, offsetY: 0, scale: re, opacity: ve, visible: true }, desktopDock: { offsetX: 0, offsetY: 0, scale: re, opacity: ve, visible: true } });
+  }, []), qt = React.useCallback((y, re) => {
+    let ve = s.characters[y], xe = s.pets[z.selectedPet], Le = bo(y, ve), Lt = cn[re], eqHp = Le.maxHealth + (equipModsRef.current?.maxHealthBonus || 0);
+    Y((na) => ({ ...na, status: "briefing", selectedCharacter: y, selectedLevel: re, charLevel: ve.level, petLevel: xe.level, earnedXpThisRun: 0, earnedCrystalsThisRun: 0, earnedShardsThisRun: 0, health: eqHp, maxHealth: eqHp, mana: 100, maxMana: 100, relicsCollected: 0, totalRelics: Lt.relicTarget, collectedIds: [], defeatedCount: 0, bossDefeatedCount: 0, bossDefeated: false, portalAwakened: false, elapsedSeconds: 0, dashCooldownRatio: 0, weaponSkillCooldownRatio: 0, skillCooldownRatio: 0, shieldCooldownRatio: 0, aegisSecondsLeft: 0, petCooldownRatio: 0, comboCount: 0, comboTimerRatio: 0, ultiCharge: 0, attackCooldownRatio: 0, attackChainStep: 0, speedBoostActive: false, aegisShieldActive: false, dragonFlightActive: false, witchFlightActive: false, undeadCount: 0, poisoned: false, rooted: false, burned: false, cursed: false, chilled: false, onIce: false, nearCampfire: false, inBlizzard: false, inSkyAltar: false, downed: false, bleedoutSec: 0, nearbyDownedAlly: null, floatingPopups: [], eventBanner: null }));
+  }, [s.characters, s.pets, z.selectedPet]), jt = React.useCallback(() => {
+    Y((y) => {
+      let re = cn[y.selectedLevel];
+      return { ...y, status: "playing", eventBanner: `${re.chapterLabel}: ${re.name} dimulai!` };
+    }), window.requestAnimationFrame(() => {
+      t.current?.restart();
+    }), e.current && window.clearTimeout(e.current), e.current = window.setTimeout(() => {
+      Y((y) => ({ ...y, eventBanner: null }));
+    }, 3200);
+  }, []), fa = React.useCallback(() => {
+    Y((y) => ({ ...y, coopMode: "offline", coopRoomCode: null, coopPlayers: [], downed: false, bleedoutSec: 0, nearbyDownedAlly: null })), qt(z.selectedCharacter, z.selectedLevel);
+  }, [z.selectedCharacter, z.selectedLevel, qt]), at = React.useCallback(() => {
+    let y = Math.min(20, z.selectedLevel + 1);
+    qt(z.selectedCharacter, y);
+  }, [z.selectedCharacter, z.selectedLevel, qt]), ze = React.useCallback(() => {
+    $.current.coopMode === "online" && (fi.leaveRoom(), _(null), k(null)), Y((y) => ({ ...y, status: "menu", coopMode: "offline", coopRoomCode: null, coopPlayers: [], downed: false, bleedoutSec: 0, nearbyDownedAlly: null, floatingPopups: [], eventBanner: null }));
+  }, []), Be = React.useCallback((y, re) => {
+    let ve = $.current;
+    if (ve.collectedIds.includes(y)) return;
+    let gainedShards = awardRelicShards(20);
+    let xe = [...ve.collectedIds, y], Le = cn[ve.selectedLevel], Lt = MS(ve.selectedLevel, xe.length, ve.defeatedCount, ve.bossDefeatedCount), na = Lt ? `Semua Quest selesai (+${gainedShards} Shards)! Masuki Gerbang Suci di pusat lembah!` : `${re} ditemukan! +${gainedShards} Relic Shards \xB7 +180 HP (${xe.length}/${Le.relicTarget})`;
+    $.current = { ...ve, collectedIds: xe, relicsCollected: xe.length, portalAwakened: Lt }, e.current && window.clearTimeout(e.current), e.current = window.setTimeout(() => {
+      Y((Tt) => ({ ...Tt, eventBanner: null }));
+    }, 2800), Y((Tt) => Tt.collectedIds.includes(y) ? Tt : { ...Tt, collectedIds: xe, relicsCollected: xe.length, portalAwakened: Lt, eventBanner: na }), W(ve.selectedCharacter, ve.selectedPet, 35, 15), ve.coopMode === "online" && fi.send({ type: "coop:collect_relic", relicId: y });
+  }, [W, awardRelicShards]), ha = React.useCallback((y) => {
+    let re = $.current, ve = cn[re.selectedLevel], gainedShards = awardRelicShards(y ? 50 : 15), xe = re.defeatedCount + 1, Le = re.bossDefeatedCount + (y ? 1 : 0), Lt = ve.hasBoss ? Le >= ve.bossTarget : false, na = MS(re.selectedLevel, re.relicsCollected, xe, Le), Tt = ve.bossName ?? "Penjaga Elit (Boss)", Fa = na ? `Semua Quest selesai (+${gainedShards} Shards)! Masuki Gerbang Suci!` : y ? ve.bossTarget > 1 ? `${Tt} (${Math.min(Le, ve.bossTarget)}/${ve.bossTarget}) kalah! +${gainedShards} Relic Shards` : `${Tt} kalah! +${gainedShards} Relic Shards` : `Penjaga dikalahkan! +${gainedShards} Relic Shards & +28 XP.`;
+    $.current = { ...re, defeatedCount: xe, bossDefeatedCount: Le, bossDefeated: Lt, portalAwakened: na }, e.current && window.clearTimeout(e.current), e.current = window.setTimeout(() => {
+      Y((Ua) => ({ ...Ua, eventBanner: null }));
+    }, 3200), Y((Ua) => {
+      let pn = Ua.bossDefeatedCount + (y ? 1 : 0), jn = cn[Ua.selectedLevel], mn = jn.hasBoss ? pn >= jn.bossTarget : false;
+      return { ...Ua, defeatedCount: Ua.defeatedCount + 1, bossDefeatedCount: pn, bossDefeated: mn, portalAwakened: MS(Ua.selectedLevel, Ua.relicsCollected, Ua.defeatedCount + 1, pn), eventBanner: Fa };
+    }), W(re.selectedCharacter, re.selectedPet, y ? 100 : 28, y ? 50 : 12);
+  }, [W, awardRelicShards]), ae = React.useCallback(() => {
+    let y = $.current;
+    if (y.status !== "playing" || y.portalAwakened) return;
+    let re = cn[y.selectedLevel], ve = re.bossName ?? "Boss Level", xe = Math.max(0, y.bossDefeatedCount - 1), Le = re.hasBoss ? xe >= re.bossTarget : false;
+    $.current = { ...y, bossDefeatedCount: xe, bossDefeated: Le, portalAwakened: false }, e.current && window.clearTimeout(e.current), e.current = window.setTimeout(() => {
+      Y((Lt) => ({ ...Lt, eventBanner: null }));
+    }, 3400), Y((Lt) => {
+      if (Lt.status !== "playing" || Lt.portalAwakened) return Lt;
+      let na = Math.max(0, Lt.bossDefeatedCount - 1), Tt = cn[Lt.selectedLevel];
+      return { ...Lt, bossDefeatedCount: na, bossDefeated: Tt.hasBoss ? na >= Tt.bossTarget : false, portalAwakened: false, eventBanner: `AWAS! ${ve} pulih kembali dengan HP penuh \u2014 selesaikan semua misi!` };
+    });
+  }, []), Ca = React.useCallback((y = 1) => {
+    Se(`HP pulih +${y}!`), Y((re) => ({ ...re, health: Math.min(re.maxHealth, re.health + y) }));
+  }, [Se]), ga = React.useCallback((y = 1) => {
+    let re = $.current, ve = Math.max(1, Math.round(y));
+    re.coopMode === "online" && fi.send({ type: "coop:player_damaged", damage: ve }), Se(ve >= 140 ? `Serangan berat Penjaga! -${ve} HP` : `Terkena serangan! -${ve} HP`), Y((xe) => {
+      let Le = Math.max(0, xe.health - ve), Lt = xe.coopMode === "online";
+      return { ...xe, health: Le, downed: Lt && Le === 0 ? true : xe.downed, bleedoutSec: Lt && Le === 0 ? 15 : xe.bleedoutSec, status: !Lt && Le === 0 ? "gameover" : xe.status };
+    });
+  }, [Se]), ra = React.useCallback(() => {
+    let y = $.current;
+    if (y.status !== "playing") return;
+    if (y.coopMode === "online") {
+      fi.send({ type: "coop:enter_portal" });
+      return;
+    }
+    let re = y.selectedLevel, ve = y.bestTimesByLevel[re], xe = ve === void 0 ? y.elapsedSeconds : Math.min(ve, y.elapsedSeconds), Le = { ...y.bestTimesByLevel, [re]: xe }, Lt = y.completedLevels.includes(re) ? y.completedLevels : [...y.completedLevels, re];
+    let roundShards = awardRelicShards(60 + re * 15);
+    $.current = { ...y, status: "victory", completedLevels: Lt, bestTimesByLevel: Le }, u3({ completedLevels: Lt, bestTimesByLevel: Le }), Y((Fa) => Fa.status !== "playing" ? Fa : { ...Fa, status: "victory", completedLevels: Lt, bestTimesByLevel: Le, eventBanner: `${cn[re].chapterLabel} selesai! +${roundShards} Relic Shards` });
+    let na = 90 + re * 45, Tt = 45 + re * 25;
+    W(y.selectedCharacter, y.selectedPet, na, Tt);
+  }, [W, awardRelicShards]), Ze = React.useCallback((y) => {
+    Y((re) => ({ ...re, elapsedSeconds: y.elapsedSeconds, mana: y.mana, maxMana: y.maxMana, dashCooldownRatio: y.dashCooldownRatio, weaponSkillCooldownRatio: y.weaponSkillCooldownRatio, skillCooldownRatio: y.skillCooldownRatio, shieldCooldownRatio: y.shieldCooldownRatio, aegisSecondsLeft: y.aegisSecondsLeft, petCooldownRatio: y.petCooldownRatio, attackCooldownRatio: y.attackCooldownRatio, attackChainStep: y.attackChainStep, comboCount: y.comboCount, comboTimerRatio: y.comboTimerRatio, ultiCharge: y.ultiCharge, speedBoostActive: y.speedBoostActive, aegisShieldActive: y.aegisShieldActive, dragonFlightActive: y.dragonFlightActive, witchFlightActive: y.witchFlightActive, vaelUltiMode: y.vaelUltiMode, undeadCount: y.undeadCount, poisoned: y.poisoned, rooted: y.rooted, burned: y.burned, cursed: y.cursed, chilled: y.chilled, onIce: y.onIce, nearCampfire: y.nearCampfire, inBlizzard: y.inBlizzard, inSkyAltar: y.inSkyAltar, runeSwitchActivated: y.runeSwitchActivated, objectivePrompt: y.objectivePrompt, minimap: y.minimap, floatingPopups: y.floatingPopups, nearestTarget: y.nearestTarget }));
+  }, []), onChangeCamSens = React.useCallback((val) => {
+    let clamped = Math.max(0.5, Math.min(1.8, Math.round((Number(val) || 1) * 20) / 20));
+    setCamSens(clamped);
+    saveCameraSensitivity(clamped);
+  }, []), Nt = React.useCallback((y, re) => {
+    Y((ve) => ({ ...ve, webglLost: y, webglUnsupported: re }));
+  }, []), It = React.useCallback((y) => {
+    Y((re) => re.equippedWeapon === y ? re : { ...re, equippedWeapon: y }), Se(`Senjata terpasang: ${Vi[y].name}`);
+  }, [Se]), zt = React.useCallback((y) => {
+    MU(y), Y((re) => ({ ...re, vaelUltiMode: y })), Se(y === "dragon" ? "Ulti Vael: Mode Naga (Sembur Api) aktif!" : "Ulti Vael: Mode Tornado Api (Tanpa Naga) aktif!");
+  }, [Se]), I = React.useCallback((y) => {
+    yU(y), Y((re) => ({ ...re, graphicsQuality: y })), Se(`Kualitas Grafis: ${y === "low" ? "Rendah" : y === "medium" ? "Sedang" : "Tinggi"}`);
+  }, [Se]), R = React.useCallback((y) => {
+    let re = y.slice(0, 18);
+    g(re);
+    try {
+      localStorage.setItem(x3, re);
+    } catch {
+    }
+  }, []), me = React.useCallback(() => {
+    if ($.current.coopMode === "online") {
+      fi.restartLevel();
+      return;
+    }
+    let y = s.characters[z.selectedCharacter], re = s.pets[z.selectedPet], ve = bo(z.selectedCharacter, y), xe = cn[z.selectedLevel], eqHp = ve.maxHealth + (equipModsRef.current?.maxHealthBonus || 0);
+    Y((Le) => ({ ...Le, status: "playing", charLevel: y.level, petLevel: re.level, earnedXpThisRun: 0, earnedCrystalsThisRun: 0, earnedShardsThisRun: 0, health: eqHp, maxHealth: eqHp, mana: 100, maxMana: 100, relicsCollected: 0, totalRelics: xe.relicTarget, collectedIds: [], defeatedCount: 0, bossDefeatedCount: 0, bossDefeated: false, portalAwakened: false, elapsedSeconds: 0, dashCooldownRatio: 0, weaponSkillCooldownRatio: 0, skillCooldownRatio: 0, shieldCooldownRatio: 0, aegisSecondsLeft: 0, petCooldownRatio: 0, comboCount: 0, comboTimerRatio: 0, ultiCharge: 0, attackCooldownRatio: 0, attackChainStep: 0, speedBoostActive: false, aegisShieldActive: false, dragonFlightActive: false, witchFlightActive: false, undeadCount: 0, poisoned: false, rooted: false, burned: false, cursed: false, chilled: false, onIce: false, nearCampfire: false, inBlizzard: false, inSkyAltar: false, downed: false, bleedoutSec: 0, nearbyDownedAlly: null, floatingPopups: [], eventBanner: `${xe.chapterLabel}: ${xe.name} diulang!` })), window.requestAnimationFrame(() => {
+      t.current?.restart();
+    });
+  }, [z.selectedCharacter, z.selectedPet, z.selectedLevel, s.characters, s.pets]), handleStartFromEquipment = React.useCallback(() => {
+    setShowEquipment(false);
+    setShowShop(false);
+    let st = $.current.status;
+    if (st === "menu") {
+      fa();
+    } else if (st === "briefing") {
+      jt();
+    } else if (st === "gameover" || st === "victory") {
+      me();
+    }
+  }, [fa, jt, me]), ot = React.useCallback(() => {
+    t.current?.resetCamera();
+  }, []), He = React.useCallback(() => {
+    t.current?.triggerAttack();
+  }, []), ht = React.useCallback(() => {
+    t.current?.triggerJump();
+  }, []), xt = React.useCallback(() => {
+    t.current?.triggerDash();
+  }, []), ke = React.useCallback(() => {
+    t.current?.triggerWeaponSkill();
+  }, []), Ae = React.useCallback(() => {
+    t.current?.triggerSkill();
+  }, []), yt = React.useCallback(() => {
+    t.current?.triggerShield();
+  }, []), X = React.useCallback(() => {
+    t.current?.triggerUlti();
+  }, []), ne = React.useCallback(() => {
+    Y((y) => ({ ...y, muted: !y.muted }));
+  }, []), ue = React.useCallback(() => {
+    n((y) => {
+      let re = !y;
+      return re || t.current?.setMoveInput(0, 0), O(re ? "joystick" : "desktopDock"), re;
+    });
+  }, []), $e = React.useCallback((y, re) => {
+    t.current?.setMoveInput(y, re);
+  }, []), Ve = React.useCallback(async () => {
+    let y = document, re = document.documentElement, ve = !!(y.fullscreenElement || y.webkitFullscreenElement);
+    try {
+      ve ? y.exitFullscreen ? await y.exitFullscreen() : y.webkitExitFullscreen && await y.webkitExitFullscreen() : re.requestFullscreen ? (await re.requestFullscreen({ navigationUI: "hide" }), window.scrollTo(0, 1)) : re.webkitRequestFullscreen ? (await re.webkitRequestFullscreen(), window.scrollTo(0, 1)) : Se("Browser ini membatasi Fullscreen \u2014 gunakan Tambah ke Layar Utama.");
+    } catch {
+      Se("Mode Fullscreen diblokir oleh browser/iframe.");
+    }
+  }, [Se]), he = React.useCallback(() => {
+    let y = $.current.nearbyDownedAlly;
+    !y || $.current.downed || fi.send({ type: "coop:revive_tick", targetPlayerId: y.id, dt: 0.25 });
+  }, []);
+  React.useEffect(() => {
+    let y = (re) => {
+      re.code === "KeyV" && $.current.coopMode === "online" && he();
+    };
+    return window.addEventListener("keydown", y), () => window.removeEventListener("keydown", y);
+  }, [he]), React.useEffect(() => {
+    fi.setEvents({ onConnectionChange: (y) => E(y), onWelcome: (y) => te(y), onLatency: (y) => A(y), onError: (y) => H(y), onBanner: (y) => Se(y), onRoomState: (y) => {
+      H(null), _(y);
+    }, onGameStarted: (y, re) => {
+      H(null), _(y), k(re), x(false);
+      let ve = y.levelId, xe = cn[ve], Le = $.current.selectedCharacter, Lt = $.current.selectedPet, na = c.current.characters[Le], Tt = c.current.pets[Lt], Fa = bo(Le, na);
+      Y((Ua) => ({ ...Ua, status: "playing", selectedLevel: ve, charLevel: na.level, petLevel: Tt.level, earnedXpThisRun: 0, earnedCrystalsThisRun: 0, health: Fa.maxHealth, maxHealth: Fa.maxHealth, mana: 100, maxMana: 100, relicsCollected: 0, totalRelics: xe.relicTarget, collectedIds: [], defeatedCount: 0, bossDefeatedCount: 0, bossDefeated: false, portalAwakened: false, elapsedSeconds: 0, coopMode: "online", coopRoomCode: y.code, coopPlayers: re.players, downed: false, bleedoutSec: 0, nearbyDownedAlly: null, eventBanner: `Co-op Dimulai (${y.code}) \xB7 ${xe.name}` })), window.requestAnimationFrame(() => {
+        t.current?.restart();
+      });
+    }, onSnapshot: (y) => {
+      k(y);
+      let re = fi.getPlayerId(), ve = y.players.find((Lt) => Lt.id === re) ?? null, xe = ve && !ve.downed ? y.players.find((Lt) => Lt.id !== re && Lt.connected && Lt.downed && Math.hypot(Lt.x - ve.x, Lt.z - ve.z) <= 4.2) ?? null : null, Le = $.current.status;
+      if (y.status === "victory" && Le === "playing") {
+        let Lt = y.levelId, na = $.current, Tt = na.bestTimesByLevel[Lt], Fa = Tt === void 0 ? na.elapsedSeconds : Math.min(Tt, na.elapsedSeconds), Ua = { ...na.bestTimesByLevel, [Lt]: Fa }, pn = na.completedLevels.includes(Lt) ? na.completedLevels : [...na.completedLevels, Lt];
+        awardRelicShards(60 + Lt * 15);
+        u3({ completedLevels: pn, bestTimesByLevel: Ua }), W(na.selectedCharacter, na.selectedPet, 110 + Lt * 48, 55 + Lt * 25), Y((jn) => ({ ...jn, status: "victory", completedLevels: pn, bestTimesByLevel: Ua, coopPlayers: y.players, nearbyDownedAlly: null }));
+        return;
+      }
+      if (y.status === "gameover" && Le === "playing") {
+        Y((Lt) => ({ ...Lt, status: "gameover", coopPlayers: y.players, nearbyDownedAlly: null }));
+        return;
+      }
+      if (y.mode === "placeholder") {
+        Y((Lt) => ({ ...Lt, coopPlayers: y.players }));
+        return;
+      }
+      Y((Lt) => ({ ...Lt, collectedIds: y.collectedRelics, relicsCollected: y.collectedRelics.length, defeatedCount: y.defeatedCount, bossDefeatedCount: y.bossDefeatedCount, bossDefeated: y.bossTarget > 0 ? y.bossDefeatedCount >= y.bossTarget : false, portalAwakened: y.portalAwakened, coopPlayers: y.players, health: ve ? ve.hp : Lt.health, downed: ve ? ve.downed : Lt.downed, bleedoutSec: ve ? ve.bleedoutSec : Lt.bleedoutSec, nearbyDownedAlly: xe }));
+    } });
+  }, [W, Se, awardRelicShards]);
+  let At = React.useCallback((y) => {
+    $.current.coopMode === "online" && fi.updateLocalPlayerTransform({ ...y, hp: $.current.health, maxHp: $.current.maxHealth, mana: $.current.mana });
+  }, []), Ft = React.useCallback((y) => {
+    $.current.coopMode === "online" && fi.send({ type: "coop:action", intent: y });
+  }, []), lt = React.useCallback((y, re) => {
+    $.current.coopMode === "online" && fi.send({ type: "coop:hit_enemy", enemyIdx: y, damage: re });
+  }, []), aa = React.useCallback((y) => {
+    $.current.coopMode === "online" && fi.send({ type: "coop:destroy_obstacle", obstacleId: y });
+  }, []), Yt = React.useMemo(() => {
+    let y = cn[z.selectedLevel], re = [{ id: "relics", label: "Kumpulkan Relik Kuno", current: Math.min(z.relicsCollected, y.relicTarget), target: y.relicTarget, done: z.relicsCollected >= y.relicTarget }, { id: "defeats", label: "Kalahkan Penjaga", current: Math.min(z.defeatedCount, y.defeatTarget), target: y.defeatTarget, done: z.defeatedCount >= y.defeatTarget }];
+    return re.push({ id: "switch", label: "Aktifkan Sakelar Segel Kuno (Opsional)", current: z.runeSwitchActivated ? 1 : 0, target: 1, done: Boolean(z.runeSwitchActivated) }), y.hasBoss && re.push({ id: "boss", label: `Kalahkan ${y.bossName ?? "Penjaga Elit"}`, current: Math.min(z.bossDefeatedCount, y.bossTarget), target: y.bossTarget, done: z.bossDefeatedCount >= y.bossTarget }), re.push({ id: "portal", label: "Masuki Gerbang Suci", current: z.status === "victory" ? 1 : 0, target: 1, done: z.status === "victory" }), re;
+  }, [z.selectedLevel, z.relicsCollected, z.defeatedCount, z.bossDefeatedCount, z.runeSwitchActivated, z.status]);
+  return (0, $r.jsxs)("main", { className: "relative w-full h-full overflow-hidden bg-[#0b0e14]", children: [(0, $r.jsx)(ZL, { status: z.status, paused: p || m || w || showEquipment || showShop, selectedCharacter: z.selectedCharacter, selectedPet: z.selectedPet, selectedLevel: z.selectedLevel, equippedWeapon: z.equippedWeapon, equipmentVisuals: equipMods.visuals, vaelUltiMode: z.vaelUltiMode, charStats: ie, petStats: de, portalAwakened: z.portalAwakened, bossDefeated: z.bossDefeated, needsHeal: z.health < z.maxHealth, muted: z.muted, graphicsQuality: z.graphicsQuality, cameraSensitivity: camSens, coopMode: z.coopMode, coopSnapshot: N, localCoopPlayerId: V, downed: z.downed, onRelicCollected: Be, onEnemyDefeated: ha, onBossRespawned: ae, onHealPickup: Ca, onDamageTaken: ga, onPortalReached: ra, onEventMessage: Se, onTickHud: Ze, onWebglStateChange: Nt, onPlayerMoveSync: At, onCoopActionIntent: Ft, onCoopHitEnemy: lt, onCoopDestroyObstacle: aa, controlsRef: t }), z.status === "menu" && !p && (0, $r.jsx)(o3, { selectedCharacter: z.selectedCharacter, selectedPet: z.selectedPet, selectedLevel: z.selectedLevel, equippedWeapon: z.equippedWeapon, vaelUltiMode: z.vaelUltiMode, completedLevels: z.completedLevels, bestTimesByLevel: z.bestTimesByLevel, progression: s, armory, equipMods, graphicsQuality: z.graphicsQuality, cameraSensitivity: camSens, muted: z.muted, isFullscreen: i, onSelectCharacter: pe, onSelectPet: fe, onSelectLevel: Re, onSelectWeapon: It, onSelectVaelUltiMode: zt, onChangeGraphicsQuality: I, onChangeCameraSensitivity: onChangeCamSens, onOpenCoopLobby: () => {
+    H(null), x(true), fi.connect();
+  }, onStartGame: fa, onOpenEquipmentModal: () => {
+    setShowShop(false), setShowEquipment(true);
+  }, onOpenShopModal: () => {
+    setShowEquipment(false), setShowShop(true);
+  }, onOpenUpgradeModal: () => M(true), onOpenUiEditor: () => f(true), onToggleMute: ne, onToggleFullscreen: Ve }), a && (0, $r.jsx)(n3, { hud: z, uiLayout: u, isEditingUi: p, selectedWidget: se, onWidgetDragStart: rt, onMoveInput: $e, onAttack: He, onJump: ht, onDash: xt, onWeaponSkill: ke, onSkill: Ae, onShield: yt, onUlti: X }), (0, $r.jsx)(t3, { hud: z, quests: Yt, touchMode: a, isFullscreen: i, uiLayout: u, isEditingUi: p, selectedWidget: se, localCoopPlayerId: V, cameraSensitivity: camSens, onChangeCameraSensitivity: onChangeCamSens, onWidgetDragStart: rt, onOpenUiEditor: () => f(true), onOpenUpgradeModal: () => M(true), onOpenEquipmentModal: () => {
+    setShowShop(false), setShowEquipment(true);
+  }, onOpenShopModal: () => {
+    setShowEquipment(false), setShowShop(true);
+  }, onToggleTouchMode: ue, onToggleFullscreen: Ve, onSelectVaelUltiMode: zt, onChangeGraphicsQuality: I, onReviveAlly: he, onInteract: () => t.current?.triggerInteract?.(), onBeginFromBriefing: jt, onRestart: me, onReturnToMenu: ze, onNextLevel: at, onResetCamera: ot, onAttack: He, onJump: ht, onDash: xt, onWeaponSkill: ke, onSkill: Ae, onShield: yt, onUlti: X, onToggleMute: ne }), p && (0, $r.jsx)(s3, { layout: u, touchMode: a, selectedWidget: se, onSelectWidget: O, onChangeWidget: Wt, onApplyPreset: Qt, onResetAll: () => h(zl), onToggleTouchPreview: ue, onClose: () => f(false), dragStateRef: Z }), m && (0, $r.jsx)(l3, { progression: s, selectedCharacter: z.selectedCharacter, selectedPet: z.selectedPet, onSelectCharacter: pe, onSelectPet: fe, onTrainCharacter: K, onUpgradeCharacter: Pe, onResetCharacterUpgrades: Ue, onTrainPet: ee, onUpgradePet: Ge, onResetPetUpgrades: nt, onClose: () => M(false) }), showEquipment && (0, $r.jsx)(EquipmentModal, { armory, equipMods, selectedCharacter: z.selectedCharacter, equippedWeapon: z.equippedWeapon, selectedPet: z.selectedPet, graphicsQuality: z.graphicsQuality, gameStatus: z.status, onEquipItem: handleEquipItem, onBuyItem: handleBuyEquipmentItem, onOpenShop: () => {
+    setShowEquipment(false), setShowShop(true);
+  }, onStartExpedition: handleStartFromEquipment, onClose: () => setShowEquipment(false) }), showShop && (0, $r.jsx)(ShopModal, { armory, onBuyItem: handleBuyEquipmentItem, onEquipItem: handleEquipItem, onBuyPassive: handleBuyPassiveUpgrade, onOpenEquipment: () => {
+    setShowShop(false), setShowEquipment(true);
+  }, onClose: () => setShowShop(false) }), (0, $r.jsx)(a3, { open: w, playerName: d, onChangePlayerName: R, selectedCharacter: z.selectedCharacter, selectedWeapon: z.equippedWeapon, selectedPet: z.selectedPet, selectedLevel: z.selectedLevel, completedLevels: z.completedLevels, connectionStatus: S, latencyMs: C, room: b, localPlayerId: V, errorMessage: q, onCreateRoom: () => {
+    H(null), fi.createRoom({ playerName: d, characterId: z.selectedCharacter, weaponId: z.equippedWeapon, petId: z.selectedPet, charLevel: z.charLevel, maxHp: ie.maxHealth, levelId: z.selectedLevel });
+  }, onCreatePlaceholderRoom: () => {
+    H(null), fi.createPlaceholderRoom({ name: d, characterId: z.selectedCharacter, weaponId: z.equippedWeapon, petId: z.selectedPet, level: z.charLevel, levelId: z.selectedLevel });
+  }, onJoinRoom: (y) => {
+    H(null), fi.joinRoom({ code: y, playerName: d, characterId: z.selectedCharacter, weaponId: z.equippedWeapon, petId: z.selectedPet, charLevel: z.charLevel, maxHp: ie.maxHealth });
+  }, onQuickMatch: () => {
+    H(null), fi.quickMatch({ playerName: d, characterId: z.selectedCharacter, weaponId: z.equippedWeapon, petId: z.selectedPet, charLevel: z.charLevel, maxHp: ie.maxHealth, levelId: z.selectedLevel });
+  }, onToggleReady: (y) => fi.setReady(y), onChangeRoomLevel: (y) => {
+    fi.selectLoadout({ characterId: z.selectedCharacter, weaponId: z.equippedWeapon, petId: z.selectedPet, charLevel: z.charLevel, maxHp: ie.maxHealth, levelId: y });
+  }, onStartMatch: () => fi.startGame(), onLeaveRoom: () => {
+    fi.leaveRoom(), _(null), k(null);
+  }, onClose: () => x(false) })] });
+}
+var v3 = jsxRuntime;
+createRoot(document.getElementById("root")).render((0, v3.jsx)(SS, {}));
