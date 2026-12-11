@@ -76,6 +76,12 @@ import {
   isLevelUnlocked as Ky,
   EQUIPMENT_ITEMS,
   SHOP_PASSIVES,
+  CHARACTER_SHOP_COSTS,
+  PET_SHOP_COSTS,
+  WEAPON_SHOP_COSTS,
+  STARTER_CHARACTER_ID,
+  STARTER_PET_ID,
+  STARTER_WEAPON_ID,
   getEquipmentModifiers,
   getShopPassiveCost
 } from "./data.js";
@@ -211,19 +217,19 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
     ae.getExtension("WEBGL_lose_context")?.loseContext();
     let Ze = /SwiftShader|llvmpipe|softpipe|Software|Basic Render/i.test(ra), Nt = new oh({ antialias: !Ze, powerPreference: "high-performance" });
     Nt.outputColorSpace = ci, Nt.toneMapping = nd, Nt.toneMappingExposure = 1.14;
-    let It = typeof window < "u" && typeof window.matchMedia == "function" && window.matchMedia("(pointer: coarse)").matches;
-    Nt.setPixelRatio(Ze ? 1 : Math.min(window.devicePixelRatio || 1, 1.5)), Nt.setSize(ze.clientWidth, ze.clientHeight), Nt.shadowMap.enabled = !Ze, Nt.shadowMap.type = Qf, Nt.domElement.style.display = "block", Nt.domElement.style.width = "100%", Nt.domElement.style.height = "100%", Nt.domElement.style.touchAction = "none", ze.appendChild(Nt.domElement);
+    let It = typeof window < "u" && (typeof window.matchMedia == "function" && window.matchMedia("(pointer: coarse)").matches || (typeof navigator < "u" && navigator.maxTouchPoints > 0 && window.innerWidth < 1024));
+    Nt.setPixelRatio(Ze ? 1 : Math.min(window.devicePixelRatio || 1, It ? 1.25 : 1.5)), Nt.setSize(ze.clientWidth, ze.clientHeight), Nt.shadowMap.enabled = !Ze, Nt.shadowMap.type = Qf, Nt.domElement.style.display = "block", Nt.domElement.style.width = "100%", Nt.domElement.style.height = "100%", Nt.domElement.style.touchAction = "none", ze.appendChild(Nt.domElement);
     let zt = cn[fe.current], I = new Pl();
     I.background = new da(zt.skyHex);
-    let R = new Qp(zt.skyHex, Math.max(0.011, zt.fogDensity));
+    let R = new Qp(zt.skyHex, It ? Math.min(0.0122, Math.max(0.0095, zt.fogDensity * 0.88)) : Math.max(0.011, zt.fogDensity));
     I.fog = R;
     let me = ze.clientWidth / Math.max(1, ze.clientHeight), ot = (v) => v < 0.72 ? 72 : v < 1 ? 64 : v > 1.55 ? 62 : 58, He = new Gi(ot(me), me, 0.25, 205), ht = new au(Nt), _roomEnv = new lh(), xt = ht.fromScene(_roomEnv, 0.04).texture;
     _roomEnv.dispose(), I.environment = xt, ht.dispose();
-    let ke = new ed(zt.hemiSkyHex, 0x1b2130, 0.88);
+    let ke = new ed(zt.hemiSkyHex, 0x1e2638, It ? 0.98 : 0.9);
     I.add(ke);
-    let Ae = new qr(zt.sunHex, 2.45);
+    let Ae = new qr(zt.sunHex, It ? 2.55 : 2.45);
     Ae.position.set(16, 24, 14), Ae.castShadow = !Ze, Ae.shadow.mapSize.set(768, 768), Ae.shadow.camera.near = 2, Ae.shadow.camera.far = 64, Ae.shadow.camera.left = -22, Ae.shadow.camera.right = 22, Ae.shadow.camera.top = 22, Ae.shadow.camera.bottom = -22, Ae.shadow.bias = -5e-4, Ae.shadow.normalBias = 0.02, I.add(Ae), I.add(Ae.target);
-    let yt = new qr(0x6fa8dc, 0.92);
+    let yt = new qr(0x78b4eb, It ? 1.12 : 0.95);
     yt.position.set(-18, 12, -16), I.add(yt);
     let X = Nt.capabilities.getMaxAnisotropy(), ne = RL(I, X, Ze, zt.biomeId, nt.current), ue = BL(X, Ze), runeSwitch = createRuneSwitch(zt.biomeId, Ze);
     I.add(ue.root);
@@ -244,7 +250,7 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
     }, aa = (v) => {
       let pr = _gfxProfiles[v] || _gfxProfiles.high;
       _activeProf = pr;
-      let oe = Ze ? 1 : Math.min(window.devicePixelRatio || 1, It ? pr.dprMobile : pr.dprDesktop, 1.5);
+      let oe = Ze ? 1 : Math.min(window.devicePixelRatio || 1, It ? Math.min(pr.dprMobile, 1.25) : pr.dprDesktop, 1.5);
       Nt.setPixelRatio(oe);
       let we = !Ze && pr.shadows;
       if (Nt.shadowMap.enabled = we, Ae.castShadow = we, we) {
@@ -252,7 +258,9 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
         let fr = pr.shadowFrustum;
         Ae.shadow.camera.left = -fr, Ae.shadow.camera.right = fr, Ae.shadow.camera.top = fr, Ae.shadow.camera.bottom = -fr, Ae.shadow.camera.updateProjectionMatrix(), Nt.shadowMap.needsUpdate = true;
       } else Nt.shadowMap.autoUpdate = false, Ae.shadow.map && (Ae.shadow.map.dispose(), Ae.shadow.map = null);
-      He.far !== pr.cameraFar && (He.far = pr.cameraFar, He.updateProjectionMatrix()), wd.count = Math.min(w1, pr.fireflies), nl.count = Math.min(s0, pr.sparks), ne.applyQuality(v), Ft.forEach((id0) => ne.setIcePillarBroken(id0, true)), _cachedColliders = ne.getColliders();
+      let mobFf = It ? Math.max(18, Math.round(pr.fireflies * 0.55)) : pr.fireflies;
+      let mobSp = It ? Math.max(12, Math.round(pr.sparks * 0.55)) : pr.sparks;
+      He.far !== pr.cameraFar && (He.far = pr.cameraFar, He.updateProjectionMatrix()), wd.count = Math.min(w1, mobFf), nl.count = Math.min(s0, mobSp), ne.applyQuality(v), Ft.forEach((id0) => ne.setIcePillarBroken(id0, true)), _cachedColliders = ne.getColliders();
     };
     fa.current = aa;
     const _syncDynamicRunMap = (notify = false) => {
@@ -283,7 +291,7 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
     };
     function Yt(v) {
       let oe = cn[v];
-      Ft.clear(), mS(oe.biomeId), ne.rebuildBiome(oe.biomeId), ne.regenerateRunMap(oe.biomeId), ne.setRunProgress({ switchActivated: false, relicsCollected: 0, relicTarget: oe.relicTarget, portalAwakened: false }), _cachedColliders = ne.getColliders(), _refreshFireflies(oe.biomeId), lt = rd(oe.biomeId), I.background && I.background.setHex ? I.background.setHex(oe.skyHex) : I.background = new da(oe.skyHex), R.color.setHex(oe.skyHex), R.density = oe.fogDensity, Ae.color.setHex(oe.sunHex), ke.color.setHex(oe.hemiSkyHex), ue.root.position.set(0, Vt(0, 0, oe.biomeId), 0), runeSwitch.setBiomePosition(oe.biomeId), runeSwitch.setActivated(false), $e.forEach((we, gt) => {
+      Ft.clear(), mS(oe.biomeId), ne.rebuildBiome(oe.biomeId), ne.regenerateRunMap(oe.biomeId), ne.setRunProgress({ switchActivated: false, relicsCollected: 0, relicTarget: oe.relicTarget, portalAwakened: false }), _cachedColliders = ne.getColliders(), _refreshFireflies(oe.biomeId), lt = rd(oe.biomeId), I.background && I.background.setHex ? I.background.setHex(oe.skyHex) : I.background = new da(oe.skyHex), R.color.setHex(oe.skyHex), R.density = It ? Math.min(0.0122, oe.fogDensity * 0.88) : oe.fogDensity, Ae.color.setHex(oe.sunHex), ke.color.setHex(oe.hemiSkyHex), ue.root.position.set(0, Vt(0, 0, oe.biomeId), 0), runeSwitch.setBiomePosition(oe.biomeId), runeSwitch.setActivated(false), $e.forEach((we, gt) => {
         let _e = gt < oe.relicTarget, pt = lt[gt] ?? Ul[gt];
         we.id = pt.id, we.root.position.set(pt.x, Vt(pt.x, pt.z, oe.biomeId), pt.z), we.root.visible = _e, we.collected = !_e, we.crystal.visible = _e, we.runeRing.visible = _e, we.beam.visible = _e;
       }), he.forEach((we) => {
@@ -411,9 +419,11 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
     x1.rotation.x = -Math.PI / 2, x1.position.y = 0.08, Qo.add(x1), Qo.visible = false, I.add(Qo);
     let al = 0, t0 = 0, Gn = 0, Fn = 0, vh = 3, y1 = new sa({ color: 1096065, transparent: true, opacity: 0.72, side: la, depthWrite: false }), br = new T(new ti(4.9, 5.75, 36), y1);
     br.rotation.x = -Math.PI / 2, br.visible = false, I.add(br);
-    let a0 = false, bh = 0, Mh = 0, n0 = 0, Eh = 0, i0 = 0, o0 = 0, AS = 2, v1 = false, Sd = 0, M3 = 0, E3 = 0, b1 = 0, M1 = 1, E1 = 5, du = [0, 0, 0, 0, 0], Sh = 0, S3 = new ti(0.35, 1, 24), w3 = new kt(0.75, 1.15, 16, 14, 1, true), T3 = new Es(1, 24), _3 = new qe({ color: 4531989, roughness: 0.9, metalness: 0.05 }), LS = new qe({ color: 2278750, emissive: 1409085, emissiveIntensity: 0.5, roughness: 0.5 }), C3 = new Ut(0.24, 2.2, 6), R3 = new Ut(0.14, 1.45, 5), S1 = Array.from({ length: 18 }, () => {
+    let a0 = false, bh = 0, Mh = 0, n0 = 0, Eh = 0, i0 = 0, o0 = 0, AS = 2, v1 = false, Sd = 0, M3 = 0, E3 = 0, b1 = 0, M1 = 1, E1 = 5, du = [0, 0, 0, 0, 0], Sh = 0, S3 = new ti(0.22, 0.94, 24), S3Border = new ti(0.9, 1.02, 28), _aoeBorderMat = new sa({ color: 0xfef08a, transparent: true, opacity: 0.92, side: la, depthWrite: false, blending: _addBlend }), w3 = new kt(0.75, 1.15, 16, 14, 1, true), T3 = new Es(1, 24), _3 = new qe({ color: 4531989, roughness: 0.9, metalness: 0.05 }), LS = new qe({ color: 2278750, emissive: 1409085, emissiveIntensity: 0.5, roughness: 0.5 }), C3 = new Ut(0.24, 2.2, 6), R3 = new Ut(0.14, 1.45, 5), S1 = Array.from({ length: 18 }, () => {
       let v = new sa({ color: 16007006, transparent: true, opacity: 0.65, side: la, depthWrite: false }), oe = new T(S3, v);
       oe.rotation.x = -Math.PI / 2, oe.visible = false, I.add(oe);
+      let borderMesh = new T(S3Border, _aoeBorderMat);
+      borderMesh.rotation.x = -Math.PI / 2, borderMesh.visible = false, I.add(borderMesh);
       let we = new sa({ color: 16007006, transparent: true, opacity: 0.85, side: la, depthWrite: false }), gt = new T(w3, we);
       gt.visible = false, I.add(gt);
       let _e = new sa({ color: 1096065, transparent: true, opacity: 0.42, side: la, depthWrite: false }), pt = new T(T3, _e);
@@ -425,7 +435,7 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
         let et = new T(R3, LS);
         et.position.set(Math.cos(ft + 0.5) * 0.95, 0.55, Math.sin(ft + 0.5) * 0.95), et.rotation.z = -Math.cos(ft + 0.5) * 0.55, et.rotation.x = Math.sin(ft + 0.5) * 0.55, Fe.add(et);
       }
-      return Fe.visible = false, I.add(Fe), { ringMesh: oe, ringMat: v, beamMesh: gt, beamMat: we, poolMesh: pt, poolMat: _e, rootClusterGroup: Fe, active: false, zoneKind: "meteor", x: 0, z: 0, radius: 2.5, timer: 0, duration: 0.9, damageAmount: 1, tallReach: false, detonated: false, detonateLife: 0, lingerTimer: 0, lingerDuration: 0, debuffTickAccum: 0 };
+      return Fe.visible = false, I.add(Fe), { ringMesh: oe, ringMat: v, borderMesh, beamMesh: gt, beamMat: we, poolMesh: pt, poolMat: _e, rootClusterGroup: Fe, active: false, zoneKind: "meteor", x: 0, z: 0, radius: 2.5, timer: 0, duration: 0.9, damageAmount: 1, tallReach: false, detonated: false, detonateLife: 0, lingerTimer: 0, lingerDuration: 0, debuffTickAccum: 0 };
     }), A3 = new Ma(0.32, 0), L3 = new qe({ color: 1096065, emissive: 1096065, emissiveIntensity: 0.9, roughness: 0.2 }), wh = Array.from({ length: 6 }, () => {
       let v = new T(A3, L3);
       return v.visible = false, I.add(v), { mesh: v, active: false, x: 0, z: 0, life: 0, attracted: false };
@@ -440,7 +450,8 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
     nl.frustumCulled = false, nl.visible = false, I.add(nl);
     let Th = Array.from({ length: s0 }, () => ({ pos: new Ee(), vel: new Ee(), life: 0, maxLife: 0.5 }));
     function wt(v, oe, we, gt) {
-      let lim = Math.min(s0, _activeProf.sparks);
+      let baseLim = It ? Math.max(10, Math.round(_activeProf.sparks * 0.55)) : _activeProf.sparks;
+      let lim = Math.min(s0, baseLim);
       nl.count = lim, PS.color.set(gt), nl.visible = true;
       for (let _e = 0; _e < lim; _e++) {
         let pt = Math.random() * Math.PI * 2, Fe = Math.random() * Math.PI * 0.65, vt = 2.6 + Math.random() * 4.2;
@@ -469,9 +480,10 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
       let ft = Math.max(0.05, Qy.length());
       vt.mesh.position.addVectors(wn, dh).multiplyScalar(0.5), vt.baseLen = ft, vt.mesh.scale.set(1, ft, 1), Qy.normalize(), fh.setFromUnitVectors(d8, Qy), vt.mesh.quaternion.copy(fh), vt.mat.color.setHex(Fe), vt.mat.opacity = 0.95, vt.life = _dur, vt.maxLife = _dur, vt.mesh.visible = true;
     }, _spawnArcaneBurstTrails = (cx, cy, cz, colorHex, count = 4, radius = 2.4, rise = 1.6) => {
+      let effCount = It ? Math.max(2, Math.ceil(count * 0.6)) : count;
       let baseAng = Math.random() * Math.PI * 2;
-      for (let i = 0; i < count; i++) {
-        let ang = baseAng + (i / count) * Math.PI * 2;
+      for (let i = 0; i < effCount; i++) {
+        let ang = baseAng + (i / effCount) * Math.PI * 2;
         Ph(cx, cy, cz, cx + Math.cos(ang) * radius, cy + rise * (0.65 + (i % 2) * 0.4), cz + Math.sin(ang) * radius, colorHex, 0.26);
       }
     }, er = (v, oe, we, gt, _e = 16007006, pt = 1, Fe = false, vt = "meteor", ft = 0) => {
@@ -480,7 +492,7 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
       let bt = St.clamp(v, -tt + 2, tt - 2), et = St.clamp(oe, -tt + 2, tt - 2);
       De.active = true, De.detonated = false, De.zoneKind = vt, De.x = bt, De.z = et, De.radius = we, De.duration = gt, De.timer = gt, De.damageAmount = pt, De.tallReach = Fe, De.lingerDuration = ft, De.lingerTimer = ft, De.debuffTickAccum = 0.25, De.ringMat.color.setHex(_e), De.beamMat.color.setHex(_e), De.poolMat.color.setHex(_e);
       let Me = Vt(bt, et);
-      De.ringMesh.position.set(bt, Me + 0.1, et), De.ringMesh.visible = true, De.beamMesh.visible = false, De.poolMesh.position.set(bt, Me + 0.08, et), De.poolMesh.scale.setScalar(we), De.poolMesh.visible = false, De.rootClusterGroup.position.set(bt, Me, et), De.rootClusterGroup.scale.set(Math.max(0.85, we * 0.45), 0.05, Math.max(0.85, we * 0.45)), De.rootClusterGroup.visible = false;
+      De.ringMesh.position.set(bt, Me + 0.11, et), De.ringMesh.visible = true, De.borderMesh.position.set(bt, Me + 0.13, et), De.borderMesh.scale.setScalar(we), De.borderMesh.visible = true, De.beamMesh.visible = false, De.poolMesh.position.set(bt, Me + 0.08, et), De.poolMesh.scale.setScalar(we), De.poolMesh.visible = false, De.rootClusterGroup.position.set(bt, Me, et), De.rootClusterGroup.scale.set(Math.max(0.85, we * 0.45), 0.05, Math.max(0.85, we * 0.45)), De.rootClusterGroup.visible = false;
     }, Uo = (v, oe, isCounter = false) => {
       if (!v || v.defeated) return;
       let wasTelegraphing = Boolean(v.pendingSkill || v.pendingMelee);
@@ -1146,7 +1158,7 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
       }), oc = 0, sc = 0, ro = 0, un = As, L.forEach((v) => {
         v.life = 0, v.mesh.visible = false;
       }), S1.forEach((v) => {
-        v.active = false, v.ringMesh.visible = false, v.beamMesh.visible = false, v.poolMesh.visible = false, v.rootClusterGroup.visible = false;
+        v.active = false, v.ringMesh.visible = false, v.borderMesh.visible = false, v.beamMesh.visible = false, v.poolMesh.visible = false, v.rootClusterGroup.visible = false;
       }), ne.windWaystones.forEach((v) => {
         v.cooldown = 0;
       }), ac = 0, Lh = 0, _d = 0, rl = 0, oi = "none", wo = 0, a0 = false, br.visible = false, Sd = 0, Sh = 0, du.fill(0), Sr = 0, y.bodyGroup.rotation.set(0, 0, 0), y.weaponMount.rotation.set(0, 0, 0), y.bowStringMesh.position.z = -0.27, y.bowNockedArrow.visible = true, Zi = 0, xi = 0, C1 = 0, Ih = false, Zl.forEach((v) => {
@@ -1946,16 +1958,16 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
             let J = Math.min(1, r.lingerTimer / 0.7);
             r.ringMat.opacity = 0.45 * J, r.poolMat.opacity = (0.36 + Math.sin(oe * 6) * 0.08) * J, r.debuffTickAccum -= v, r.debuffTickAccum <= 0 && (r.debuffTickAccum = 0.55, Math.hypot(le - r.x, ce - r.z) < r.radius && _t < G + 1.55 && (r.zoneKind === "poison" ? ss("poison", 3.2) : r.zoneKind === "inferno" ? ss("burn", 2.6) : r.zoneKind === "abyss" ? ss("curse", 2.4) : r.zoneKind === "root" && ss("root", 1.4)));
           } else r.ringMat.opacity = Math.max(0, r.detonateLife / 0.42 * 0.65);
-          r.detonateLife <= 0 && r.lingerTimer <= 0 && (r.active = false, r.ringMesh.visible = false, r.beamMesh.visible = false, r.poolMesh.visible = false, r.rootClusterGroup.visible = false);
+          r.detonateLife <= 0 && r.lingerTimer <= 0 && (r.active = false, r.ringMesh.visible = false, r.borderMesh.visible = false, r.beamMesh.visible = false, r.poolMesh.visible = false, r.rootClusterGroup.visible = false);
         } else {
           r.timer -= v;
           let J = 1 - Math.max(0, r.timer) / r.duration;
-          if (r.ringMesh.scale.setScalar(r.radius * (0.45 + J * 0.55)), r.ringMat.opacity = 0.35 + J * 0.55, _e && r.zoneKind === "abyss" && oo <= 0) {
+          if (r.ringMesh.scale.setScalar(r.radius * (0.34 + J * 0.66)), r.ringMat.opacity = 0.44 + J * 0.5, r.borderMesh.visible = true, _e && r.zoneKind === "abyss" && oo <= 0) {
             let Q = r.x - le, B = r.z - ce, ge = Math.hypot(Q, B);
             ge < r.radius * 2.2 && ge > 0.45 && (le += Q / ge * 2.35 * v, ce += B / ge * 2.35 * v);
           }
           if (r.timer <= 0) {
-            r.detonated = true, r.detonateLife = 0.42, r.beamMesh.position.set(r.x, G + 8, r.z), r.beamMesh.visible = true, r.zoneKind === "root" ? (r.rootClusterGroup.visible = true, r.rootClusterGroup.scale.set(Math.max(0.85, r.radius * 0.45), 1.05, Math.max(0.85, r.radius * 0.45)), r.poolMesh.visible = true, r.poolMat.opacity = 0.32) : (r.zoneKind === "poison" || r.zoneKind === "inferno" || r.zoneKind === "abyss") && (r.poolMesh.visible = true, r.poolMat.opacity = 0.46), Be.playHammerSlam();
+            r.detonated = true, r.detonateLife = 0.42, r.borderMesh.visible = false, r.beamMesh.position.set(r.x, G + 8, r.z), r.beamMesh.visible = true, r.zoneKind === "root" ? (r.rootClusterGroup.visible = true, r.rootClusterGroup.scale.set(Math.max(0.85, r.radius * 0.45), 1.05, Math.max(0.85, r.radius * 0.45)), r.poolMesh.visible = true, r.poolMat.opacity = 0.32) : (r.zoneKind === "poison" || r.zoneKind === "inferno" || r.zoneKind === "abyss") && (r.poolMesh.visible = true, r.poolMat.opacity = 0.46), Be.playHammerSlam();
             let Q = r.zoneKind === "root" ? "#22c55e" : r.zoneKind === "poison" ? "#10b981" : r.zoneKind === "inferno" ? "#f97316" : r.zoneKind === "abyss" ? "#e11d48" : "#f43f5e";
             if (wt(r.x, G + 0.6, r.z, Q), _e) {
               let B = Math.hypot(le - r.x, ce - r.z), ge = r.tallReach ? 4.8 : 1.35, D = _t > G + ge;
@@ -2990,10 +3002,14 @@ function SS() {
   c.current = s;
   let [armory, setArmory] = React.useState(() => loadArmoryState()), armoryRef = React.useRef(armory);
   armoryRef.current = armory;
-  let [showEquipment, setShowEquipment] = React.useState(false), [showShop, setShowShop] = React.useState(false);
+  let [showEquipment, setShowEquipment] = React.useState(false), [showShop, setShowShop] = React.useState(false), [shopInitialTab, setShopInitialTab] = React.useState("character"), [shopFeedback, setShopFeedback] = React.useState(null), shopFeedbackTimerRef = React.useRef(null);
   let [u, h] = React.useState(() => wU()), [camSens, setCamSens] = React.useState(() => loadCameraSensitivity()), [p, f] = React.useState(false), [m, M] = React.useState(false), [w, x] = React.useState(false), [d, g] = React.useState(() => vU()), [S, E] = React.useState("disconnected"), [C, A] = React.useState(null), [b, _] = React.useState(null), [N, k] = React.useState(null), [V, te] = React.useState(null), [q, H] = React.useState(null), [se, O] = React.useState(() => ES() ? "joystick" : "desktopDock"), Z = React.useRef({ widgetId: null, startX: 0, startY: 0, origOffsetX: 0, origOffsetY: 0 }), [z, Y] = React.useState(() => {
-    let y = EU(), re = d3(), initArm = loadArmoryState(), initMods = getEquipmentModifiers(initArm.equipped, initArm.passives), ve = Sn.ranger, xe = bo("ranger", re.characters.ranger), Le = cn[1], initMaxHp = xe.maxHealth + initMods.maxHealthBonus;
-    return { status: "menu", selectedCharacter: "ranger", selectedPet: "ember_fox", selectedLevel: 1, charLevel: re.characters.ranger.level, petLevel: re.pets.ember_fox.level, aetherCrystals: re.aetherCrystals, relicShards: initArm.relicShards, earnedXpThisRun: 0, earnedCrystalsThisRun: 0, earnedShardsThisRun: 0, health: initMaxHp, maxHealth: initMaxHp, mana: 100, maxMana: 100, relicsCollected: 0, totalRelics: Le.relicTarget, collectedIds: [], defeatedCount: 0, bossDefeatedCount: 0, bossDefeated: false, equippedWeapon: initMods.weaponItem.weaponType || ve.defaultWeapon, attackCooldownRatio: 0, attackChainStep: 0, portalAwakened: false, elapsedSeconds: 0, bestTimesByLevel: y.bestTimesByLevel, completedLevels: y.completedLevels, dashCooldownRatio: 0, weaponSkillCooldownRatio: 0, skillCooldownRatio: 0, shieldCooldownRatio: 0, aegisSecondsLeft: 0, petCooldownRatio: 0, comboCount: 0, comboTimerRatio: 0, ultiCharge: 0, speedBoostActive: false, aegisShieldActive: false, dragonFlightActive: false, witchFlightActive: false, vaelUltiMode: bU(), undeadCount: 0, poisoned: false, rooted: false, burned: false, cursed: false, chilled: false, onIce: false, nearCampfire: false, inBlizzard: false, inSkyAltar: false, runeSwitchActivated: false, objectivePrompt: null, graphicsQuality: xU(), coopMode: "offline", coopRoomCode: null, coopPlayers: [], downed: false, bleedoutSec: 0, nearbyDownedAlly: null, minimap: null, floatingPopups: [], nearestTarget: { label: Ul[0].name, distanceMeters: 34, bearingDeg: 0, colorHex: Ul[0].colorHex }, eventBanner: null, muted: false, webglLost: false, webglUnsupported: false };
+    let y = EU(), re = d3(), initArm = loadArmoryState(), initMods = getEquipmentModifiers(initArm.equipped, initArm.passives);
+    let initCharId = initArm.selectedCharacter || STARTER_CHARACTER_ID;
+    let initPetId = initArm.selectedPet || STARTER_PET_ID;
+    let initWeaponId = initArm.equippedWeapon || STARTER_WEAPON_ID;
+    let xe = bo(initCharId, re.characters[initCharId]), Le = cn[1], initMaxHp = xe.maxHealth + initMods.maxHealthBonus;
+    return { status: "menu", selectedCharacter: initCharId, selectedPet: initPetId, selectedLevel: 1, charLevel: re.characters[initCharId].level, petLevel: re.pets[initPetId].level, aetherCrystals: re.aetherCrystals, relicShards: initArm.relicShards, earnedXpThisRun: 0, earnedCrystalsThisRun: 0, earnedShardsThisRun: 0, health: initMaxHp, maxHealth: initMaxHp, mana: 100, maxMana: 100, relicsCollected: 0, totalRelics: Le.relicTarget, collectedIds: [], defeatedCount: 0, bossDefeatedCount: 0, bossDefeated: false, equippedWeapon: initWeaponId, attackCooldownRatio: 0, attackChainStep: 0, portalAwakened: false, elapsedSeconds: 0, bestTimesByLevel: y.bestTimesByLevel, completedLevels: y.completedLevels, dashCooldownRatio: 0, weaponSkillCooldownRatio: 0, skillCooldownRatio: 0, shieldCooldownRatio: 0, aegisSecondsLeft: 0, petCooldownRatio: 0, comboCount: 0, comboTimerRatio: 0, ultiCharge: 0, speedBoostActive: false, aegisShieldActive: false, dragonFlightActive: false, witchFlightActive: false, vaelUltiMode: bU(), undeadCount: 0, poisoned: false, rooted: false, burned: false, cursed: false, chilled: false, onIce: false, nearCampfire: false, inBlizzard: false, inSkyAltar: false, runeSwitchActivated: false, objectivePrompt: null, graphicsQuality: xU(), coopMode: "offline", coopRoomCode: null, coopPlayers: [], downed: false, bleedoutSec: 0, nearbyDownedAlly: null, minimap: null, floatingPopups: [], nearestTarget: { label: Ul[0].name, distanceMeters: 34, bearingDeg: 0, colorHex: Ul[0].colorHex }, eventBanner: null, muted: false, webglLost: false, webglUnsupported: false };
   }), $ = React.useRef(z);
   $.current = z;
   let equipMods = React.useMemo(() => getEquipmentModifiers(armory.equipped, armory.passives), [armory.equipped, armory.passives]);
@@ -3032,6 +3048,19 @@ function SS() {
       Y((re) => ({ ...re, eventBanner: null }));
     }, 3e3);
   }, []);
+  let flashShopFeedback = React.useCallback((text, tone = "success") => {
+    shopFeedbackTimerRef.current && window.clearTimeout(shopFeedbackTimerRef.current);
+    setShopFeedback({ text, tone, ts: Date.now() });
+    shopFeedbackTimerRef.current = window.setTimeout(() => {
+      setShopFeedback(null);
+    }, 3200);
+  }, []);
+  let openShopAt = React.useCallback((tab = "character") => {
+    setShowEquipment(false);
+    M(false);
+    setShopInitialTab(tab);
+    setShowShop(true);
+  }, []);
   let awardRelicShards = React.useCallback((baseAmount) => {
     let mult = equipModsRef.current?.shardBonusMult || 1;
     let gained = Math.max(1, Math.round(baseAmount * mult));
@@ -3046,7 +3075,12 @@ function SS() {
     let item = EQUIPMENT_ITEMS[itemId];
     if (!item || item.slot !== slot) return;
     let cur = armoryRef.current;
-    if (!cur.ownedItems.includes(itemId)) return;
+    if (!cur.ownedItems.includes(itemId)) {
+      let msg = `${item.name} masih terkunci! Beli terlebih dahulu di Toko Relik (${item.cost} Shards).`;
+      Se(msg);
+      flashShopFeedback(msg, "warn");
+      return;
+    }
     let next = { ...cur, equipped: { ...cur.equipped, [slot]: itemId } };
     armoryRef.current = next;
     setArmory(next);
@@ -3055,13 +3089,14 @@ function SS() {
     let nextMaxHp = baseChar.maxHealth + nextMods.maxHealthBonus;
     Y((prev) => ({
       ...prev,
-      equippedWeapon: slot === "weapon" && item.weaponType ? item.weaponType : prev.equippedWeapon,
       maxHealth: nextMaxHp,
       health: prev.status === "playing" ? Math.min(nextMaxHp, prev.health) : nextMaxHp
     }));
     t.current?.triggerUpgradeSound?.();
-    Se(`Perlengkapan dipasang: ${item.name}`);
-  }, [Se]);
+    let msg = `Perlengkapan dipasang: ${item.name}`;
+    Se(msg);
+    flashShopFeedback(msg, "success");
+  }, [Se, flashShopFeedback]);
   let handleBuyEquipmentItem = React.useCallback((itemId) => {
     let item = EQUIPMENT_ITEMS[itemId];
     if (!item) return;
@@ -3071,7 +3106,9 @@ function SS() {
       return;
     }
     if (cur.relicShards < item.cost) {
-      Se(`Relic Shards tidak cukup! Butuh ${item.cost} Shards.`);
+      let msg = `Relic Shards tidak cukup! Butuh ${item.cost} Shards (dimiliki: ${cur.relicShards}).`;
+      Se(msg);
+      flashShopFeedback(msg, "warn");
       return;
     }
     let next = {
@@ -3088,13 +3125,14 @@ function SS() {
     Y((prev) => ({
       ...prev,
       relicShards: next.relicShards,
-      equippedWeapon: item.slot === "weapon" && item.weaponType ? item.weaponType : prev.equippedWeapon,
       maxHealth: nextMaxHp,
       health: prev.status === "playing" ? Math.min(nextMaxHp, prev.health) : nextMaxHp
     }));
     t.current?.triggerUpgradeSound?.();
-    Se(`Berhasil membeli & memasang ${item.name}!`);
-  }, [handleEquipItem, Se]);
+    let msg = `Berhasil membeli & memasang ${item.name}!`;
+    Se(msg);
+    flashShopFeedback(msg, "success");
+  }, [handleEquipItem, Se, flashShopFeedback]);
   let handleBuyPassiveUpgrade = React.useCallback((passiveId) => {
     let passive = SHOP_PASSIVES.find((it) => it.id === passiveId);
     if (!passive) return;
@@ -3103,7 +3141,9 @@ function SS() {
     if (lv >= passive.maxLevel) return;
     let cost = getShopPassiveCost(passiveId, lv);
     if (cost === null || cur.relicShards < cost) {
-      Se(`Relic Shards tidak cukup! Butuh ${cost ?? 0} Shards.`);
+      let msg = `Relic Shards tidak cukup! Butuh ${cost ?? 0} Shards.`;
+      Se(msg);
+      flashShopFeedback(msg, "warn");
       return;
     }
     let next = {
@@ -3115,8 +3155,109 @@ function SS() {
     setArmory(next);
     Y((prev) => ({ ...prev, relicShards: next.relicShards }));
     t.current?.triggerUpgradeSound?.();
-    Se(`${passive.name} meningkat ke Lv.${lv + 1}!`);
-  }, [Se]);
+    let msg = `${passive.name} meningkat ke Lv.${lv + 1}!`;
+    Se(msg);
+    flashShopFeedback(msg, "success");
+  }, [Se, flashShopFeedback]);
+  let handleBuyUnlock = React.useCallback((kind, id) => {
+    let cur = armoryRef.current;
+    if (kind === "character") {
+      let ch = Sn[id];
+      if (!ch) return;
+      if (cur.ownedCharacters.includes(id)) {
+        let next = { ...cur, selectedCharacter: id };
+        armoryRef.current = next;
+        setArmory(next);
+        let re = c.current.characters[id], ve = bo(id, re), maxHp = ve.maxHealth + (equipModsRef.current?.maxHealthBonus || 0);
+        Y((prev) => ({ ...prev, selectedCharacter: id, charLevel: re.level, health: prev.status === "playing" ? Math.min(maxHp, prev.health) : maxHp, maxHealth: maxHp }));
+        t.current?.triggerUpgradeSound?.();
+        let msg = `Karakter dipilih: ${ch.name}`;
+        Se(msg);
+        flashShopFeedback(msg, "success");
+        return;
+      }
+      let cost = CHARACTER_SHOP_COSTS[id] ?? 0;
+      if (cur.relicShards < cost) {
+        let msg = `Relic Shards tidak cukup! Butuh ${cost} Shards untuk membuka ${ch.name}.`;
+        Se(msg);
+        flashShopFeedback(msg, "warn");
+        return;
+      }
+      let next = { ...cur, relicShards: cur.relicShards - cost, ownedCharacters: [...cur.ownedCharacters, id], selectedCharacter: id };
+      armoryRef.current = next;
+      setArmory(next);
+      let re = c.current.characters[id], ve = bo(id, re), maxHp = ve.maxHealth + (equipModsRef.current?.maxHealthBonus || 0);
+      Y((prev) => ({ ...prev, relicShards: next.relicShards, selectedCharacter: id, charLevel: re.level, health: prev.status === "playing" ? Math.min(maxHp, prev.health) : maxHp, maxHealth: maxHp }));
+      t.current?.triggerUpgradeSound?.();
+      let msg = `Karakter ${ch.name} berhasil dibuka & dipakai!`;
+      Se(msg);
+      flashShopFeedback(msg, "success");
+      return;
+    }
+    if (kind === "pet") {
+      let pet = di[id];
+      if (!pet) return;
+      if (cur.ownedPets.includes(id)) {
+        let next = { ...cur, selectedPet: id };
+        armoryRef.current = next;
+        setArmory(next);
+        let re = c.current.pets[id];
+        Y((prev) => ({ ...prev, selectedPet: id, petLevel: re.level }));
+        t.current?.triggerUpgradeSound?.();
+        let msg = `Pet pendamping dipilih: ${pet.name}`;
+        Se(msg);
+        flashShopFeedback(msg, "success");
+        return;
+      }
+      let cost = PET_SHOP_COSTS[id] ?? 0;
+      if (cur.relicShards < cost) {
+        let msg = `Relic Shards tidak cukup! Butuh ${cost} Shards untuk membuka ${pet.name}.`;
+        Se(msg);
+        flashShopFeedback(msg, "warn");
+        return;
+      }
+      let next = { ...cur, relicShards: cur.relicShards - cost, ownedPets: [...cur.ownedPets, id], selectedPet: id };
+      armoryRef.current = next;
+      setArmory(next);
+      let re = c.current.pets[id];
+      Y((prev) => ({ ...prev, relicShards: next.relicShards, selectedPet: id, petLevel: re.level }));
+      t.current?.triggerUpgradeSound?.();
+      let msg = `Pet ${pet.name} berhasil dibuka & dipasang!`;
+      Se(msg);
+      flashShopFeedback(msg, "success");
+      return;
+    }
+    if (kind === "weapon") {
+      let wp = Vi[id];
+      if (!wp) return;
+      if (cur.ownedWeapons.includes(id)) {
+        let next = { ...cur, equippedWeapon: id };
+        armoryRef.current = next;
+        setArmory(next);
+        Y((prev) => ({ ...prev, equippedWeapon: id }));
+        t.current?.triggerUpgradeSound?.();
+        let msg = `Senjata dipasang: ${wp.name}`;
+        Se(msg);
+        flashShopFeedback(msg, "success");
+        return;
+      }
+      let cost = WEAPON_SHOP_COSTS[id] ?? 0;
+      if (cur.relicShards < cost) {
+        let msg = `Relic Shards tidak cukup! Butuh ${cost} Shards untuk membuka ${wp.name}.`;
+        Se(msg);
+        flashShopFeedback(msg, "warn");
+        return;
+      }
+      let next = { ...cur, relicShards: cur.relicShards - cost, ownedWeapons: [...cur.ownedWeapons, id], equippedWeapon: id };
+      armoryRef.current = next;
+      setArmory(next);
+      Y((prev) => ({ ...prev, relicShards: next.relicShards, equippedWeapon: id }));
+      t.current?.triggerUpgradeSound?.();
+      let msg = `Senjata ${wp.name} berhasil dibuka & dipasang!`;
+      Se(msg);
+      flashShopFeedback(msg, "success");
+    }
+  }, [Se, flashShopFeedback]);
   React.useEffect(() => {
     let y = null, re = null, ve = () => {
       let Lt = window.visualViewport?.height ?? window.innerHeight;
@@ -3130,7 +3271,7 @@ function SS() {
       o(!!(Lt.fullscreenElement || Lt.webkitFullscreenElement)), xe();
     };
     return ve(), Le(), window.addEventListener("resize", ve), window.addEventListener("orientationchange", xe), window.visualViewport?.addEventListener("resize", ve), document.addEventListener("fullscreenchange", Le), document.addEventListener("webkitfullscreenchange", Le), () => {
-      window.removeEventListener("resize", ve), window.removeEventListener("orientationchange", xe), window.visualViewport?.removeEventListener("resize", ve), document.removeEventListener("fullscreenchange", Le), document.removeEventListener("webkitfullscreenchange", Le), y !== null && window.clearTimeout(y), re !== null && window.clearTimeout(re), e.current && window.clearTimeout(e.current);
+      window.removeEventListener("resize", ve), window.removeEventListener("orientationchange", xe), window.visualViewport?.removeEventListener("resize", ve), document.removeEventListener("fullscreenchange", Le), document.removeEventListener("webkitfullscreenchange", Le), y !== null && window.clearTimeout(y), re !== null && window.clearTimeout(re), e.current && window.clearTimeout(e.current), shopFeedbackTimerRef.current && window.clearTimeout(shopFeedbackTimerRef.current);
     };
   }, []);
   let W = React.useCallback((y, re, ve, xe) => {
@@ -3140,19 +3281,37 @@ function SS() {
     let pn = Le.pets[re], jn = pn.level, mn = pn.xp + ve, hi = pn.points, pi = null;
     for (; jn < Ti && mn >= nu(jn); ) mn -= nu(jn), jn += 1, hi += 1, pi = jn;
     jn >= Ti && (mn = 0);
-    let jo = { ...Lt, level: na, xp: Tt, points: Fa }, _s = bo(y, jo).maxHealth, Jn = { ...Le, aetherCrystals: Le.aetherCrystals + xe, characters: { ...Le.characters, [y]: jo }, pets: { ...Le.pets, [re]: { ...pn, level: jn, xp: mn, points: hi } } };
+    let jo = { ...Lt, level: na, xp: Tt, points: Fa }, _s = bo(y, jo).maxHealth + (equipModsRef.current?.maxHealthBonus || 0), Jn = { ...Le, aetherCrystals: Le.aetherCrystals + xe, characters: { ...Le.characters, [y]: jo }, pets: { ...Le.pets, [re]: { ...pn, level: jn, xp: mn, points: hi } } };
     if (c.current = Jn, l(Jn), Y((mi) => ({ ...mi, charLevel: Ua ?? mi.charLevel, petLevel: pi ?? mi.petLevel, aetherCrystals: Jn.aetherCrystals, earnedXpThisRun: mi.earnedXpThisRun + ve, earnedCrystalsThisRun: mi.earnedCrystalsThisRun + xe, maxHealth: _s, health: Ua !== null ? Math.min(_s, mi.health + 110) : mi.health })), Ua !== null || pi !== null) {
       t.current?.triggerLevelUpCelebration?.();
       let mi = [];
       Ua !== null && mi.push(`${Sn[y].name} Lv.${Ua}`), pi !== null && mi.push(`${di[re].name} Lv.${pi}`), Se(`NAIK LEVEL! ${mi.join(" & ")} (+1 Poin Upgrade)`);
     }
   }, [Se]), pe = React.useCallback((y) => {
-    let re = c.current.characters[y], ve = bo(y, re);
-    Y((xe) => ({ ...xe, selectedCharacter: y, charLevel: re.level, health: ve.maxHealth, maxHealth: ve.maxHealth }));
-  }, []), fe = React.useCallback((y) => {
+    let cur = armoryRef.current;
+    if (!cur.ownedCharacters.includes(y)) {
+      let cost = CHARACTER_SHOP_COSTS[y] ?? 0;
+      Se(`${Sn[y]?.name || y} terkunci! Buka di Toko Relik (${cost} Shards).`);
+      return;
+    }
+    let next = { ...cur, selectedCharacter: y };
+    armoryRef.current = next;
+    setArmory(next);
+    let re = c.current.characters[y], ve = bo(y, re), maxHp = ve.maxHealth + (equipModsRef.current?.maxHealthBonus || 0);
+    Y((xe) => ({ ...xe, selectedCharacter: y, charLevel: re.level, health: xe.status === "playing" ? Math.min(maxHp, xe.health) : maxHp, maxHealth: maxHp }));
+  }, [Se]), fe = React.useCallback((y) => {
+    let cur = armoryRef.current;
+    if (!cur.ownedPets.includes(y)) {
+      let cost = PET_SHOP_COSTS[y] ?? 0;
+      Se(`${di[y]?.name || y} terkunci! Buka di Toko Relik (${cost} Shards).`);
+      return;
+    }
+    let next = { ...cur, selectedPet: y };
+    armoryRef.current = next;
+    setArmory(next);
     let re = c.current.pets[y];
     Y((ve) => ({ ...ve, selectedPet: y, petLevel: re.level }));
-  }, []), Re = React.useCallback((y) => {
+  }, [Se]), Re = React.useCallback((y) => {
     if (!Ky(y, $.current.completedLevels)) return;
     let re = cn[y];
     Y((ve) => ({ ...ve, selectedLevel: y, totalRelics: re.relicTarget }));
@@ -3274,6 +3433,15 @@ function SS() {
   }, []), Nt = React.useCallback((y, re) => {
     Y((ve) => ({ ...ve, webglLost: y, webglUnsupported: re }));
   }, []), It = React.useCallback((y) => {
+    let cur = armoryRef.current;
+    if (!cur.ownedWeapons.includes(y)) {
+      let cost = WEAPON_SHOP_COSTS[y] ?? 0;
+      Se(`${Vi[y]?.name || y} terkunci! Buka di Toko Relik (${cost} Shards).`);
+      return;
+    }
+    let next = { ...cur, equippedWeapon: y };
+    armoryRef.current = next;
+    setArmory(next);
     Y((re) => re.equippedWeapon === y ? re : { ...re, equippedWeapon: y }), Se(`Senjata terpasang: ${Vi[y].name}`);
   }, [Se]), zt = React.useCallback((y) => {
     MU(y), Y((re) => ({ ...re, vaelUltiMode: y })), Se(y === "dragon" ? "Ulti Vael: Mode Naga (Sembur Api) aktif!" : "Ulti Vael: Mode Tornado Api (Tanpa Naga) aktif!");
@@ -3392,15 +3560,9 @@ function SS() {
     H(null), x(true), fi.connect();
   }, onStartGame: fa, onOpenEquipmentModal: () => {
     setShowShop(false), setShowEquipment(true);
-  }, onOpenShopModal: () => {
-    setShowEquipment(false), setShowShop(true);
-  }, onOpenUpgradeModal: () => M(true), onOpenUiEditor: () => f(true), onToggleMute: ne, onToggleFullscreen: Ve }), a && (0, $r.jsx)(n3, { hud: z, uiLayout: u, isEditingUi: p, selectedWidget: se, onWidgetDragStart: rt, onMoveInput: $e, onAttack: He, onJump: ht, onDash: xt, onWeaponSkill: ke, onSkill: Ae, onShield: yt, onUlti: X }), (0, $r.jsx)(t3, { hud: z, quests: Yt, touchMode: a, isFullscreen: i, uiLayout: u, isEditingUi: p, selectedWidget: se, localCoopPlayerId: V, cameraSensitivity: camSens, onChangeCameraSensitivity: onChangeCamSens, onWidgetDragStart: rt, onOpenUiEditor: () => f(true), onOpenUpgradeModal: () => M(true), onOpenEquipmentModal: () => {
+  }, onOpenShopModal: (tab) => openShopAt(typeof tab === "string" ? tab : "character"), onOpenUpgradeModal: () => M(true), onOpenUiEditor: () => f(true), onToggleMute: ne, onToggleFullscreen: Ve }), a && (0, $r.jsx)(n3, { hud: z, uiLayout: u, isEditingUi: p, selectedWidget: se, onWidgetDragStart: rt, onMoveInput: $e, onAttack: He, onJump: ht, onDash: xt, onWeaponSkill: ke, onSkill: Ae, onShield: yt, onUlti: X }), (0, $r.jsx)(t3, { hud: z, quests: Yt, touchMode: a, isFullscreen: i, uiLayout: u, isEditingUi: p, selectedWidget: se, localCoopPlayerId: V, cameraSensitivity: camSens, onChangeCameraSensitivity: onChangeCamSens, onWidgetDragStart: rt, onOpenUiEditor: () => f(true), onOpenUpgradeModal: () => M(true), onOpenEquipmentModal: () => {
     setShowShop(false), setShowEquipment(true);
-  }, onOpenShopModal: () => {
-    setShowEquipment(false), setShowShop(true);
-  }, onToggleTouchMode: ue, onToggleFullscreen: Ve, onSelectVaelUltiMode: zt, onChangeGraphicsQuality: I, onReviveAlly: he, onInteract: () => t.current?.triggerInteract?.(), onBeginFromBriefing: jt, onRestart: me, onReturnToMenu: ze, onNextLevel: at, onResetCamera: ot, onAttack: He, onJump: ht, onDash: xt, onWeaponSkill: ke, onSkill: Ae, onShield: yt, onUlti: X, onToggleMute: ne }), p && (0, $r.jsx)(s3, { layout: u, touchMode: a, selectedWidget: se, onSelectWidget: O, onChangeWidget: Wt, onApplyPreset: Qt, onResetAll: () => h(zl), onToggleTouchPreview: ue, onClose: () => f(false), dragStateRef: Z }), m && (0, $r.jsx)(l3, { progression: s, selectedCharacter: z.selectedCharacter, selectedPet: z.selectedPet, onSelectCharacter: pe, onSelectPet: fe, onTrainCharacter: K, onUpgradeCharacter: Pe, onResetCharacterUpgrades: Ue, onTrainPet: ee, onUpgradePet: Ge, onResetPetUpgrades: nt, onClose: () => M(false) }), showEquipment && (0, $r.jsx)(EquipmentModal, { armory, equipMods, selectedCharacter: z.selectedCharacter, equippedWeapon: z.equippedWeapon, selectedPet: z.selectedPet, graphicsQuality: z.graphicsQuality, gameStatus: z.status, onEquipItem: handleEquipItem, onBuyItem: handleBuyEquipmentItem, onOpenShop: () => {
-    setShowEquipment(false), setShowShop(true);
-  }, onStartExpedition: handleStartFromEquipment, onClose: () => setShowEquipment(false) }), showShop && (0, $r.jsx)(ShopModal, { armory, onBuyItem: handleBuyEquipmentItem, onEquipItem: handleEquipItem, onBuyPassive: handleBuyPassiveUpgrade, onOpenEquipment: () => {
+  }, onOpenShopModal: () => openShopAt("character"), onToggleTouchMode: ue, onToggleFullscreen: Ve, onSelectVaelUltiMode: zt, onChangeGraphicsQuality: I, onReviveAlly: he, onInteract: () => t.current?.triggerInteract?.(), onBeginFromBriefing: jt, onRestart: me, onReturnToMenu: ze, onNextLevel: at, onResetCamera: ot, onAttack: He, onJump: ht, onDash: xt, onWeaponSkill: ke, onSkill: Ae, onShield: yt, onUlti: X, onToggleMute: ne }), p && (0, $r.jsx)(s3, { layout: u, touchMode: a, selectedWidget: se, onSelectWidget: O, onChangeWidget: Wt, onApplyPreset: Qt, onResetAll: () => h(zl), onToggleTouchPreview: ue, onClose: () => f(false), dragStateRef: Z }), m && (0, $r.jsx)(l3, { progression: s, armory, selectedCharacter: z.selectedCharacter, selectedPet: z.selectedPet, onSelectCharacter: pe, onSelectPet: fe, onOpenShopTab: openShopAt, onTrainCharacter: K, onUpgradeCharacter: Pe, onResetCharacterUpgrades: Ue, onTrainPet: ee, onUpgradePet: Ge, onResetPetUpgrades: nt, onClose: () => M(false) }), showEquipment && (0, $r.jsx)(EquipmentModal, { armory, equipMods, selectedCharacter: z.selectedCharacter, equippedWeapon: z.equippedWeapon, selectedPet: z.selectedPet, graphicsQuality: z.graphicsQuality, gameStatus: z.status, onSelectWeapon: It, onEquipItem: handleEquipItem, onBuyItem: handleBuyEquipmentItem, onOpenShop: (tab) => openShopAt(typeof tab === "string" ? tab : "equipment"), onStartExpedition: handleStartFromEquipment, onClose: () => setShowEquipment(false) }), showShop && (0, $r.jsx)(ShopModal, { armory, initialTab: shopInitialTab, selectedCharacter: z.selectedCharacter, selectedPet: z.selectedPet, equippedWeapon: z.equippedWeapon, feedback: shopFeedback, onBuyUnlock: handleBuyUnlock, onBuyItem: handleBuyEquipmentItem, onEquipItem: handleEquipItem, onBuyPassive: handleBuyPassiveUpgrade, onOpenEquipment: () => {
     setShowShop(false), setShowEquipment(true);
   }, onClose: () => setShowShop(false) }), (0, $r.jsx)(a3, { open: w, playerName: d, onChangePlayerName: R, selectedCharacter: z.selectedCharacter, selectedWeapon: z.equippedWeapon, selectedPet: z.selectedPet, selectedLevel: z.selectedLevel, completedLevels: z.completedLevels, connectionStatus: S, latencyMs: C, room: b, localPlayerId: V, errorMessage: q, onCreateRoom: () => {
     H(null), fi.createRoom({ playerName: d, characterId: z.selectedCharacter, weaponId: z.equippedWeapon, petId: z.selectedPet, charLevel: z.charLevel, maxHp: ie.maxHealth, levelId: z.selectedLevel });

@@ -345,6 +345,13 @@ function _getSentinelShared() {
       juggerShield: _markShared(new We(0.32, 0.56, 0.16)),
       wispCore: _markShared(new Ma(0.46, 0)),
       wispPylon: _markShared(new Ut(0.17, 0.92, 4)),
+      hpBgGeo: _markShared(new wi(1.15, 0.14)),
+      hpBgMat: _markShared(new sa({ color: 988970, transparent: true, opacity: 0.86, side: la })),
+      hpFillGeo: _markShared(new wi(1.06, 0.08)),
+      baseRingGeo: _markShared(new ti(0.55, 0.72, 18)),
+      telegraphInnerGeo: _markShared(new ti(0.24, 0.88, 24)),
+      telegraphBorderGeo: _markShared(new ti(0.88, 1.04, 28)),
+      telegraphBorderMat: _markShared(new sa({ color: 0xfef08a, transparent: true, opacity: 0.92, side: la, depthWrite: false, blending: pm })),
     };
   }
   return _sentinelShared;
@@ -906,14 +913,18 @@ function NL(t, e, a, n, i = false, o = 4, s = i ? "boss" : "sentinel", l = "stan
   }
   let se = new Ne();
   se.position.y = H;
-  let O = new T(new wi(1.15, 0.14), new sa({ color: 988970, transparent: true, opacity: 0.82, side: la }));
+  let O = new T(sh.hpBgGeo, sh.hpBgMat);
   se.add(O);
-  let Z = new wi(1.06, 0.08), z = new T(Z, new sa({ color: M, side: la }));
+  let z = new T(sh.hpFillGeo, new sa({ color: M, side: la }));
   z.position.z = 0.01, se.add(z), se.visible = i, u.add(se);
-  let Y = new T(new ti(0.55, 0.72, 18), new sa({ color: M, transparent: true, opacity: i ? 0.58 : 0.36, side: la, depthWrite: false, blending: pm }));
+  let Y = new T(sh.baseRingGeo, new sa({ color: M, transparent: true, opacity: i ? 0.62 : 0.38, side: la, depthWrite: false, blending: pm }));
   Y.rotation.x = -Math.PI / 2, Y.position.y = 0.06, u.add(Y);
-  let $ = new sa({ color: M, transparent: true, opacity: 0.55, side: la, depthWrite: false, blending: pm }), ie = new T(new ti(0.65, 1, 24), $);
-  return ie.rotation.x = -Math.PI / 2, ie.position.y = 0.1, ie.visible = false, u.add(ie), { root: u, body: p, pauldronRing: g, orbitRingMesh, orbitShards, coreEyeGroup, ringGlowMat, visorMat: d, coreMat: w, hpBarGroup: se, hpFillMesh: z, telegraphMesh: ie, telegraphMat: $, archetype: s, bossVariant: l, baseCoreColor: f, baseVisorColor: M, wingLeftPivot: S, wingRightPivot: E, tailPivot: C, armLeftPivot: A, armRightPivot: b, legLeftPivot: _, legRightPivot: N, jawPivot: k, isBoss: i, enraged: false, strafeDir: Math.random() < 0.5 ? -1 : 1, hp: o, maxHp: o, defeated: false, respawnTimer: 0, hitFlashTimer: 0, knockVelX: 0, knockVelZ: 0, chargeVelX: 0, chargeVelZ: 0, chargeTimer: 0, homeX: t, homeZ: e, patrolAngle: a, stunTimer: 0, chillTimer: 0, attackCooldown: 0, skillCooldown: 1.6 + Math.random() * 1.6, castingTimer: 0, castingDuration: 0, pendingSkill: null, pendingTargetX: 0, pendingTargetZ: 0, skillCounter: 0, meleeWindupTimer: 0, meleeWindupDuration: 0.3, pendingMelee: false };
+  let $ = new sa({ color: i ? 0xf43f5e : M, transparent: true, opacity: 0.62, side: la, depthWrite: false, blending: pm });
+  let ie = new T(sh.telegraphInnerGeo, $);
+  let ieBorder = new T(sh.telegraphBorderGeo, sh.telegraphBorderMat);
+  ieBorder.position.z = 0.015;
+  ie.add(ieBorder);
+  return ie.rotation.x = -Math.PI / 2, ie.position.y = 0.11, ie.visible = false, u.add(ie), { root: u, body: p, pauldronRing: g, orbitRingMesh, orbitShards, coreEyeGroup, ringGlowMat, visorMat: d, coreMat: w, hpBarGroup: se, hpFillMesh: z, telegraphMesh: ie, telegraphMat: $, archetype: s, bossVariant: l, baseCoreColor: f, baseVisorColor: M, wingLeftPivot: S, wingRightPivot: E, tailPivot: C, armLeftPivot: A, armRightPivot: b, legLeftPivot: _, legRightPivot: N, jawPivot: k, isBoss: i, enraged: false, strafeDir: Math.random() < 0.5 ? -1 : 1, hp: o, maxHp: o, defeated: false, respawnTimer: 0, hitFlashTimer: 0, knockVelX: 0, knockVelZ: 0, chargeVelX: 0, chargeVelZ: 0, chargeTimer: 0, homeX: t, homeZ: e, patrolAngle: a, stunTimer: 0, chillTimer: 0, attackCooldown: 0, skillCooldown: 1.6 + Math.random() * 1.6, castingTimer: 0, castingDuration: 0, pendingSkill: null, pendingTargetX: 0, pendingTargetZ: 0, skillCounter: 0, meleeWindupTimer: 0, meleeWindupDuration: 0.3, pendingMelee: false };
 }
 var _arrowShared = null;
 function UL(t) {

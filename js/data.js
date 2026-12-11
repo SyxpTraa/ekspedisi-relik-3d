@@ -20,6 +20,27 @@ function cd(t, e) {
   let a = di[t], n = e.level - 1, { potency: i, haste: o, aura: s } = e.upgrades, l = Math.floor(i * 0.85) + Math.floor(n / 2);
   return { level: e.level, cooldown: Math.max(1.05, a.cooldown * (1 - o * 0.085 - n * 0.015)), damageBonus: l, baseBoltDamage: t === "emerald_wisp" ? 3 + l : 2 + l, multiBoltCount: i >= 4 ? 3 : i >= 2 ? 2 : 1, healAmount: 150 + i * 38 + n * 14, vampiricHealPerHit: t === "shadow_bat" ? 32 + i * 11 + n * 4 : 0, manaRegenPerSec: t === "ember_fox" ? 1.5 + s * 0.65 : 0.35 + s * 0.15, manaOnCast: t === "emerald_wisp" ? 14 + s * 3 : t === "shadow_bat" ? 5 + s * 2 : 0, skillHasteMult: t === "frost_owl" ? 1 + s * 0.075 : 1, aoeRadius: t === "ember_fox" ? 2.6 + i * 0.35 : t === "shadow_bat" ? 2.2 + i * 0.28 : 0, ultiChargeMult: t === "ember_fox" ? 1 + s * 0.14 : t === "shadow_bat" ? 1 + s * 0.08 : 1 + s * 0.04, heroSpeedBonusMult: t === "frost_owl" ? 1 + s * 0.028 : t === "shadow_bat" ? 1 + s * 0.018 : 1 + s * 0.012, comboWindowBonusSec: t === "emerald_wisp" ? s * 0.5 : s * 0.15, chillDurationBonusSec: t === "frost_owl" ? s * 0.55 : 0 };
 }
+var STARTER_CHARACTER_ID = "ranger";
+var STARTER_PET_ID = "ember_fox";
+var STARTER_WEAPON_ID = "sword";
+var CHARACTER_SHOP_COSTS = {
+  ranger: 0,
+  paladin: 420,
+  mage: 560,
+  dragon_tamer: 750
+};
+var PET_SHOP_COSTS = {
+  ember_fox: 0,
+  frost_owl: 340,
+  emerald_wisp: 480,
+  shadow_bat: 620
+};
+var WEAPON_SHOP_COSTS = {
+  sword: 0,
+  bow: 280,
+  hammer: 380,
+  staff: 460
+};
 var EQUIPMENT_SLOTS = [
   { id: "weapon", label: "Senjata / Alat", starterId: "tool_relic_blade" },
   { id: "cloak", label: "Jubah / Mantel", starterId: "cloak_slate_wanderer" },
@@ -34,31 +55,31 @@ var EQUIPMENT_ITEMS = {
     starter: true,
     weaponType: "sword",
     accentHex: "#38bdf8",
-    effectText: "Pedang rune seimbang; +1 daya serang dan +4% kecepatan gerak.",
+    effectText: "Segel bilah seimbang; +1 daya serang dan +4% kecepatan gerak.",
     stats: { weaponDamageBonus: 1, moveSpeedMult: 1.04 },
     visual: { weaponGlow: 0x38bdf8, weaponEmissive: 0x0ea5e9 }
   },
   tool_titan_breaker: {
     id: "tool_titan_breaker",
     slot: "weapon",
-    name: "Palu Pemecah Segel",
-    cost: 90,
+    name: "Segel Pemecah Titan",
+    cost: 260,
     starter: false,
     weaponType: "hammer",
     accentHex: "#f59e0b",
-    effectText: "Palu reruntuhan berat; +3 daya serang dan +18% radius gelombang skill.",
+    effectText: "Rune reruntuhan berat; +3 daya serang dan +18% radius gelombang skill.",
     stats: { weaponDamageBonus: 3, skillRadiusMult: 1.18 },
     visual: { weaponGlow: 0xfbbf24, weaponEmissive: 0xd97706 }
   },
   tool_astral_conduit: {
     id: "tool_astral_conduit",
     slot: "weapon",
-    name: "Tongkat Konduit Aether",
-    cost: 140,
+    name: "Konduit Aether Kuno",
+    cost: 420,
     starter: false,
     weaponType: "staff",
     accentHex: "#c084fc",
-    effectText: "Tongkat kristal ungu; -14% cooldown skill serta +22% radius skill & interaksi.",
+    effectText: "Kristal konduit ungu; -14% cooldown skill serta +22% radius skill & interaksi.",
     stats: { weaponDamageBonus: 1, skillCooldownMult: 0.86, skillRadiusMult: 1.22, interactRangeBonus: 1.2 },
     visual: { weaponGlow: 0xe879f9, weaponEmissive: 0xa855f7 }
   },
@@ -77,7 +98,7 @@ var EQUIPMENT_ITEMS = {
     id: "cloak_gale_weaver",
     slot: "cloak",
     name: "Mantel Angin Zamrud",
-    cost: 80,
+    cost: 240,
     starter: false,
     accentHex: "#34d399",
     effectText: "Syal serat angin zamrud; +12% kecepatan gerak dan -18% cooldown Dash.",
@@ -88,7 +109,7 @@ var EQUIPMENT_ITEMS = {
     id: "cloak_gilded_aegis",
     slot: "cloak",
     name: "Mantel Pelindung Emas",
-    cost: 150,
+    cost: 390,
     starter: false,
     accentHex: "#fbbf24",
     effectText: "Jubah bangsawan reruntuhan; +140 HP maksimal dan -10% cooldown Skill.",
@@ -110,7 +131,7 @@ var EQUIPMENT_ITEMS = {
     id: "core_tempest_eye",
     slot: "artifact",
     name: "Inti Mata Badai",
-    cost: 100,
+    cost: 300,
     starter: false,
     accentHex: "#22d3ee",
     effectText: "Kristal cyan berenergi tinggi; -12% cooldown Skill & Dash serta +15% radius skill.",
@@ -121,7 +142,7 @@ var EQUIPMENT_ITEMS = {
     id: "core_crimson_sun",
     slot: "artifact",
     name: "Inti Surya Gerhana",
-    cost: 170,
+    cost: 480,
     starter: false,
     accentHex: "#fb7185",
     effectText: "Artefak merah-emas kuno; +24% daya skill, +1 daya serang, & +25% isi Ulti.",
@@ -139,7 +160,7 @@ var SHOP_PASSIVES = [
     id: "swift_steps",
     name: "Langkah Gesit",
     maxLevel: 3,
-    costs: [50, 95, 150],
+    costs: [140, 260, 420],
     accentHex: "#34d399",
     effectText: "Kecepatan gerak +5% dan cooldown Dash -6% setiap tingkat."
   },
@@ -147,7 +168,7 @@ var SHOP_PASSIVES = [
     id: "arcane_flow",
     name: "Aliran Rune",
     maxLevel: 3,
-    costs: [60, 110, 175],
+    costs: [160, 300, 480],
     accentHex: "#38bdf8",
     effectText: "Cooldown Skill -7% dan radius efek skill +7% setiap tingkat."
   },
@@ -155,7 +176,7 @@ var SHOP_PASSIVES = [
     id: "shard_resonance",
     name: "Resonansi Relik",
     maxLevel: 3,
-    costs: [55, 105, 165],
+    costs: [150, 280, 450],
     accentHex: "#fbbf24",
     effectText: "Pengisian Ulti +12% dan perolehan Relic Shards +15% setiap tingkat."
   }
@@ -163,6 +184,12 @@ var SHOP_PASSIVES = [
 function createDefaultArmory() {
   return {
     relicShards: 0,
+    ownedCharacters: [STARTER_CHARACTER_ID],
+    ownedPets: [STARTER_PET_ID],
+    ownedWeapons: [STARTER_WEAPON_ID],
+    selectedCharacter: STARTER_CHARACTER_ID,
+    selectedPet: STARTER_PET_ID,
+    equippedWeapon: STARTER_WEAPON_ID,
     ownedItems: ["tool_relic_blade", "cloak_slate_wanderer", "core_amber_prism"],
     equipped: {
       weapon: "tool_relic_blade",
@@ -244,6 +271,7 @@ function getEquipmentModifiers(equipped, passives) {
 }
 export {
   AL,
+  CHARACTER_SHOP_COSTS,
   Yy as CHAPTERS,
   Sn as CHARACTERS,
   zl as DEFAULT_UI_LAYOUT,
@@ -252,15 +280,20 @@ export {
   EQUIPMENT_SLOTS,
   Ky,
   cn as LEVELS,
+  PET_SHOP_COSTS,
   di as PETS,
   Ul as RELICS,
   SHOP_PASSIVES,
+  STARTER_CHARACTER_ID,
+  STARTER_PET_ID,
+  STARTER_WEAPON_ID,
   Sn,
   Ti,
   Ti as UI_PRESET_COMPACT,
   Wi as UI_PRESET_WIDE,
   Ul,
   Vi,
+  WEAPON_SHOP_COSTS,
   Vi as WEAPONS,
   Wi,
   Yy,
