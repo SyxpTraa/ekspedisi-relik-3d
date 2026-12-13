@@ -1088,7 +1088,56 @@ function OL(t, e, a, n, colorOptions = COOP_COLOR_PRESETS.player2, petId = "embe
   let l = new T(new wi(1.08, 0.13), new sa({ color: 988970, transparent: true, opacity: 0.85, side: la })), c = new sa({ color: 3718648, side: la }), u = new T(new wi(1.0, 0.085), c);
   u.position.z = 0.01, s.add(l, u), i.add(s);
   let h = new sa({ color: 16007006, transparent: true, opacity: 0.78, side: la }), p = new T(new ti(0.75, 1.08, 28), h);
-  return p.rotation.x = -Math.PI / 2, p.position.y = 0.12, p.visible = false, i.add(p), { id: t, root: i, hero: o, pet: petRig, hpBarGroup: s, hpFillMesh: u, hpFillMat: c, downedRing: p, downedMat: h, characterId: a, weaponId: n, petId: petId || "ember_fox", targetX: 0, targetY: 0, targetZ: 0, targetYaw: 0, animTime: 0, hitFlashTimer: 0, remoteActionTimer: 0, isDuelEnemy: false };
+  return p.rotation.x = -Math.PI / 2, p.position.y = 0.12, p.visible = false, i.add(p), {
+    id: t,
+    root: i,
+    hero: o,
+    pet: petRig,
+    hpBarGroup: s,
+    hpFillMesh: u,
+    hpFillMat: c,
+    downedRing: p,
+    downedMat: h,
+    characterId: a,
+    weaponId: n,
+    petId: petId || "ember_fox",
+    targetX: 0,
+    targetY: 0,
+    targetZ: 0,
+    targetYaw: 0,
+    animTime: 0,
+    hitFlashTimer: 0,
+    remoteActionTimer: 0,
+    slashTimer: 0,
+    slashMaxDur: 0.24,
+    slashStartAngle: -Math.PI * 0.85,
+    slashSweep: 1.65,
+    pulseTimer: 0,
+    pulseMaxDur: 0.48,
+    pulseBaseScale: 1,
+    remoteShieldTimer: 0,
+    remoteShieldMaxDur: 0,
+    remoteShieldHp: 0,
+    remoteShieldMaxHp: 0,
+    remoteShieldFlash: 0,
+    remoteShieldOverride: null,
+    remoteShieldOverrideTimer: 0,
+    remoteBladeTempestTimer: 0,
+    remoteBladeTempestTick: 0,
+    remoteWitchFlightTimer: 0,
+    remoteDragonFlightTimer: 0,
+    remoteBowRainTimer: 0,
+    remoteBowRainTick: 0,
+    remoteBowRainX: 0,
+    remoteBowRainZ: 0,
+    remoteHammerQuakeTimer: 0,
+    remoteHammerQuakeX: 0,
+    remoteHammerQuakeZ: 0,
+    remoteHammerQuakeDirX: 0,
+    remoteHammerQuakeDirZ: 1,
+    lastActionSeq: -1,
+    isDuelEnemy: false
+  };
 }
 function createArenaSealCrystal(index, x, z, isSoftwareGl = false) {
   let root = new Ne();

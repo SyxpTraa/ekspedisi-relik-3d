@@ -165,6 +165,7 @@ function createPlayerRecord(overrides = {}) {
     shieldSec: round2(overrides.shieldSec ?? 0),
     fortifyActive: Boolean(overrides.fortifyActive),
     flying: Boolean(overrides.flying),
+    flightKind: overrides.flightKind || "none",
     attacking: Boolean(overrides.attacking),
     lastHurtAt: 0
   };
@@ -588,6 +589,7 @@ class CoopSessionManager {
         }
         if (typeof msg.fortifyActive === "boolean") player.fortifyActive = msg.fortifyActive;
         if (typeof msg.flying === "boolean") player.flying = msg.flying;
+        if (typeof msg.flightKind === "string") player.flightKind = msg.flightKind;
         if (typeof msg.attacking === "boolean") player.attacking = msg.attacking;
         // In Co-op 3P, accept client's HP updates (e.g. from heals/mobs); in Duel 1v1, Host owns HP & shield HP authoritatively.
         if (this.room.matchMode === "coop3" && typeof msg.hp === "number") {
@@ -597,7 +599,21 @@ class CoopSessionManager {
         break;
       }
       case "coop:action": {
-        const intent = msg.intent || {};
+        const rawIntent = msg.intent || {};
+        const intent = {
+          ...rawIntent,
+          senderId,
+          characterId: rawIntent.characterId || player.characterId,
+          weapon: rawIntent.weapon || player.weaponId,
+          x: typeof rawIntent.x === "number" ? round2(rawIntent.x) : round2(player.x),
+          y: typeof rawIntent.y === "number" ? round2(rawIntent.y) : round2(player.y),
+          z: typeof rawIntent.z === "number" ? round2(rawIntent.z) : round2(player.z),
+          yaw: typeof rawIntent.yaw === "number" ? round2(rawIntent.yaw) : round2(player.yaw)
+        };
+        if (typeof intent.x === "number") player.x = intent.x;
+        if (typeof intent.y === "number") player.y = intent.y;
+        if (typeof intent.z === "number") player.z = intent.z;
+        if (typeof intent.yaw === "number") player.yaw = intent.yaw;
         if (intent.kind === "shield") {
           const shHp = Math.min(420, Math.max(60, Math.round(Number(intent.shieldHp) || 180)));
           const shMax = Math.max(shHp, Math.min(420, Math.round(Number(intent.shieldMaxHp) || shHp)));
@@ -606,6 +622,9 @@ class CoopSessionManager {
           player.shieldHp = shHp;
           player.shieldMaxHp = shMax;
           player.shieldSec = shDur;
+          intent.shieldHp = shHp;
+          intent.shieldMaxHp = shMax;
+          intent.shieldDuration = shDur;
           this._broadcastHostSnapshotNow();
         } else if (intent.kind === "shield_break") {
           player.shieldActive = false;
@@ -1055,9 +1074,23 @@ class CoopSessionManager {
         if (p.shieldActive) {
           p.shieldSec = Math.max(0, round2((p.shieldSec || 0) - stepSec));
           if (p.shieldSec <= 0 || p.shieldHp <= 0) {
+            const breakReason = p.shieldHp <= 0 ? "broken" : "expired";
             p.shieldActive = false;
             p.shieldHp = 0;
             p.shieldSec = 0;
+            const expiryIntent = {
+              kind: "shield_break",
+              reason: breakReason,
+              senderId: p.id,
+              x: round2(p.x),
+              y: round2(p.y),
+              z: round2(p.z),
+              yaw: round2(p.yaw)
+            };
+            this._broadcastToGuests({ type: "coop:remote_action", playerId: p.id, intent: expiryIntent }, p.id);
+            if (p.id !== this.playerId) {
+              this.events.onRemoteAction?.(p.id, expiryIntent);
+            }
           }
         }
       }
@@ -1242,6 +1275,7 @@ class CoopSessionManager {
     }
     if (typeof state.fortifyActive === "boolean") this.localPlayer.fortifyActive = state.fortifyActive;
     if (typeof state.flying === "boolean") this.localPlayer.flying = state.flying;
+    if (typeof state.flightKind === "string") this.localPlayer.flightKind = state.flightKind;
     if (typeof state.attacking === "boolean") this.localPlayer.attacking = state.attacking;
 
     // In Co-op 3P, local HP mirrors gameplay HP; in Duel 1v1, Host controls HP authoritatively
@@ -1274,6 +1308,7 @@ class CoopSessionManager {
             shieldSec: this.localPlayer.shieldSec,
             fortifyActive: this.localPlayer.fortifyActive,
             flying: this.localPlayer.flying,
+            flightKind: this.localPlayer.flightKind,
             attacking: this.localPlayer.attacking
           });
         } catch {}
@@ -1321,7 +1356,9 @@ class CoopSessionManager {
         shieldHp: Math.max(0, Math.round(p.shieldHp || 0)),
         shieldMaxHp: Math.max(0, Math.round(p.shieldMaxHp || 0)),
         shieldSec: round2(p.shieldSec || 0),
+        fortifyActive: Boolean(p.fortifyActive),
         flying: Boolean(p.flying),
+        flightKind: p.flightKind || "none",
         attacking: Boolean(p.attacking)
       }));
 
@@ -1378,7 +1415,17 @@ class CoopSessionManager {
 
     if (this.isHost) {
       if (msg.type === "coop:action") {
-        const intent = msg.intent || {};
+        const rawIntent = msg.intent || {};
+        const intent = {
+          ...rawIntent,
+          senderId: this.playerId,
+          characterId: rawIntent.characterId || this.localPlayer.characterId,
+          weapon: rawIntent.weapon || this.localPlayer.weaponId,
+          x: typeof rawIntent.x === "number" ? round2(rawIntent.x) : round2(this.localPlayer.x),
+          y: typeof rawIntent.y === "number" ? round2(rawIntent.y) : round2(this.localPlayer.y),
+          z: typeof rawIntent.z === "number" ? round2(rawIntent.z) : round2(this.localPlayer.z),
+          yaw: typeof rawIntent.yaw === "number" ? round2(rawIntent.yaw) : round2(this.localPlayer.yaw)
+        };
         if (intent.kind === "shield") {
           const shHp = Math.min(420, Math.max(60, Math.round(Number(intent.shieldHp) || 180)));
           const shMax = Math.max(shHp, Math.min(420, Math.round(Number(intent.shieldMaxHp) || shHp)));
@@ -1387,6 +1434,9 @@ class CoopSessionManager {
           this.localPlayer.shieldHp = shHp;
           this.localPlayer.shieldMaxHp = shMax;
           this.localPlayer.shieldSec = shDur;
+          intent.shieldHp = shHp;
+          intent.shieldMaxHp = shMax;
+          intent.shieldDuration = shDur;
           this._broadcastHostSnapshotNow();
         } else if (intent.kind === "shield_break") {
           this.localPlayer.shieldActive = false;
@@ -1766,38 +1816,110 @@ function syncCoopRemotePlayersToScene({
     rp.animTime += dt;
     rp.hitFlashTimer = Math.max(0, (rp.hitFlashTimer || 0) - dt);
     rp.remoteActionTimer = Math.max(0, (rp.remoteActionTimer || 0) - dt);
+    rp.remoteShieldFlash = Math.max(0, (rp.remoteShieldFlash || 0) - dt);
+    rp.remoteWitchFlightTimer = Math.max(0, (rp.remoteWitchFlightTimer || 0) - dt);
+    rp.remoteDragonFlightTimer = Math.max(0, (rp.remoteDragonFlightTimer || 0) - dt);
+    if (rp.remoteShieldOverrideTimer > 0) {
+      rp.remoteShieldOverrideTimer = Math.max(0, rp.remoteShieldOverrideTimer - dt);
+      if (rp.remoteShieldOverrideTimer === 0) rp.remoteShieldOverride = null;
+    }
 
+    const isWitchFlying = Boolean((player.flying && (player.flightKind === "witch" || rp.characterId === "mage")) || rp.remoteWitchFlightTimer > 0);
+    const isDragonFlying = Boolean((player.flying && (player.flightKind === "dragon" || rp.characterId === "dragon_tamer")) || rp.remoteDragonFlightTimer > 0);
     const speed = Math.hypot(player.vx || 0, player.vz || 0);
     _remoteAnimCfg.elapsed = rp.animTime;
     _remoteAnimCfg.speed = speed;
-    _remoteAnimCfg.grounded = !player.flying;
+    _remoteAnimCfg.grounded = !(player.flying || isWitchFlying || isDragonFlying);
     _remoteAnimCfg.velY = 0;
-    _remoteAnimCfg.groundOffset = player.flying ? 1.5 : 0;
-    _remoteAnimCfg.isDragonFlight = false;
-    _remoteAnimCfg.isTornadoFlight = Boolean(player.flying);
+    _remoteAnimCfg.groundOffset = player.flying || isWitchFlying || isDragonFlying ? 1.5 : 0;
+    _remoteAnimCfg.isDragonFlight = isDragonFlying;
+    _remoteAnimCfg.isTornadoFlight = isWitchFlying;
     _remoteAnimCfg.isAttacking = Boolean(player.attacking || rp.remoteActionTimer > 0);
     _remoteAnimCfg.isCasting = rp.remoteActionTimer > 0.14;
+    _remoteAnimCfg.downed = Boolean(player.downed);
     _remoteAnimCfg.activeWeapon = rp.weaponId;
     animatePlayerCharacter(rp.hero, _remoteAnimCfg, dt);
+
+    // Witch wings visibility synced with remote Ultimate flight
+    if (rp.hero.witchWingsGroup) {
+      rp.hero.witchWingsGroup.visible = isWitchFlying;
+    }
+
+    // Remote Acrobat Blade Tempest spin
+    if (rp.remoteBladeTempestTimer > 0) {
+      rp.hero.bodyGroup.rotation.y += dt * 16;
+    } else if (rp.hero.bodyGroup.rotation.y !== 0) {
+      rp.hero.bodyGroup.rotation.y = 0;
+    }
+
+    // Remote weapon slash arc animation (reuses hero's prebuilt slashArcMesh)
+    if (rp.slashTimer > 0 && rp.hero.slashArcMesh && rp.hero.slashArcMaterial) {
+      rp.slashTimer = Math.max(0, rp.slashTimer - dt);
+      const maxD = Math.max(0.05, rp.slashMaxDur || 0.24);
+      const progress = 1 - rp.slashTimer / maxD;
+      rp.hero.slashArcMaterial.opacity = (rp.slashTimer / maxD) * 0.88;
+      rp.hero.slashArcMesh.rotation.z = (rp.slashStartAngle || -Math.PI * 0.85) + progress * (rp.slashSweep || 1.65);
+      rp.hero.slashArcMesh.visible = rp.slashTimer > 0;
+    } else if (rp.hero.slashArcMesh && rp.hero.slashArcMesh.visible) {
+      rp.hero.slashArcMesh.visible = false;
+    }
+
+    // Remote skill/ulti/shield pulse ring animation (reuses hero's prebuilt pulseRing)
+    if (rp.pulseTimer > 0 && rp.hero.pulseRing && rp.hero.pulseMaterial) {
+      rp.pulseTimer = Math.max(0, rp.pulseTimer - dt);
+      const maxP = Math.max(0.08, rp.pulseMaxDur || 0.48);
+      const prog = 1 - rp.pulseTimer / maxP;
+      rp.hero.pulseRing.scale.setScalar((rp.pulseBaseScale || 1) * (1 + prog * 9.5));
+      rp.hero.pulseMaterial.opacity = (1 - prog) * 0.85;
+      rp.hero.pulseRing.visible = rp.pulseTimer > 0;
+    } else if (rp.hero.pulseRing && rp.hero.pulseRing.visible) {
+      rp.hero.pulseRing.visible = false;
+    }
 
     // Hit flash feedback on PvP hit
     rp.hero.bodyGroup.visible = rp.hitFlashTimer > 0 ? Math.floor(rp.hitFlashTimer * 24) % 2 === 0 : true;
 
-    // Remote shield dome & downed ring (reuses single dome mesh/material, tint & flicker by durability)
+    // Remote shield dome & downed ring (reuses single dome mesh/material, instant event override + snapshot sync)
     if (rp.hero.shieldDomeMesh) {
-      const shActive = Boolean(player.shieldActive) && (player.shieldMaxHp ? (player.shieldHp || 0) > 0 : true);
+      const snapShieldActive = Boolean(player.shieldActive) && (player.shieldMaxHp ? (player.shieldHp || 0) > 0 : true);
+      let shActive = snapShieldActive;
+      if (rp.remoteShieldOverride === "active") {
+        shActive = true;
+      } else if (rp.remoteShieldOverride === "broken") {
+        shActive = false;
+      }
+      if (snapShieldActive && rp.remoteShieldOverride !== "broken") {
+        rp.remoteShieldHp = player.shieldHp || rp.remoteShieldHp;
+        rp.remoteShieldMaxHp = Math.max(rp.remoteShieldMaxHp || 0, player.shieldMaxHp || 0);
+        if (typeof player.shieldSec === "number" && player.shieldSec > 0) {
+          rp.remoteShieldTimer = player.shieldSec;
+        }
+      } else if (shActive && rp.remoteShieldTimer > 0) {
+        rp.remoteShieldTimer = Math.max(0, rp.remoteShieldTimer - dt);
+        if (rp.remoteShieldTimer <= 0) shActive = false;
+      } else if (!shActive) {
+        rp.remoteShieldTimer = 0;
+        rp.remoteShieldHp = 0;
+      }
+
       rp.hero.shieldDomeMesh.visible = shActive;
       if (shActive) {
-        const shRatio = player.shieldMaxHp > 0 ? Math.max(0, Math.min(1, (player.shieldHp || 0) / player.shieldMaxHp)) : 1;
-        const lowSh = shRatio <= 0.3 || (player.shieldSec > 0 && player.shieldSec <= 1.2);
+        const curShHp = rp.remoteShieldOverride === "active" && !snapShieldActive ? (rp.remoteShieldHp || 180) : (player.shieldHp || rp.remoteShieldHp || 180);
+        const curShMax = Math.max(1, player.shieldMaxHp || rp.remoteShieldMaxHp || curShHp);
+        const curShSec = player.shieldSec > 0 ? player.shieldSec : (rp.remoteShieldTimer || 0);
+        const shRatio = Math.max(0, Math.min(1, curShHp / curShMax));
+        const lowSh = shRatio <= 0.3 || (curShSec > 0 && curShSec <= 1.2);
+        const flashing = rp.remoteShieldFlash > 0;
         rp.hero.shieldDomeMesh.rotation.y += dt * (lowSh ? 3.2 : 1.5);
-        const sPulse = lowSh ? 0.96 + Math.sin(rp.animTime * 20) * 0.045 : 1.0 + Math.sin(rp.animTime * 7) * 0.02;
+        const sPulse = flashing ? 1.07 : lowSh ? 0.96 + Math.sin(rp.animTime * 20) * 0.045 : 1.0 + Math.sin(rp.animTime * 7) * 0.02;
         rp.hero.shieldDomeMesh.scale.setScalar(sPulse);
         if (rp.hero.shieldDomeMaterial) {
-          rp.hero.shieldDomeMaterial.color.setHex(shRatio <= 0.3 ? 0xf43f5e : shRatio <= 0.6 ? 0xf97316 : 0xfbbf24);
-          rp.hero.shieldDomeMaterial.opacity = lowSh
-            ? 0.16 + Math.abs(Math.sin(rp.animTime * 18)) * 0.28
-            : 0.2 + shRatio * 0.14 + Math.sin(rp.animTime * 8) * 0.05;
+          rp.hero.shieldDomeMaterial.color.setHex(flashing ? 0xfffbeb : shRatio <= 0.3 ? 0xf43f5e : shRatio <= 0.6 ? 0xf97316 : 0xfbbf24);
+          rp.hero.shieldDomeMaterial.opacity = flashing
+            ? 0.56
+            : lowSh
+              ? 0.16 + Math.abs(Math.sin(rp.animTime * 18)) * 0.28
+              : 0.2 + shRatio * 0.14 + Math.sin(rp.animTime * 8) * 0.05;
         }
       }
     }
