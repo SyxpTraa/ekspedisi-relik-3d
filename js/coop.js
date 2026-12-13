@@ -229,6 +229,36 @@ function sanitizeEquipped(raw) {
   return { weapon, cloak, artifact };
 }
 
+const VALID_QUEST_PHASES = new Set([
+  "enter_zone",
+  "explore_relics",
+  "activate_seals",
+  "defeat_boss",
+  "claim_egg",
+  "enter_portal",
+  "victory",
+  "gameover",
+  "duel"
+]);
+
+function sanitizeQuestPhase(phase) {
+  return typeof phase === "string" && VALID_QUEST_PHASES.has(phase) ? phase : "enter_zone";
+}
+
+function sanitizeCheckpoints(list) {
+  if (!Array.isArray(list)) return [];
+  const uniq = new Set();
+  const out = [];
+  for (let i = 0; i < list.length && out.length < 8; i++) {
+    const id = list[i];
+    if (typeof id === "string" && id.length > 0 && id.length <= 32 && !uniq.has(id)) {
+      uniq.add(id);
+      out.push(id);
+    }
+  }
+  return out;
+}
+
 function getEquippedVisualKey(raw) {
   const eq = sanitizeEquipped(raw);
   return `${eq.weapon}|${eq.cloak}|${eq.artifact}`;
@@ -308,6 +338,8 @@ class CoopSessionManager {
       enemies: [],
       collectedRelics: [],
       destroyedObstacles: [],
+      checkpointsReached: [],
+      questPhase: "enter_zone",
       sealStates: [false, false, false, false],
       sealsLit: 0,
       dragonSealed: false,
@@ -836,6 +868,16 @@ class CoopSessionManager {
         this.events.onHostDragonEggCollected?.(senderId);
         break;
       }
+      case "coop:checkpoint_reached": {
+        if (this.room.matchMode !== "coop3" || this.hostWorldState.status !== "playing") return;
+        const cpId = typeof msg.checkpointId === "string" ? msg.checkpointId.slice(0, 32) : "";
+        if (cpId && !this.hostWorldState.checkpointsReached.includes(cpId)) {
+          this.hostWorldState.checkpointsReached = sanitizeCheckpoints([...this.hostWorldState.checkpointsReached, cpId]);
+          this.events.onHostCheckpointReached?.(cpId, senderId);
+          this.syncMissionState({ checkpointsReached: this.hostWorldState.checkpointsReached }, true);
+        }
+        break;
+      }
       case "coop:enter_portal": {
         if (this.room.matchMode !== "coop3" || this.hostWorldState.status !== "playing") return;
         if (typeof this.events.onHostPortalEnter === "function") {
@@ -1229,6 +1271,8 @@ class CoopSessionManager {
           dragonEggSpawned: Boolean(st.dragonEggSpawned),
           dragonEggCollected: Boolean(st.dragonEggCollected),
           collectedRelics: Array.isArray(st.collectedRelics) ? st.collectedRelics.filter((r) => typeof r === "string") : [],
+          checkpointsReached: sanitizeCheckpoints(st.checkpointsReached),
+          questPhase: sanitizeQuestPhase(st.questPhase),
           defeatedCount: Math.max(0, Math.round(Number(st.defeatedCount) || 0)),
           bossDefeatedCount: Math.max(0, Math.round(Number(st.bossDefeatedCount) || 0)),
           bossTarget: Math.max(0, Math.round(Number(st.bossTarget) || 0)),
@@ -1247,6 +1291,8 @@ class CoopSessionManager {
             dragonEggSpawned: cleanState.dragonEggSpawned,
             dragonEggCollected: cleanState.dragonEggCollected,
             collectedRelics: cleanState.collectedRelics,
+            checkpointsReached: cleanState.checkpointsReached,
+            questPhase: cleanState.questPhase,
             defeatedCount: cleanState.defeatedCount,
             bossDefeatedCount: cleanState.bossDefeatedCount,
             bossTarget: cleanState.bossTarget,
@@ -1471,6 +1517,8 @@ class CoopSessionManager {
       enemies: [],
       collectedRelics: [],
       destroyedObstacles: [],
+      checkpointsReached: [],
+      questPhase: this.room.matchMode === "duel1v1" ? "duel" : "enter_zone",
       sealStates: [false, false, false, false],
       sealsLit: 0,
       dragonSealed: false,
@@ -1644,6 +1692,12 @@ class CoopSessionManager {
     if (Array.isArray(partial.enemies)) this.hostWorldState.enemies = partial.enemies;
     if (Array.isArray(partial.collectedRelics)) this.hostWorldState.collectedRelics = partial.collectedRelics;
     if (Array.isArray(partial.destroyedObstacles)) this.hostWorldState.destroyedObstacles = partial.destroyedObstacles;
+    if (Array.isArray(partial.checkpointsReached)) {
+      this.hostWorldState.checkpointsReached = sanitizeCheckpoints(partial.checkpointsReached);
+    }
+    if (typeof partial.questPhase === "string") {
+      this.hostWorldState.questPhase = sanitizeQuestPhase(partial.questPhase);
+    }
     if (Array.isArray(partial.sealStates)) {
       this.hostWorldState.sealStates = sanitizeSealStates(partial.sealStates);
       this.hostWorldState.sealsLit = this.hostWorldState.sealStates.filter(Boolean).length;
@@ -1674,6 +1728,8 @@ class CoopSessionManager {
       dragonEggSpawned: Boolean(this.hostWorldState.dragonEggSpawned),
       dragonEggCollected: Boolean(this.hostWorldState.dragonEggCollected),
       collectedRelics: Array.isArray(this.hostWorldState.collectedRelics) ? [...this.hostWorldState.collectedRelics] : [],
+      checkpointsReached: sanitizeCheckpoints(this.hostWorldState.checkpointsReached),
+      questPhase: sanitizeQuestPhase(this.hostWorldState.questPhase),
       defeatedCount: this.hostWorldState.defeatedCount || 0,
       bossDefeatedCount: this.hostWorldState.bossDefeatedCount || 0,
       bossTarget: this.hostWorldState.bossTarget || 0,
@@ -1740,6 +1796,8 @@ class CoopSessionManager {
       enemies: this.room?.matchMode === "duel1v1" ? [] : this.hostWorldState.enemies,
       collectedRelics: this.hostWorldState.collectedRelics,
       destroyedObstacles: this.hostWorldState.destroyedObstacles,
+      checkpointsReached: sanitizeCheckpoints(this.hostWorldState.checkpointsReached),
+      questPhase: sanitizeQuestPhase(this.hostWorldState.questPhase),
       sealStates: sanitizeSealStates(this.hostWorldState.sealStates),
       sealsLit: this.hostWorldState.sealsLit,
       dragonSealed: Boolean(this.hostWorldState.dragonSealed),
@@ -2048,8 +2106,11 @@ function syncCoopWorldSnapshot({
     }
   }
 
-  // Non-host clients mirror Host's authoritative Level 10 seals, dragon egg, and enemy state!
+  // Non-host clients mirror Host's authoritative checkpoints, Level 10 seals, dragon egg, and enemy state!
   if (!isHost) {
+    if (Array.isArray(snapshot.checkpointsReached) && typeof worldController?.syncCheckpoints === "function") {
+      worldController.syncCheckpoints(snapshot.checkpointsReached);
+    }
     if (snapshot.levelId === 10 && Array.isArray(arenaSeals)) {
       const sealStates = Array.isArray(snapshot.sealStates) ? snapshot.sealStates : null;
       let litCount = 0;

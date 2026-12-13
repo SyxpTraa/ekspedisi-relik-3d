@@ -18,7 +18,7 @@ import {
   ACHIEVEMENT_BADGES
 } from "./data.js";
 import { CoopClient as bS, coopClient as fi } from "./coop.js";
-var f3 = "ekspedisi_relik_progress_v2", h3 = "ekspedisi_relik_progression_v1", p3 = "ekspedisi_relik_ui_layout_v1", m3 = "ekspedisi_relik_vael_mode_v1", g3 = "ekspedisi_relik_gfx_v1", x3 = "ekspedisi_relik_name_v1", c3 = "ekspedisi_relik_cam_sens_v1", ARMORY_STORAGE_KEY = "ekspedisi_relik_armory_v1", PROFILE_READY_KEY = "ekspedisi_relik_profile_ready_v1", DAILY_MISSIONS_KEY = "ekspedisi_relik_daily_v1", PLAYER_RECORDS_KEY = "ekspedisi_relik_records_v1", QUICK_GUIDE_KEY = "ekspedisi_relik_quick_guide_v1";
+var f3 = "ekspedisi_relik_progress_v2", h3 = "ekspedisi_relik_progression_v1", p3 = "ekspedisi_relik_ui_layout_v1", m3 = "ekspedisi_relik_vael_mode_v1", g3 = "ekspedisi_relik_gfx_v1", x3 = "ekspedisi_relik_name_v1", c3 = "ekspedisi_relik_cam_sens_v1", ARMORY_STORAGE_KEY = "ekspedisi_relik_armory_v1", PROFILE_READY_KEY = "ekspedisi_relik_profile_ready_v1", DAILY_MISSIONS_KEY = "ekspedisi_relik_daily_v1", PLAYER_RECORDS_KEY = "ekspedisi_relik_records_v1", QUICK_GUIDE_KEY = "ekspedisi_relik_quick_guide_v1", STORY_PROGRESS_KEY = "ekspedisi_relik_story_v1";
 function _isPlainObj(v) {
   return Boolean(v) && typeof v === "object" && !Array.isArray(v);
 }
@@ -555,6 +555,77 @@ function _base64UrlToUtf8(b64Url) {
   for (let i = 0; i < bytes.length; i++) binStr += String.fromCharCode(bytes[i]);
   return decodeURIComponent(escape(binStr));
 }
+function createDefaultStoryProgress() {
+  return {
+    seenBeats: [],
+    highestChapterReached: 1,
+    highestLevelEntered: 1,
+    checkpointsActivatedTotal: 0,
+    lv10DragonSealed: false,
+    babyDragonHatched: false,
+    lastBeatId: ""
+  };
+}
+function sanitizeStoryProgress(raw) {
+  let def = createDefaultStoryProgress();
+  if (!_isPlainObj(raw)) return def;
+  let seen = [];
+  if (Array.isArray(raw.seenBeats)) {
+    let uniq = new Set();
+    for (let i = 0; i < raw.seenBeats.length && seen.length < 64; i++) {
+      let b = raw.seenBeats[i];
+      if (typeof b === "string" && b.length > 0 && b.length <= 48 && !uniq.has(b)) {
+        uniq.add(b);
+        seen.push(b);
+      }
+    }
+  }
+  return {
+    seenBeats: seen,
+    highestChapterReached: Math.max(1, Math.min(4, Math.floor(Number(raw.highestChapterReached) || 1))),
+    highestLevelEntered: Math.max(1, Math.min(20, Math.floor(Number(raw.highestLevelEntered) || 1))),
+    checkpointsActivatedTotal: Math.max(0, Math.min(9999, Math.floor(Number(raw.checkpointsActivatedTotal) || 0))),
+    lv10DragonSealed: Boolean(raw.lv10DragonSealed),
+    babyDragonHatched: Boolean(raw.babyDragonHatched),
+    lastBeatId: typeof raw.lastBeatId === "string" ? raw.lastBeatId.slice(0, 48) : ""
+  };
+}
+function loadStoryProgress() {
+  try {
+    let raw = localStorage.getItem(STORY_PROGRESS_KEY);
+    if (!raw) return createDefaultStoryProgress();
+    return sanitizeStoryProgress(JSON.parse(raw));
+  } catch {
+    return createDefaultStoryProgress();
+  }
+}
+function saveStoryProgress(state) {
+  let safe = sanitizeStoryProgress(state);
+  try {
+    localStorage.setItem(STORY_PROGRESS_KEY, JSON.stringify(safe));
+  } catch {
+  }
+  return safe;
+}
+function recordStoryBeatSeen(state, beatId, opts = {}) {
+  let cur = sanitizeStoryProgress(state);
+  let cleanId = typeof beatId === "string" ? beatId.slice(0, 48) : "";
+  let nextSeen = cleanId && !cur.seenBeats.includes(cleanId)
+    ? [...cur.seenBeats, cleanId].slice(-64)
+    : cur.seenBeats;
+  let lv = Number(opts.levelId) || 0;
+  let ch = lv > 0 ? (lv <= 3 ? 1 : lv <= 6 ? 2 : lv <= 10 ? 3 : 4) : Number(opts.chapterId) || 0;
+  let next = {
+    seenBeats: nextSeen,
+    highestChapterReached: ch > 0 ? Math.max(cur.highestChapterReached, Math.min(4, ch)) : cur.highestChapterReached,
+    highestLevelEntered: lv > 0 ? Math.max(cur.highestLevelEntered, Math.min(20, lv)) : cur.highestLevelEntered,
+    checkpointsActivatedTotal: cur.checkpointsActivatedTotal + (opts.checkpointDelta ? Math.max(0, Math.floor(opts.checkpointDelta)) : 0),
+    lv10DragonSealed: cur.lv10DragonSealed || Boolean(opts.lv10DragonSealed),
+    babyDragonHatched: cur.babyDragonHatched || Boolean(opts.babyDragonHatched),
+    lastBeatId: cleanId || cur.lastBeatId
+  };
+  return saveStoryProgress(next);
+}
 function encodeSaveBackupCode(bundle) {
   let payload = {
     v: 1,
@@ -564,6 +635,7 @@ function encodeSaveBackupCode(bundle) {
     a: sanitizeArmoryState(bundle?.armory),
     r: sanitizePlayerRecords(bundle?.records),
     d: sanitizeDailyMissionsState(bundle?.dailyMissions, bundle?.dailyMissions?.dateKey || getTodayDateKey()),
+    sp: sanitizeStoryProgress(bundle?.storyProgress),
     vm: bundle?.vaelUltiMode === "tornado" ? "tornado" : "dragon",
     gq: bundle?.graphicsQuality === "low" || bundle?.graphicsQuality === "high" ? bundle.graphicsQuality : "medium",
     cs: Math.max(0.5, Math.min(1.8, Math.round((Number(bundle?.cameraSensitivity) || 1) * 20) / 20)),
@@ -600,6 +672,7 @@ function decodeSaveBackupCode(rawCode) {
         armory: sanitizeArmoryState(parsed.a),
         records: sanitizePlayerRecords(parsed.r),
         dailyMissions: sanitizeDailyMissionsState(parsed.d, parsed.d?.dateKey || getTodayDateKey()),
+        storyProgress: sanitizeStoryProgress(parsed.sp),
         vaelUltiMode: parsed.vm === "tornado" ? "tornado" : "dragon",
         graphicsQuality: parsed.gq === "low" || parsed.gq === "high" ? parsed.gq : "medium",
         cameraSensitivity: Math.max(0.5, Math.min(1.8, Math.round((Number(parsed.cs) || 1) * 20) / 20)),
@@ -619,6 +692,7 @@ function applyImportedSaveBundle(bundle) {
     armory: sanitizeArmoryState(bundle.armory),
     records: sanitizePlayerRecords(bundle.records),
     dailyMissions: sanitizeDailyMissionsState(bundle.dailyMissions, getTodayDateKey()),
+    storyProgress: sanitizeStoryProgress(bundle.storyProgress),
     vaelUltiMode: bundle.vaelUltiMode === "tornado" ? "tornado" : "dragon",
     graphicsQuality: bundle.graphicsQuality === "low" || bundle.graphicsQuality === "high" ? bundle.graphicsQuality : xU(),
     cameraSensitivity: Math.max(0.5, Math.min(1.8, Math.round((Number(bundle.cameraSensitivity) || 1) * 20) / 20)),
@@ -629,6 +703,7 @@ function applyImportedSaveBundle(bundle) {
   saveArmoryState(safe.armory);
   savePlayerRecords(safe.records);
   saveDailyMissions(safe.dailyMissions);
+  saveStoryProgress(safe.storyProgress);
   MU(safe.vaelUltiMode);
   yU(safe.graphicsQuality);
   saveCameraSensitivity(safe.cameraSensitivity);
@@ -636,7 +711,7 @@ function applyImportedSaveBundle(bundle) {
   return safe;
 }
 function resetAllSavedDataSafe() {
-  let keys = [f3, h3, p3, m3, ARMORY_STORAGE_KEY, DAILY_MISSIONS_KEY, PLAYER_RECORDS_KEY, QUICK_GUIDE_KEY];
+  let keys = [f3, h3, p3, m3, ARMORY_STORAGE_KEY, DAILY_MISSIONS_KEY, PLAYER_RECORDS_KEY, QUICK_GUIDE_KEY, STORY_PROGRESS_KEY];
   try {
     keys.forEach((k) => localStorage.removeItem(k));
   } catch {
@@ -647,6 +722,7 @@ function resetAllSavedDataSafe() {
     armory: createDefaultArmory(),
     records: createDefaultPlayerRecords(),
     dailyMissions: createDailyMissionsState(getTodayDateKey()),
+    storyProgress: createDefaultStoryProgress(),
     vaelUltiMode: "dragon",
     uiLayout: _cloneDefaultUiLayout(),
     quickGuideDismissed: false
@@ -656,6 +732,7 @@ function resetAllSavedDataSafe() {
   saveArmoryState(fresh.armory);
   savePlayerRecords(fresh.records);
   saveDailyMissions(fresh.dailyMissions);
+  saveStoryProgress(fresh.storyProgress);
   MU(fresh.vaelUltiMode);
   TU(fresh.uiLayout);
   return fresh;
@@ -688,6 +765,7 @@ export {
   fi as coopClient,
   createDailyMissionsState,
   createDefaultPlayerRecords,
+  createDefaultStoryProgress,
   d3,
   decodeSaveBackupCode,
   ES as detectTouchDevice,
@@ -706,11 +784,14 @@ export {
   EU as loadProgress,
   d3 as loadProgression,
   loadQuickGuideDismissed,
+  loadStoryProgress,
   wU as loadUiLayout,
   bU as loadVaelUltiMode,
+  recordStoryBeatSeen,
   resetAllSavedDataSafe,
   sanitizeArmoryState,
   sanitizePlayerName,
+  sanitizeStoryProgress,
   saveArmoryState,
   saveCameraSensitivity,
   saveDailyMissions,
@@ -720,6 +801,7 @@ export {
   u3 as saveProgress,
   SU as saveProgression,
   saveQuickGuideDismissed,
+  saveStoryProgress,
   TU as saveUiLayout,
   MU as saveVaelUltiMode,
   u3,

@@ -1207,5 +1207,62 @@ canvas.preview-canvas-3d {
   }
 }
 
+/* === Single Unified Top HUD Notification Slot (No Overlap, Pointer-Events None) === */
+.hud-notice-slot {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 25;
+  pointer-events: none;
+  display: flex;
+  justify-content: center;
+  width: max-content;
+  max-width: min(86vw, 340px);
+}
+
+.hud-notice-slot.hud-notice-mobile {
+  top: calc(max(6px, env(safe-area-inset-top)) + 76px);
+  max-width: min(86vw, 340px);
+}
+
+.hud-notice-slot.hud-notice-mobile.hud-notice-duel {
+  top: calc(max(6px, env(safe-area-inset-top)) + 104px);
+  max-width: min(86vw, 340px);
+}
+
+.hud-notice-slot.hud-notice-desktop {
+  top: calc(max(18px, env(safe-area-inset-top)) + 44px);
+  max-width: min(80vw, 420px);
+}
+
+.hud-notice-slot.hud-notice-desktop.hud-notice-duel {
+  top: calc(max(18px, env(safe-area-inset-top)) + 74px);
+  max-width: min(80vw, 420px);
+}
+
+.hud-notice-pill {
+  pointer-events: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  overflow: hidden;
+  padding: 4px 10px;
+  border-radius: 10px;
+}
+
+@media (orientation: landscape) and (max-height: 520px) {
+  .hud-notice-slot.hud-notice-mobile {
+    top: max(8px, env(safe-area-inset-top));
+    max-width: min(44vw, 290px);
+  }
+
+  .hud-notice-slot.hud-notice-mobile.hud-notice-duel {
+    top: calc(max(8px, env(safe-area-inset-top)) + 56px);
+    max-width: min(56vw, 310px);
+  }
+}
+
+
 
 

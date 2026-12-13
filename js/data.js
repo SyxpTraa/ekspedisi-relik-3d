@@ -467,6 +467,237 @@ function buildMatchSummaryShareText({
   ];
   return lines.join("\n");
 }
+var QUEST_PHASES = {
+  ENTER_ZONE: "enter_zone",
+  EXPLORE_RELICS: "explore_relics",
+  ACTIVATE_SEALS: "activate_seals",
+  DEFEAT_BOSS: "defeat_boss",
+  CLAIM_EGG: "claim_egg",
+  ENTER_PORTAL: "enter_portal",
+  VICTORY: "victory",
+  GAMEOVER: "gameover",
+  DUEL: "duel"
+};
+var QUEST_PHASE_META = {
+  enter_zone: { label: "Masuk Zona", accentHex: "#38bdf8" },
+  explore_relics: { label: "Jelajah & Relik", accentHex: "#34d399" },
+  activate_seals: { label: "Nyalakan 4 Segel", accentHex: "#38bdf8" },
+  defeat_boss: { label: "Hadapi Bos", accentHex: "#f43f5e" },
+  claim_egg: { label: "Ambil Telur Naga", accentHex: "#fbbf24" },
+  enter_portal: { label: "Gerbang Suci", accentHex: "#f59e0b" },
+  victory: { label: "Ekspedisi Selesai", accentHex: "#34d399" },
+  gameover: { label: "Ekspedisi Gugur", accentHex: "#f43f5e" },
+  duel: { label: "Duel 1 vs 1", accentHex: "#fbbf24" }
+};
+var STORY_BEATS = {
+  enter_lv_1: { tag: "Reruntuhan", text: "Gerbang kuil terbuka — ikuti tugu cahaya & ambil Relik!", accentHex: "#38bdf8" },
+  enter_lv_2: { tag: "Kuil Kuno", text: "Pilar reruntuhan bergetar — waspadai penjaga relik!", accentHex: "#38bdf8" },
+  enter_lv_3: { tag: "Altar Lembah", text: "Penjaga elit menjaga altar — rebut Relik & kalahkan!", accentHex: "#fbbf24" },
+  enter_lv_4: { tag: "Kuil Es", text: "Reruntuhan membeku — jaga jarak & nyalakan pos jalur!", accentHex: "#7dd3fc" },
+  enter_lv_5: { tag: "Badai Es", text: "Kabut menutup kuil — ikuti cahaya pos menuju Relik!", accentHex: "#7dd3fc" },
+  enter_lv_6: { tag: "Pilar Kristal", text: "Dua penjaga kuno menanti di ujung jalur reruntuhan!", accentHex: "#38bdf8" },
+  enter_lv_7: { tag: "Kuil Langit", text: "Tapaki jembatan cahaya — waspadai celah awan!", accentHex: "#c084fc" },
+  enter_lv_8: { tag: "Pulau Aether", text: "Relik langit memanggil — buka jalur menuju puncak!", accentHex: "#c084fc" },
+  enter_lv_9: { tag: "Gerbang Takhta", text: "Tembus pengawal kuil terakhir sebelum Puncak Naga!", accentHex: "#f59e0b" },
+  enter_lv_10: { tag: "Puncak Naga", text: "Nyalakan 4 Segel sisi untuk menjatuhkan Naga Iblis!", accentHex: "#f43f5e" },
+  checkpoint_1: { tag: "Pos Gerbang", text: "Pos reruntuhan aktif — jalur ke kuil relik terhubung!", accentHex: "#34d399" },
+  checkpoint_2: { tag: "Pos Kuil", text: "Pos tengah menyala — altar penjaga makin dekat!", accentHex: "#34d399" },
+  checkpoint_sanctum: { tag: "Pos Altar", text: "Pos altar aktif! Siap hadapi penjaga terkuat kuil!", accentHex: "#fbbf24" },
+  lv10_seal_1: { tag: "Segel 1/4", text: "Segel pertama menyala! Lanjut ke sisi berikutnya.", accentHex: "#38bdf8" },
+  lv10_seal_2: { tag: "Segel 2/4", text: "Dua segel aktif — perisai Naga mulai retak!", accentHex: "#38bdf8" },
+  lv10_seal_3: { tag: "Segel 3/4", text: "Tiga segel menyala! Satu segel lagi!", accentHex: "#f59e0b" },
+  lv10_seal_4: { tag: "4/4 Segel", text: "Semua segel aktif! Serang Naga Iblis sekarang!", accentHex: "#fbbf24" },
+  boss_down: { tag: "Bos Tumbang", text: "Penjaga kuil tumbang! Tuntaskan sisa misi.", accentHex: "#34d399" },
+  lv10_dragon_sealed: { tag: "Naga Tersegel", text: "Naga Iblis tersegel! Ambil Telur Naga di tengah!", accentHex: "#fbbf24" },
+  dragon_egg_claimed: { tag: "Telur Naga", text: "Telur Naga diraih! Masuk Gerbang & tetaskan Pet!", accentHex: "#fbbf24" },
+  baby_dragon_hatched: { tag: "Naga Kecil", text: "Telur menetas! Naga Kecil siap menemani ekspedisi!", accentHex: "#f97316" },
+  portal_awakened: { tag: "Gerbang Suci", text: "Gerbang kuil terbuka! Masuk untuk lanjut tahap.", accentHex: "#f59e0b" }
+};
+function getQuickStartTip(levelId = 1, isDuel = false) {
+  if (isDuel) return "Kalahkan Lawan";
+  let lv = Math.max(1, Math.min(20, Number(levelId) || 1));
+  let cfg = cn[lv] || cn[1];
+  if (lv === 10 || (cfg.sealTarget || 0) > 0) return "Nyalakan 4 Segel";
+  if (lv <= 2) return "Ambil Relik";
+  if (cfg.hasBoss) return "Dash Hindari Merah";
+  return "Ambil Relik";
+}
+function getStoryBeatText(beatId, ctx = {}) {
+  if (beatId && STORY_BEATS[beatId]) {
+    let base = STORY_BEATS[beatId];
+    return { id: beatId, tag: base.tag, text: base.text, accentHex: base.accentHex };
+  }
+  let lv = Math.max(1, Math.min(20, Number(ctx.levelId) || 1));
+  let cfg = cn[lv] || cn[1];
+  if (beatId && beatId.startsWith("enter_lv_")) {
+    return {
+      id: beatId,
+      tag: cfg.chapterLabel || `Level ${lv}`,
+      text: `${cfg.name} — ikuti tugu kuil & rebut Relik!`,
+      accentHex: "#38bdf8"
+    };
+  }
+  return {
+    id: beatId || "story_default",
+    tag: ctx.tag || "Ekspedisi",
+    text: ctx.text || "Lanjut menuju Gerbang Suci!",
+    accentHex: ctx.accentHex || "#38bdf8"
+  };
+}
+function computeQuestMachineState(ctx = {}) {
+  let status = ctx.status || "playing";
+  let matchMode = ctx.matchMode || "coop3";
+  if (ctx.coopMode === "online" && matchMode === "duel1v1") {
+    let done = status === "duel_result";
+    return {
+      phase: QUEST_PHASES.DUEL,
+      phaseLabel: QUEST_PHASE_META.duel.label,
+      accentHex: QUEST_PHASE_META.duel.accentHex,
+      headline: done ? "Ronde Duel 1 vs 1 selesai!" : "Kalahkan lawan di Arena Duel 1 vs 1",
+      steps: [{ id: "duel", label: "Kalahkan Lawan di Arena Duel 1 vs 1", current: done ? 1 : 0, target: 1, done, status: done ? "done" : "active" }],
+      completedRequired: done ? 1 : 0,
+      totalRequired: 1,
+      portalReady: false
+    };
+  }
+  let levelId = Math.max(1, Math.min(20, Number(ctx.levelId) || 1));
+  let lv = cn[levelId] || cn[1];
+  let relics = Math.max(0, Number(ctx.relicsCollected) || 0);
+  let defeats = Math.max(0, Number(ctx.defeatedCount) || 0);
+  let bossDefeats = Math.max(0, Number(ctx.bossDefeatedCount) || 0);
+  let sealsLit = Math.max(0, Number(ctx.sealsLit) || 0);
+  let sealTarget = Math.max(0, Number(lv.sealTarget) || 0);
+  let hasBoss = Boolean(lv.hasBoss);
+  let bossTarget = hasBoss ? Math.max(1, Number(lv.bossTarget) || 1) : 0;
+  let hasEgg = Boolean(lv.hasDragonEgg);
+  let eggCollected = Boolean(ctx.dragonEggCollected);
+  let cpReached = Math.max(0, Number(ctx.checkpointsReachedCount) || 0);
+  let cpTotal = Math.max(0, Number(ctx.checkpointTotal) || 0);
+  let switchOn = Boolean(ctx.runeSwitchActivated);
+
+  let relicsDone = relics >= lv.relicTarget;
+  let defeatsDone = defeats >= lv.defeatTarget;
+  let sealsDone = sealTarget <= 0 || sealsLit >= sealTarget;
+  let bossDone = !hasBoss || bossDefeats >= bossTarget;
+  let eggDone = !hasEgg || eggCollected;
+  let portalReady = Boolean(ctx.portalAwakened) || (relicsDone && defeatsDone && sealsDone && bossDone && eggDone);
+  let victoryDone = status === "victory";
+
+  let phase = QUEST_PHASES.EXPLORE_RELICS;
+  let headline = `Kumpulkan Relik (${Math.min(relics, lv.relicTarget)}/${lv.relicTarget}) & taklukkan Penjaga`;
+  if (status === "victory") {
+    phase = QUEST_PHASES.VICTORY;
+    headline = `${lv.chapterLabel} tuntas! Siap menuju tahap berikutnya.`;
+  } else if (status === "gameover") {
+    phase = QUEST_PHASES.GAMEOVER;
+    headline = "Ekspedisi terhenti — tingkatkan perlengkapan & coba lagi.";
+  } else if (portalReady) {
+    phase = QUEST_PHASES.ENTER_PORTAL;
+    headline = "Gerbang Suci terbuka! Masuki gerbang di pusat area.";
+  } else if (hasEgg && bossDone && !eggDone) {
+    phase = QUEST_PHASES.CLAIM_EGG;
+    headline = "Ambil Telur Naga di tengah arena!";
+  } else if (sealTarget > 0 && !sealsDone) {
+    phase = QUEST_PHASES.ACTIVATE_SEALS;
+    headline = `Nyalakan Penyegel Sisi Arena (${Math.min(sealsLit, sealTarget)}/${sealTarget})!`;
+  } else if (hasBoss && !bossDone && (relicsDone || sealTarget > 0)) {
+    phase = QUEST_PHASES.DEFEAT_BOSS;
+    headline = sealTarget > 0 ? `Segel ${lv.bossName || "Naga Iblis"} sekarang!` : `Kalahkan ${lv.bossName || "Boss Penjaga"} (${bossDefeats}/${bossTarget})!`;
+  } else if (cpTotal > 0 && cpReached === 0 && relics === 0 && defeats === 0) {
+    phase = QUEST_PHASES.ENTER_ZONE;
+    headline = "Ikuti tugu cahaya menuju Pos Ekspedisi & Relik pertama";
+  }
+
+  let steps = [
+    {
+      id: "relics",
+      label: "Kumpulkan Relik Kuno",
+      current: Math.min(relics, lv.relicTarget),
+      target: lv.relicTarget,
+      done: relicsDone,
+      status: relicsDone ? "done" : phase === QUEST_PHASES.EXPLORE_RELICS || phase === QUEST_PHASES.ENTER_ZONE ? "active" : "pending"
+    },
+    {
+      id: "defeats",
+      label: "Kalahkan Penjaga",
+      current: Math.min(defeats, lv.defeatTarget),
+      target: lv.defeatTarget,
+      done: defeatsDone,
+      status: defeatsDone ? "done" : phase === QUEST_PHASES.EXPLORE_RELICS ? "active" : "pending"
+    }
+  ];
+  if (cpTotal > 0) {
+    steps.push({
+      id: "checkpoints",
+      label: "Pos Jalur Ekspedisi (Opsional)",
+      current: Math.min(cpReached, cpTotal),
+      target: cpTotal,
+      done: cpReached >= cpTotal,
+      optional: true,
+      status: cpReached >= cpTotal ? "done" : phase === QUEST_PHASES.ENTER_ZONE ? "active" : "pending"
+    });
+  }
+  if (sealTarget > 0) {
+    steps.push({
+      id: "seals",
+      label: "Nyalakan 4 Penyegel Naga",
+      current: Math.min(sealsLit, sealTarget),
+      target: sealTarget,
+      done: sealsDone,
+      status: sealsDone ? "done" : phase === QUEST_PHASES.ACTIVATE_SEALS ? "active" : "pending"
+    });
+  }
+  steps.push({
+    id: "switch",
+    label: "Sakelar Segel Kuno (Opsional)",
+    current: switchOn ? 1 : 0,
+    target: 1,
+    done: switchOn,
+    optional: true,
+    status: switchOn ? "done" : "pending"
+  });
+  if (hasBoss) {
+    steps.push({
+      id: "boss",
+      label: sealTarget > 0 ? `Segel ${lv.bossName || "Naga Iblis"}` : `Kalahkan ${lv.bossName || "Penjaga Elit"}`,
+      current: Math.min(bossDefeats, bossTarget),
+      target: bossTarget,
+      done: bossDone,
+      status: bossDone ? "done" : phase === QUEST_PHASES.DEFEAT_BOSS ? "active" : "pending"
+    });
+  }
+  if (hasEgg) {
+    steps.push({
+      id: "egg",
+      label: "Ambil Telur Naga",
+      current: eggDone ? 1 : 0,
+      target: 1,
+      done: eggDone,
+      status: eggDone ? "done" : phase === QUEST_PHASES.CLAIM_EGG ? "active" : "pending"
+    });
+  }
+  steps.push({
+    id: "portal",
+    label: "Masuki Gerbang Suci",
+    current: victoryDone ? 1 : 0,
+    target: 1,
+    done: victoryDone,
+    status: victoryDone ? "done" : phase === QUEST_PHASES.ENTER_PORTAL ? "active" : "pending"
+  });
+
+  let reqSteps = steps.filter((s) => !s.optional);
+  let meta = QUEST_PHASE_META[phase] || QUEST_PHASE_META.explore_relics;
+  return {
+    phase,
+    phaseLabel: meta.label,
+    accentHex: meta.accentHex,
+    headline,
+    steps,
+    completedRequired: reqSteps.filter((s) => s.done).length,
+    totalRequired: reqSteps.length,
+    portalReady
+  };
+}
 export {
   ACHIEVEMENT_BADGES,
   AL,
@@ -486,11 +717,14 @@ export {
   PET_SHOP_COSTS,
   di as PETS,
   PUBLIC_GAME_URL,
+  QUEST_PHASES,
+  QUEST_PHASE_META,
   Ul as RELICS,
   SHOP_PASSIVES,
   STARTER_CHARACTER_ID,
   STARTER_PET_ID,
   STARTER_WEAPON_ID,
+  STORY_BEATS,
   Sn,
   Ti,
   Ti as UI_PRESET_COMPACT,
@@ -505,6 +739,7 @@ export {
   buildMatchSummaryShareText,
   cd,
   cn,
+  computeQuestMachineState,
   createDefaultArmory,
   AL as createDefaultProgression,
   di,
@@ -516,7 +751,9 @@ export {
   getLevelShardRewards,
   cd as getPetCombatStats,
   uh as getPetXpRequired,
+  getQuickStartTip,
   getShopPassiveCost,
+  getStoryBeatText,
   Ky as isLevelUnlocked,
   nu,
   uh,

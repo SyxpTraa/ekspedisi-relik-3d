@@ -87,7 +87,11 @@ import {
   getEquipmentModifiers,
   getLevelShardRewards,
   getShopPassiveCost,
-  getHeroCoopRole
+  getHeroCoopRole,
+  QUEST_PHASES,
+  getQuickStartTip,
+  getStoryBeatText,
+  computeQuestMachineState
 } from "./data.js";
 import {
   createPetModel as Zy,
@@ -150,7 +154,9 @@ import {
   encodeSaveBackupCode,
   decodeSaveBackupCode,
   applyImportedSaveBundle,
-  resetAllSavedDataSafe
+  resetAllSavedDataSafe,
+  loadStoryProgress,
+  recordStoryBeatSeen
 } from "./storage.js";
 import {
   coopClient as fi,
@@ -172,7 +178,7 @@ import {
   SaveBackupModal
 } from "./ui.js";
 var jL = jsxRuntime, wn = new Ee(), dh = new Ee(), Qy = new Ee(), d8 = new Ee(0, 1, 0), gS = new Ee(0, 0, 1), fh = new qs(), iu = new Mn(), ou = new Ee(), XL = new Ee(), YL = new da(16707722), KL = new da(3718648);
-function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n, selectedLevel: i, equippedWeapon: o, equipmentVisuals: eqVis = null, vaelUltiMode: s, charStats: l, petStats: c, portalAwakened: u, bossDefeated: h, needsHeal: p, muted: f, graphicsQuality: m = "high", cameraSensitivity: camSensProp = 1, coopMode: M = "offline", coopMatchMode = "coop3", isCoopHost = false, coopSnapshot: w = null, localCoopPlayerId: x = null, downed: d = false, onRelicCollected: g, onEnemyDefeated: S, onBossRespawned: E, onHealPickup: C, onDamageTaken: A, onPortalReached: b, onEventMessage: _, onTickHud: N, onWebglStateChange: k, onPlayerMoveSync: V, onCoopActionIntent: te, onCoopHitEnemy: q, onCoopDestroyObstacle: H, onCoopPvpHit, onCoopSyncHostWorld, onCoopSealLit, onCoopCollectDragonEgg, onArenaSealLit, onDragonEggSpawned, onDragonEggCollected, controlsRef: se }) {
+function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n, selectedLevel: i, equippedWeapon: o, equipmentVisuals: eqVis = null, vaelUltiMode: s, charStats: l, petStats: c, portalAwakened: u, bossDefeated: h, needsHeal: p, muted: f, graphicsQuality: m = "high", cameraSensitivity: camSensProp = 1, coopMode: M = "offline", coopMatchMode = "coop3", isCoopHost = false, coopSnapshot: w = null, localCoopPlayerId: x = null, downed: d = false, onRelicCollected: g, onEnemyDefeated: S, onBossRespawned: E, onHealPickup: C, onDamageTaken: A, onPortalReached: b, onEventMessage: _, onTickHud: N, onWebglStateChange: k, onPlayerMoveSync: V, onCoopActionIntent: te, onCoopHitEnemy: q, onCoopDestroyObstacle: H, onCoopPvpHit, onCoopSyncHostWorld, onCoopSealLit, onCoopCollectDragonEgg, onCoopCheckpointReached, onCheckpointReached, onArenaSealLit, onDragonEggSpawned, onDragonEggCollected, controlsRef: se }) {
   let O = React.useRef(null), Z = React.useRef(null), z = React.useRef(null), Y = React.useRef(null), $ = React.useRef(t);
   $.current = t;
   let ie = React.useRef(e);
@@ -215,8 +221,8 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
   qt.current = d;
   let eqVisRef = React.useRef(eqVis);
   eqVisRef.current = eqVis;
-  let jt = React.useRef(null), fa = React.useRef(null), at = React.useRef({ onRelicCollected: g, onEnemyDefeated: S, onBossRespawned: E, onHealPickup: C, onDamageTaken: A, onPortalReached: b, onEventMessage: _, onTickHud: N, onWebglStateChange: k, onPlayerMoveSync: V, onCoopActionIntent: te, onCoopHitEnemy: q, onCoopDestroyObstacle: H, onCoopPvpHit, onCoopSyncHostWorld, onCoopSealLit, onCoopCollectDragonEgg, onArenaSealLit, onDragonEggSpawned, onDragonEggCollected });
-  return at.current = { onRelicCollected: g, onEnemyDefeated: S, onBossRespawned: E, onHealPickup: C, onDamageTaken: A, onPortalReached: b, onEventMessage: _, onTickHud: N, onWebglStateChange: k, onPlayerMoveSync: V, onCoopActionIntent: te, onCoopHitEnemy: q, onCoopDestroyObstacle: H, onCoopPvpHit, onCoopSyncHostWorld, onCoopSealLit, onCoopCollectDragonEgg, onArenaSealLit, onDragonEggSpawned, onDragonEggCollected }, React.useEffect(() => {
+  let jt = React.useRef(null), fa = React.useRef(null), at = React.useRef({ onRelicCollected: g, onEnemyDefeated: S, onBossRespawned: E, onHealPickup: C, onDamageTaken: A, onPortalReached: b, onEventMessage: _, onTickHud: N, onWebglStateChange: k, onPlayerMoveSync: V, onCoopActionIntent: te, onCoopHitEnemy: q, onCoopDestroyObstacle: H, onCoopPvpHit, onCoopSyncHostWorld, onCoopSealLit, onCoopCollectDragonEgg, onCoopCheckpointReached, onCheckpointReached, onArenaSealLit, onDragonEggSpawned, onDragonEggCollected });
+  return at.current = { onRelicCollected: g, onEnemyDefeated: S, onBossRespawned: E, onHealPickup: C, onDamageTaken: A, onPortalReached: b, onEventMessage: _, onTickHud: N, onWebglStateChange: k, onPlayerMoveSync: V, onCoopActionIntent: te, onCoopHitEnemy: q, onCoopDestroyObstacle: H, onCoopPvpHit, onCoopSyncHostWorld, onCoopSealLit, onCoopCollectDragonEgg, onCoopCheckpointReached, onCheckpointReached, onArenaSealLit, onDragonEggSpawned, onDragonEggCollected }, React.useEffect(() => {
     Z.current?.setMuted(f);
   }, [f]), React.useEffect(() => {
     fa.current?.(m);
@@ -271,7 +277,7 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
     }), arenaSeals = (cn[10]?.sealPositions || []).map((sp) => {
       let seal = createArenaSealCrystal(sp.id, sp.x, sp.z, Ze);
       return seal.root.visible = false, seal.tetherMesh.visible = false, I.add(seal.root), I.add(seal.tetherMesh), seal;
-    }), dragonEgg = createDragonEggPickup(Ze), sealsLit = 0, dragonEggSpawned = false, dragonEggCollected = false, sealPromptThrottle = 0, lastGuestSealReqAt = 0, lastGuestEggReqAt = 0, Ve = new Ne();
+    }), dragonEgg = createDragonEggPickup(Ze), sealsLit = 0, dragonEggSpawned = false, dragonEggCollected = false, sealPromptThrottle = 0, lastGuestSealReqAt = 0, lastGuestEggReqAt = 0, reachedCheckpoints = /* @__PURE__ */ new Set(), lastGuestCpReqAt = 0, Ve = new Ne();
     dragonEgg.root.visible = false;
     I.add(dragonEgg.root);
     let duelArenaRingMat = new sa({ color: 0xf43f5e, transparent: true, opacity: 0.62, side: la, depthWrite: false, blending: _addBlend });
@@ -335,7 +341,7 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
       try {
         let oe = cn[v] || cn[1];
         let isDuel = rt.current === "online" && coopMatchModeRef.current === "duel1v1";
-        Ft.clear(), mS(oe.biomeId), ne.rebuildBiome(oe.biomeId), ne.regenerateRunMap(oe.biomeId), ne.setRunProgress({ switchActivated: false, relicsCollected: 0, relicTarget: oe.relicTarget, portalAwakened: false }), _cachedColliders = ne.getColliders(), _refreshFireflies(oe.biomeId), lt = rd(oe.biomeId), I.background && I.background.setHex ? I.background.setHex(oe.skyHex) : I.background = new da(oe.skyHex), R.color.setHex(oe.skyHex), R.density = It ? Math.min(0.0122, oe.fogDensity * 0.88) : oe.fogDensity, Ae.color.setHex(oe.sunHex), ke.color.setHex(oe.hemiSkyHex), ue.root.position.set(0, Vt(0, 0, oe.biomeId), 0), ue.root.visible = !isDuel, runeSwitch.setBiomePosition(oe.biomeId), runeSwitch.setActivated(false), runeSwitch.root.visible = !isDuel, duelArenaRing.position.set(0, Vt(0, 0, oe.biomeId) + 0.16, 0), duelArenaRing.visible = isDuel, $e.forEach((we, gt) => {
+        Ft.clear(), reachedCheckpoints.clear(), lastGuestCpReqAt = 0, mS(oe.biomeId), ne.rebuildBiome(oe.biomeId), ne.regenerateRunMap(oe.biomeId, null, v), ne.setRunProgress({ switchActivated: false, relicsCollected: 0, relicTarget: oe.relicTarget, portalAwakened: false }), _cachedColliders = ne.getColliders(), _refreshFireflies(oe.biomeId), lt = rd(oe.biomeId), I.background && I.background.setHex ? I.background.setHex(oe.skyHex) : I.background = new da(oe.skyHex), R.color.setHex(oe.skyHex), R.density = It ? Math.min(0.0122, oe.fogDensity * 0.88) : oe.fogDensity, Ae.color.setHex(oe.sunHex), ke.color.setHex(oe.hemiSkyHex), ue.root.position.set(0, Vt(0, 0, oe.biomeId), 0), ue.root.visible = !isDuel, runeSwitch.setBiomePosition(oe.biomeId), runeSwitch.setActivated(false), runeSwitch.root.visible = !isDuel, duelArenaRing.position.set(0, Vt(0, 0, oe.biomeId) + 0.16, 0), duelArenaRing.visible = isDuel, $e.forEach((we, gt) => {
           let _e = !isDuel && gt < oe.relicTarget, pt = lt[gt] ?? Ul[gt];
           we.id = pt.id, we.root.position.set(pt.x, Vt(pt.x, pt.z, oe.biomeId), pt.z), we.root.visible = _e, we.collected = !_e, we.crystal.visible = _e, we.runeRing.visible = _e, we.beam.visible = _e;
         }), he.forEach((we) => {
@@ -682,6 +688,29 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
       wt(0, Vt(0, 0) + 1.6, 0, "#fbbf24");
       il("TELUR NAGA DIDAPAT!", 0, Vt(0, 0) + 2.5, 0, "#fbbf24", true);
       at.current.onDragonEggCollected?.();
+      return true;
+    }, _activateCheckpointById = (cpId, fromHost = false) => {
+      if (!cpId || _isDuelOnline()) return false;
+      if (reachedCheckpoints.has(cpId)) return false;
+      if (!fromHost && _isCoopGuest()) {
+        let nowMs = performance.now();
+        if (nowMs - lastGuestCpReqAt < 450) return false;
+        lastGuestCpReqAt = nowMs;
+        at.current.onCoopCheckpointReached?.(cpId);
+        let cpTarget = ne.getCheckpoints().find((c0) => c0.id === cpId);
+        if (cpTarget) wt(cpTarget.x, cpTarget.y + 1.4, cpTarget.z, "#38bdf8");
+        return true;
+      }
+      let cp = ne.activateCheckpoint(cpId);
+      if (!cp) return false;
+      reachedCheckpoints.add(cp.id);
+      un = Math.min(As, un + 20);
+      Be.playQuestComplete();
+      ka(cp.x, cp.z, 3.8, 0x34d399, 0.36);
+      wt(cp.x, cp.y + 1.5, cp.z, "#34d399");
+      il(`${cp.label} AKTIF! +80 HP`, cp.x, cp.y + 2.5, cp.z, "#34d399", true);
+      at.current.onHealPickup(80);
+      at.current.onCheckpointReached?.(cp, Array.from(reachedCheckpoints));
       return true;
     }, D3 = (v = false) => {
       let oe = Math.max(0, fe.current - 1);
@@ -1705,6 +1734,8 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
       if (s0 && !s0.lit) _lightArenaSeal(s0, true);
     }, applyHostDragonEggCollected: () => {
       if (dragonEggSpawned && !dragonEggCollected) _collectDragonEgg(true);
+    }, applyHostCheckpointReached: (cpId) => {
+      _activateCheckpointById(cpId, true);
     }, playRemoteAction: (pid, intent) => {
       let rp = At.get(pid);
       if (!rp || !intent) return;
@@ -3437,7 +3468,18 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
         r.mesh.rotation.y += v * 2.6, r.mesh.position.y = Vt(r.x, r.z) + 0.85 + Math.sin(oe * 3.5) * 0.14;
         let Q = Tn > 0 || ii > 0 ? Math.max(2.4, ft.orbMagnetRadius) : ft.orbMagnetRadius;
         _e && G < Q ? (r.active = false, r.mesh.visible = false, Be.playRelicPickup(2), wt(r.x, r.mesh.position.y, r.z, "#10b981"), il("+120 HP", le, _t + 2, ce, "#10b981"), at.current.onHealPickup(120)) : r.life <= 0 && (r.active = false, r.mesh.visible = false);
-      }), ne.updateDynamicMap(v, oe), (() => {
+      }), ne.updateDynamicMap(v, oe, le, ce, nt.current), (() => {
+        if (_e && !_isDuelOnline()) {
+          let cps = ne.getCheckpoints();
+          for (let ci0 = 0; ci0 < cps.length; ci0++) {
+            let cp = cps[ci0];
+            if (!cp || cp.activated || reachedCheckpoints.has(cp.id)) continue;
+            if (Math.hypot(le - cp.x, ce - cp.z) <= (cp.radius || 3.4) && Math.abs(_t - cp.y) < 3.2) {
+              _activateCheckpointById(cp.id);
+            }
+          }
+        }
+      })(), (() => {
         const swDist = Math.hypot(le - runeSwitch.x, ce - runeSwitch.z);
         const swSpin = runeSwitch.activated ? 2.6 : swDist < 5.5 ? 3.2 : 1.2;
         runeSwitch.runeRing.rotation.z += v * swSpin;
@@ -3589,7 +3631,11 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
         }
         let _preDx = r.root.position.x - le, _preDz = r.root.position.z - ce, _preDistSq = _preDx * _preDx + _preDz * _preDz;
         let _farStride = _activeProf.aiFarStride || 3;
-        if (!r.isBoss && !r.canFly && _preDistSq > _activeProf.aiLodSq && r.chargeTimer <= 0 && r.stunTimer <= 0 && !r.pendingSkill && !r.pendingMelee && r.hitFlashTimer <= 0) {
+        let _dormantSq = _activeProf.aiDormantSq || 1681;
+        if (!r.isBoss && !r.canFly && _preDistSq > _dormantSq && r.hp >= r.maxHp && r.chargeTimer <= 0 && r.stunTimer <= 0 && !r.pendingSkill && !r.pendingMelee && r.hitFlashTimer <= 0) {
+          if (r.hpBarGroup.visible) r.hpBarGroup.visible = false;
+          if ((_simTick + _mobIdx) % 12 !== 0) return;
+        } else if (!r.isBoss && !r.canFly && _preDistSq > _activeProf.aiLodSq && r.chargeTimer <= 0 && r.stunTimer <= 0 && !r.pendingSkill && !r.pendingMelee && r.hitFlashTimer <= 0) {
           if ((_simTick + _mobIdx) % _farStride !== 0) return;
         }
         r.hpBarGroup.visible && r.hpBarGroup.lookAt(He.position), r.chillTimer = Math.max(0, r.chillTimer - v);
@@ -4443,7 +4489,9 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
           bu.push({ id: Aa.id, xPercent: Yn, yPercent: ji, text: Aa.text, colorHex: Aa.colorHex, isCrit: Aa.isCrit, isHeal: r, progress: Qn });
         }
         let ll = [];
-        et && ll.push({ id: "portal", kind: "portal", x: 0, z: 0, colorHex: "#f59e0b" }), ll.push({ id: "rune_switch", kind: "altar", x: runeSwitch.x, z: runeSwitch.z, colorHex: runeSwitch.activated ? "#34d399" : "#38bdf8" }), fe.current === 10 && arenaSeals.forEach((sl0, sIdx) => {
+        et && ll.push({ id: "portal", kind: "portal", x: 0, z: 0, colorHex: "#f59e0b" }), !_isDuelOnline() && ne.getCheckpoints().forEach((cp0) => {
+          ll.push({ id: `cp_${cp0.id}`, kind: "checkpoint", x: cp0.x, z: cp0.z, colorHex: cp0.activated ? "#34d399" : "#38bdf8" });
+        }), ll.push({ id: "rune_switch", kind: "altar", x: runeSwitch.x, z: runeSwitch.z, colorHex: runeSwitch.activated ? "#34d399" : "#38bdf8" }), fe.current === 10 && arenaSeals.forEach((sl0, sIdx) => {
           ll.push({ id: `seal_${sIdx}`, kind: "seal", x: sl0.x, z: sl0.z, colorHex: sl0.lit ? "#34d399" : "#38bdf8" });
         }), fe.current === 10 && dragonEggSpawned && !dragonEggCollected && ll.push({ id: "dragon_egg", kind: "egg", x: 0, z: 0, colorHex: "#fbbf24" }), $e.forEach((Aa, Yn) => {
           if (Yn >= pt.relicTarget || Aa.collected) return;
@@ -4481,7 +4529,7 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
         for (let uIdx = 0; uIdx < na.length; uIdx++) {
           if (na[uIdx].active) _activeUndead++;
         }
-        at.current.onTickHud({ elapsedSeconds: C1, mana: Math.floor(un), maxMana: As, dashCooldownRatio: ol / Math.max(0.5, vt.dashCooldown), weaponSkillCooldownRatio: fu / Math.max(0.5, NS), skillCooldownRatio: hu / Math.max(0.5, BS), shieldCooldownRatio: pu / 16, aegisSecondsLeft: oo, aegisMaxSeconds: shieldMaxDuration, shieldHp: Math.round(shieldHp), shieldMaxHp: Math.round(shieldMaxHp), shieldRatio: shieldMaxHp > 0 ? Math.max(0, Math.min(1, shieldHp / shieldMaxHp)) : 0, petCooldownRatio: ec / Math.max(0.8, ft.cooldown), attackCooldownRatio: ac / Math.max(0.1, T1), attackChainStep: Lh, comboCount: oc, comboTimerRatio: sc / (R1 + ft.comboWindowBonusSec), ultiCharge: ro, ultiCooldownSec: Math.ceil(ultiCooldown), ultiCooldownRatio: ultiCooldown / Math.max(1, ultiCooldownMax), sealsLit, sealTarget: pt.sealTarget || 0, dragonEggSpawned, dragonEggCollected, speedBoostActive: ts > 0, aegisShieldActive: oo > 0 && shieldHp > 0, dragonFlightActive: Tn > 0, witchFlightActive: ii > 0, vaelUltiMode: Pe.current, undeadCount: _activeUndead, poisoned: as > 0, rooted: so > 0, burned: Bo > 0, cursed: ns > 0, chilled: Qs > 0, onIce: mu, nearCampfire: Td, inBlizzard: is, inSkyAltar: tc, runeSwitchActivated: runeSwitch.activated, objectivePrompt: _objPrompt, minimap: { playerX: le, playerZ: ce, playerYaw: yi, radius: tt, portalAwakened: et, markers: ll }, floatingPopups: bu, nearestTarget: { label: ct, distanceMeters: Math.round(Number.isFinite(Qa) ? Qa : 0), bearingDeg: Ps, colorHex: on } });
+        at.current.onTickHud({ elapsedSeconds: C1, mana: Math.floor(un), maxMana: As, dashCooldownRatio: ol / Math.max(0.5, vt.dashCooldown), weaponSkillCooldownRatio: fu / Math.max(0.5, NS), skillCooldownRatio: hu / Math.max(0.5, BS), shieldCooldownRatio: pu / 16, aegisSecondsLeft: oo, aegisMaxSeconds: shieldMaxDuration, shieldHp: Math.round(shieldHp), shieldMaxHp: Math.round(shieldMaxHp), shieldRatio: shieldMaxHp > 0 ? Math.max(0, Math.min(1, shieldHp / shieldMaxHp)) : 0, petCooldownRatio: ec / Math.max(0.8, ft.cooldown), attackCooldownRatio: ac / Math.max(0.1, T1), attackChainStep: Lh, comboCount: oc, comboTimerRatio: sc / (R1 + ft.comboWindowBonusSec), ultiCharge: ro, ultiCooldownSec: Math.ceil(ultiCooldown), ultiCooldownRatio: ultiCooldown / Math.max(1, ultiCooldownMax), sealsLit, sealTarget: pt.sealTarget || 0, dragonEggSpawned, dragonEggCollected, checkpointTotal: _isDuelOnline() ? 0 : ne.getCheckpoints().length, speedBoostActive: ts > 0, aegisShieldActive: oo > 0 && shieldHp > 0, dragonFlightActive: Tn > 0, witchFlightActive: ii > 0, vaelUltiMode: Pe.current, undeadCount: _activeUndead, poisoned: as > 0, rooted: so > 0, burned: Bo > 0, cursed: ns > 0, chilled: Qs > 0, onIce: mu, nearCampfire: Td, inBlizzard: is, inSkyAltar: tc, runeSwitchActivated: runeSwitch.activated, objectivePrompt: _objPrompt, minimap: { playerX: le, playerZ: ce, playerYaw: yi, radius: tt, portalAwakened: et, markers: ll }, floatingPopups: bu, nearestTarget: { label: ct, distanceMeters: Math.round(Number.isFinite(Qa) ? Qa : 0), bearingDeg: Ps, colorHex: on } });
       }
       Nt.render(I, He);
       } catch (loopErr) {
@@ -4527,6 +4575,9 @@ function SS() {
   let [playerRecords, setPlayerRecords] = React.useState(() => loadPlayerRecords()), playerRecordsRef = React.useRef(playerRecords);
   playerRecordsRef.current = playerRecords;
   let [quickGuideDismissed, setQuickGuideDismissed] = React.useState(() => loadQuickGuideDismissed());
+  let [storyProgress, setStoryProgress] = React.useState(() => loadStoryProgress()), storyProgressRef = React.useRef(storyProgress);
+  storyProgressRef.current = storyProgress;
+  let storyBeatTimerRef = React.useRef(null), quickTipTimerRef = React.useRef(null), checkpointsReachedRef = React.useRef([]);
   let sealStatesRef = React.useRef([false, false, false, false]), coopMatchSettledRef = React.useRef(false);
   let [profileReady, setProfileReady] = React.useState(() => hasSavedPlayerProfile()), [selectedMode, setSelectedMode] = React.useState("solo"), [coopMatchMode, setCoopMatchMode] = React.useState("coop3");
   let [u, h] = React.useState(() => wU()), [camSens, setCamSens] = React.useState(() => loadCameraSensitivity()), [p, f] = React.useState(false), [m, M] = React.useState(false), [w, x] = React.useState(false), [d, g] = React.useState(() => vU()), [S, E] = React.useState("disconnected"), [C, A] = React.useState(null), [b, _] = React.useState(null), [N, k] = React.useState(null), [V, te] = React.useState(null), [q, H] = React.useState(null), [se, O] = React.useState(() => ES() ? "joystick" : "desktopDock"), Z = React.useRef({ widgetId: null, startX: 0, startY: 0, origOffsetX: 0, origOffsetY: 0 }), [z, Y] = React.useState(() => {
@@ -4535,7 +4586,7 @@ function SS() {
     let initPetId = initArm.selectedPet || STARTER_PET_ID;
     let initWeaponId = initArm.equippedWeapon || STARTER_WEAPON_ID;
     let xe = bo(initCharId, re.characters[initCharId]), Le = cn[1], initMaxHp = xe.maxHealth + initMods.maxHealthBonus;
-    return { status: "menu", selectedCharacter: initCharId, selectedPet: initPetId, selectedLevel: 1, charLevel: re.characters[initCharId].level, petLevel: re.pets[initPetId].level, aetherCrystals: re.aetherCrystals, relicShards: initArm.relicShards, earnedXpThisRun: 0, earnedCrystalsThisRun: 0, earnedShardsThisRun: 0, isNewRecordThisRun: false, health: initMaxHp, maxHealth: initMaxHp, mana: 100, maxMana: 100, relicsCollected: 0, totalRelics: Le.relicTarget, collectedIds: [], defeatedCount: 0, bossDefeatedCount: 0, bossDefeated: false, sealsLit: 0, sealTarget: 0, dragonEggSpawned: false, dragonEggCollected: false, equippedWeapon: initWeaponId, attackCooldownRatio: 0, attackChainStep: 0, portalAwakened: false, elapsedSeconds: 0, bestTimesByLevel: y.bestTimesByLevel, completedLevels: y.completedLevels, dashCooldownRatio: 0, weaponSkillCooldownRatio: 0, skillCooldownRatio: 0, shieldCooldownRatio: 0, aegisSecondsLeft: 0, aegisMaxSeconds: 0, shieldHp: 0, shieldMaxHp: 0, shieldRatio: 0, petCooldownRatio: 0, comboCount: 0, comboTimerRatio: 0, ultiCharge: 0, ultiCooldownSec: 0, ultiCooldownRatio: 0, speedBoostActive: false, aegisShieldActive: false, dragonFlightActive: false, witchFlightActive: false, vaelUltiMode: bU(), undeadCount: 0, poisoned: false, rooted: false, burned: false, cursed: false, chilled: false, onIce: false, nearCampfire: false, inBlizzard: false, inSkyAltar: false, runeSwitchActivated: false, objectivePrompt: null, graphicsQuality: xU(), coopMode: "offline", coopMatchMode: "coop3", coopRoomCode: null, coopPlayers: [], duelResult: null, duelRound: 1, duelScores: {}, downed: false, bleedoutSec: 0, nearbyDownedAlly: null, minimap: null, floatingPopups: [], nearestTarget: { label: Ul[0].name, distanceMeters: 34, bearingDeg: 0, colorHex: Ul[0].colorHex }, eventBanner: null, muted: false, webglLost: false, webglUnsupported: false };
+    return { status: "menu", selectedCharacter: initCharId, selectedPet: initPetId, selectedLevel: 1, charLevel: re.characters[initCharId].level, petLevel: re.pets[initPetId].level, aetherCrystals: re.aetherCrystals, relicShards: initArm.relicShards, earnedXpThisRun: 0, earnedCrystalsThisRun: 0, earnedShardsThisRun: 0, isNewRecordThisRun: false, health: initMaxHp, maxHealth: initMaxHp, mana: 100, maxMana: 100, relicsCollected: 0, totalRelics: Le.relicTarget, collectedIds: [], defeatedCount: 0, bossDefeatedCount: 0, bossDefeated: false, sealsLit: 0, sealTarget: 0, dragonEggSpawned: false, dragonEggCollected: false, checkpointsReached: [], checkpointTotal: 3, questPhase: QUEST_PHASES.ENTER_ZONE, storyBeat: null, quickTip: null, equippedWeapon: initWeaponId, attackCooldownRatio: 0, attackChainStep: 0, portalAwakened: false, elapsedSeconds: 0, bestTimesByLevel: y.bestTimesByLevel, completedLevels: y.completedLevels, dashCooldownRatio: 0, weaponSkillCooldownRatio: 0, skillCooldownRatio: 0, shieldCooldownRatio: 0, aegisSecondsLeft: 0, aegisMaxSeconds: 0, shieldHp: 0, shieldMaxHp: 0, shieldRatio: 0, petCooldownRatio: 0, comboCount: 0, comboTimerRatio: 0, ultiCharge: 0, ultiCooldownSec: 0, ultiCooldownRatio: 0, speedBoostActive: false, aegisShieldActive: false, dragonFlightActive: false, witchFlightActive: false, vaelUltiMode: bU(), undeadCount: 0, poisoned: false, rooted: false, burned: false, cursed: false, chilled: false, onIce: false, nearCampfire: false, inBlizzard: false, inSkyAltar: false, runeSwitchActivated: false, objectivePrompt: null, graphicsQuality: xU(), coopMode: "offline", coopMatchMode: "coop3", coopRoomCode: null, coopPlayers: [], duelResult: null, duelRound: 1, duelScores: {}, downed: false, bleedoutSec: 0, nearbyDownedAlly: null, minimap: null, floatingPopups: [], nearestTarget: { label: Ul[0].name, distanceMeters: 34, bearingDeg: 0, colorHex: Ul[0].colorHex }, eventBanner: null, muted: false, webglLost: false, webglUnsupported: false };
   }), $ = React.useRef(z);
   $.current = z;
   let equipMods = React.useMemo(() => getEquipmentModifiers(armory.equipped, armory.passives), [armory.equipped, armory.passives]);
@@ -4579,10 +4630,24 @@ function SS() {
   }, [u]);
   let achievementBadges = React.useMemo(() => evaluateAchievementBadges(playerRecords, armory), [playerRecords, armory]);
   let unclaimedMissionsCount = React.useMemo(() => (dailyMissions?.missions || []).filter((it) => it.progress >= it.target && !it.claimed).length, [dailyMissions]);
-  let Se = React.useCallback((y) => {
-    e.current && window.clearTimeout(e.current), Y((re) => ({ ...re, eventBanner: y })), e.current = window.setTimeout(() => {
+  let Se = React.useCallback((y, durationMs = 2600) => {
+    e.current && window.clearTimeout(e.current);
+    storyBeatTimerRef.current && window.clearTimeout(storyBeatTimerRef.current);
+    quickTipTimerRef.current && window.clearTimeout(quickTipTimerRef.current);
+    Y((re) => ({ ...re, eventBanner: y, storyBeat: null, quickTip: null }));
+    e.current = window.setTimeout(() => {
       Y((re) => ({ ...re, eventBanner: null }));
-    }, 3e3);
+    }, durationMs);
+  }, []);
+  let showQuickTip = React.useCallback((tipText, durationMs = 2500) => {
+    if (!tipText) return;
+    e.current && window.clearTimeout(e.current);
+    storyBeatTimerRef.current && window.clearTimeout(storyBeatTimerRef.current);
+    quickTipTimerRef.current && window.clearTimeout(quickTipTimerRef.current);
+    Y((prev) => ({ ...prev, quickTip: tipText, eventBanner: null, storyBeat: null }));
+    quickTipTimerRef.current = window.setTimeout(() => {
+      Y((prev) => (prev.quickTip === tipText ? { ...prev, quickTip: null } : prev));
+    }, durationMs);
   }, []);
   let flashShopFeedback = React.useCallback((text, tone = "success") => {
     shopFeedbackTimerRef.current && window.clearTimeout(shopFeedbackTimerRef.current);
@@ -4648,6 +4713,23 @@ function SS() {
     t.current?.triggerUpgradeSound?.();
     Se(`Hadiah Misi diklaim: +${formatShards(rw.shards)} Shards & +${rw.crystals} Aether!`);
   }, [commitArmory, Se]);
+  let triggerStoryBeat = React.useCallback((beatId, opts = {}) => {
+    if (!beatId) return;
+    let cur = $.current;
+    let lvId = opts.levelId || cur.selectedLevel || 1;
+    let beat = getStoryBeatText(beatId, { levelId: lvId, ...opts });
+    let nextStory = recordStoryBeatSeen(storyProgressRef.current, beatId, { levelId: lvId, ...opts });
+    storyProgressRef.current = nextStory;
+    setStoryProgress(nextStory);
+    if (opts.silent) return;
+    e.current && window.clearTimeout(e.current);
+    quickTipTimerRef.current && window.clearTimeout(quickTipTimerRef.current);
+    if (storyBeatTimerRef.current) window.clearTimeout(storyBeatTimerRef.current);
+    Y((prev) => ({ ...prev, storyBeat: beat, eventBanner: null, quickTip: null }));
+    storyBeatTimerRef.current = window.setTimeout(() => {
+      Y((prev) => (prev.storyBeat && prev.storyBeat.id === beat.id ? { ...prev, storyBeat: null } : prev));
+    }, opts.durationMs || 2800);
+  }, []);
   let handleDismissQuickGuide = React.useCallback(() => {
     setQuickGuideDismissed(true);
     saveQuickGuideDismissed(true);
@@ -4663,13 +4745,14 @@ function SS() {
       graphicsQuality: $.current.graphicsQuality,
       cameraSensitivity: camSens,
       dailyMissions: dailyMissionsRef.current,
-      records: playerRecordsRef.current
+      records: playerRecordsRef.current,
+      storyProgress: storyProgressRef.current
     });
   }, [d, u, camSens]);
   let handleImportSaveCode = React.useCallback((rawCode) => {
     let decoded = decodeSaveBackupCode(rawCode);
     if (!decoded.ok) return { ok: false, error: decoded.error };
-    let applied = applyImportedSaveBundle(decoded.data);
+    let applied = applyImportedSaveBundle(decoded.bundle || decoded.data);
     c.current = applied.progression;
     l(applied.progression);
     armoryRef.current = applied.armory;
@@ -4682,6 +4765,10 @@ function SS() {
     setDailyMissions(applied.dailyMissions);
     playerRecordsRef.current = applied.records;
     setPlayerRecords(applied.records);
+    if (applied.storyProgress) {
+      storyProgressRef.current = applied.storyProgress;
+      setStoryProgress(applied.storyProgress);
+    }
     let mods = getEquipmentModifiers(applied.armory.equipped, applied.armory.passives);
     let chId = applied.armory.selectedCharacter || STARTER_CHARACTER_ID;
     let ptId = applied.armory.selectedPet || STARTER_PET_ID;
@@ -4722,6 +4809,10 @@ function SS() {
     setDailyMissions(fresh.dailyMissions);
     playerRecordsRef.current = fresh.records;
     setPlayerRecords(fresh.records);
+    if (fresh.storyProgress) {
+      storyProgressRef.current = fresh.storyProgress;
+      setStoryProgress(fresh.storyProgress);
+    }
     setQuickGuideDismissed(false);
     let mods = getEquipmentModifiers(fresh.armory.equipped, fresh.armory.passives);
     let chStats = bo(STARTER_CHARACTER_ID, fresh.progression.characters[STARTER_CHARACTER_ID]);
@@ -4944,10 +5035,11 @@ function SS() {
     t.current?.triggerLevelUpCelebration?.();
     recordDailyEvent("gear_action", 1);
     updatePlayerRecords((r0) => ({ ...r0, babyDragonHatched: true }));
+    triggerStoryBeat("baby_dragon_hatched", { babyDragonHatched: true });
     let msg = "Selamat! Telur Naga menetas menjadi Pet Naga Kecil & langsung dipasang!";
     Se(msg);
     flashShopFeedback(msg, "success");
-  }, [Se, flashShopFeedback, commitArmory, recordDailyEvent, updatePlayerRecords]);
+  }, [Se, flashShopFeedback, commitArmory, recordDailyEvent, updatePlayerRecords, triggerStoryBeat]);
   React.useEffect(() => {
     let y = null, re = null, ve = () => {
       let Lt = window.visualViewport?.height ?? window.innerHeight;
@@ -4961,7 +5053,7 @@ function SS() {
       o(!!(Lt.fullscreenElement || Lt.webkitFullscreenElement || Lt.mozFullScreenElement || Lt.msFullscreenElement)), xe();
     };
     return ve(), Le(), window.addEventListener("resize", ve), window.addEventListener("orientationchange", xe), window.visualViewport?.addEventListener("resize", ve), document.addEventListener("fullscreenchange", Le), document.addEventListener("webkitfullscreenchange", Le), document.addEventListener("mozfullscreenchange", Le), document.addEventListener("MSFullscreenChange", Le), () => {
-      window.removeEventListener("resize", ve), window.removeEventListener("orientationchange", xe), window.visualViewport?.removeEventListener("resize", ve), document.removeEventListener("fullscreenchange", Le), document.removeEventListener("webkitfullscreenchange", Le), document.removeEventListener("mozfullscreenchange", Le), document.removeEventListener("MSFullscreenChange", Le), y !== null && window.clearTimeout(y), re !== null && window.clearTimeout(re), e.current && window.clearTimeout(e.current), shopFeedbackTimerRef.current && window.clearTimeout(shopFeedbackTimerRef.current);
+      window.removeEventListener("resize", ve), window.removeEventListener("orientationchange", xe), window.visualViewport?.removeEventListener("resize", ve), document.removeEventListener("fullscreenchange", Le), document.removeEventListener("webkitfullscreenchange", Le), document.removeEventListener("mozfullscreenchange", Le), document.removeEventListener("MSFullscreenChange", Le), y !== null && window.clearTimeout(y), re !== null && window.clearTimeout(re), e.current && window.clearTimeout(e.current), shopFeedbackTimerRef.current && window.clearTimeout(shopFeedbackTimerRef.current), storyBeatTimerRef.current && window.clearTimeout(storyBeatTimerRef.current), quickTipTimerRef.current && window.clearTimeout(quickTipTimerRef.current);
     };
   }, []);
   let W = React.useCallback((y, re, ve, xe) => {
@@ -5058,18 +5150,42 @@ function SS() {
     let lvCfg = cn[cur.selectedLevel] || cn[1];
     let mergedSeals = Array.isArray(overrides.sealStates) ? overrides.sealStates : sealStatesRef.current;
     let mergedSealsLit = typeof overrides.sealsLit === "number" ? overrides.sealsLit : cur.sealsLit;
+    let mergedCheckpoints = Array.isArray(overrides.checkpointsReached) ? overrides.checkpointsReached : checkpointsReachedRef.current;
+    let mergedRelics = Array.isArray(overrides.collectedRelics) ? overrides.collectedRelics : cur.collectedIds;
+    let mergedDefeated = typeof overrides.defeatedCount === "number" ? overrides.defeatedCount : cur.defeatedCount;
+    let mergedBossDef = typeof overrides.bossDefeatedCount === "number" ? overrides.bossDefeatedCount : cur.bossDefeatedCount;
+    let mergedEggCol = typeof overrides.dragonEggCollected === "boolean" ? overrides.dragonEggCollected : Boolean(cur.dragonEggCollected);
+    let mergedPortal = typeof overrides.portalAwakened === "boolean" ? overrides.portalAwakened : Boolean(cur.portalAwakened);
+    let mergedStatus = overrides.status || (cur.status === "victory" || cur.status === "gameover" ? cur.status : "playing");
+    let qm = computeQuestMachineState({
+      status: mergedStatus,
+      coopMode: cur.coopMode,
+      matchMode: cur.coopMatchMode,
+      levelId: cur.selectedLevel,
+      relicsCollected: mergedRelics.length,
+      defeatedCount: mergedDefeated,
+      bossDefeatedCount: mergedBossDef,
+      sealsLit: mergedSealsLit,
+      dragonEggCollected: mergedEggCol,
+      checkpointsReachedCount: mergedCheckpoints.length,
+      checkpointTotal: cur.checkpointTotal || 3,
+      runeSwitchActivated: cur.runeSwitchActivated,
+      portalAwakened: mergedPortal
+    });
     fi.syncMissionState({
-      collectedRelics: Array.isArray(overrides.collectedRelics) ? overrides.collectedRelics : cur.collectedIds,
+      collectedRelics: mergedRelics,
       sealStates: mergedSeals,
       sealsLit: mergedSealsLit,
+      checkpointsReached: mergedCheckpoints,
+      questPhase: overrides.questPhase || qm.phase,
       dragonSealed: typeof overrides.dragonSealed === "boolean" ? overrides.dragonSealed : Boolean(cur.bossDefeated && cur.selectedLevel === 10),
       dragonEggSpawned: typeof overrides.dragonEggSpawned === "boolean" ? overrides.dragonEggSpawned : Boolean(cur.dragonEggSpawned),
-      dragonEggCollected: typeof overrides.dragonEggCollected === "boolean" ? overrides.dragonEggCollected : Boolean(cur.dragonEggCollected),
-      defeatedCount: typeof overrides.defeatedCount === "number" ? overrides.defeatedCount : cur.defeatedCount,
-      bossDefeatedCount: typeof overrides.bossDefeatedCount === "number" ? overrides.bossDefeatedCount : cur.bossDefeatedCount,
+      dragonEggCollected: mergedEggCol,
+      defeatedCount: mergedDefeated,
+      bossDefeatedCount: mergedBossDef,
       bossTarget: lvCfg?.bossTarget || 0,
-      portalAwakened: typeof overrides.portalAwakened === "boolean" ? overrides.portalAwakened : Boolean(cur.portalAwakened),
-      status: overrides.status || (cur.status === "victory" || cur.status === "gameover" ? cur.status : "playing")
+      portalAwakened: mergedPortal,
+      status: mergedStatus
     }, true);
   }, []), settleCoopMatchOutcome = React.useCallback((nextStatus, payload = null) => {
     if (nextStatus !== "victory" && nextStatus !== "gameover") return false;
@@ -5107,31 +5223,36 @@ function SS() {
           fastestClearLevel: faster ? Lt : r0.fastestClearLevel
         };
       });
-      Y((jn) => ({ ...jn, status: "victory", isNewRecordThisRun: isNewRecord, completedLevels: pn, bestTimesByLevel: Ua, coopPlayers: Array.isArray(payload?.players) ? payload.players : jn.coopPlayers, nearbyDownedAlly: null, eventBanner: `Co-op Selesai! +${formatShards(gainedCoopShards)} Relic Shards (Bonus Mabar)` }));
+      Y((jn) => ({ ...jn, status: "victory", questPhase: QUEST_PHASES.VICTORY, isNewRecordThisRun: isNewRecord, completedLevels: pn, bestTimesByLevel: Ua, coopPlayers: Array.isArray(payload?.players) ? payload.players : jn.coopPlayers, nearbyDownedAlly: null, eventBanner: `Co-op Selesai! +${formatShards(gainedCoopShards)} Relic Shards (Bonus Mabar)` }));
       return true;
     }
     $.current = { ...na, status: "gameover" };
-    Y((Lt) => ({ ...Lt, status: "gameover", coopPlayers: Array.isArray(payload?.players) ? payload.players : Lt.coopPlayers, nearbyDownedAlly: null, eventBanner: "Seluruh tim tumbang! Pertarungan selesai." }));
+    Y((Lt) => ({ ...Lt, status: "gameover", questPhase: QUEST_PHASES.GAMEOVER, coopPlayers: Array.isArray(payload?.players) ? payload.players : Lt.coopPlayers, nearbyDownedAlly: null, eventBanner: "Seluruh tim tumbang! Pertarungan selesai." }));
     return true;
   }, [W, awardRelicShards, commitArmory, closeAllBlockingModals, recordDailyEvent, updatePlayerRecords]), qt = React.useCallback((y, re) => {
     closeAllBlockingModals();
     sealStatesRef.current = [false, false, false, false];
+    checkpointsReachedRef.current = [];
     coopMatchSettledRef.current = false;
     let ve = s.characters[y], xe = s.pets[z.selectedPet], Le = bo(y, ve), Lt = cn[re], eqHp = Le.maxHealth + (equipModsRef.current?.maxHealthBonus || 0);
-    Y((na) => ({ ...na, status: "briefing", isNewRecordThisRun: false, selectedCharacter: y, selectedLevel: re, charLevel: ve.level, petLevel: xe.level, earnedXpThisRun: 0, earnedCrystalsThisRun: 0, earnedShardsThisRun: 0, health: eqHp, maxHealth: eqHp, mana: 100, maxMana: 100, relicsCollected: 0, totalRelics: Lt.relicTarget, collectedIds: [], defeatedCount: 0, bossDefeatedCount: 0, bossDefeated: false, sealsLit: 0, sealTarget: Lt.sealTarget || 0, dragonEggSpawned: false, dragonEggCollected: false, portalAwakened: false, elapsedSeconds: 0, dashCooldownRatio: 0, weaponSkillCooldownRatio: 0, skillCooldownRatio: 0, shieldCooldownRatio: 0, aegisSecondsLeft: 0, petCooldownRatio: 0, comboCount: 0, comboTimerRatio: 0, ultiCharge: 0, ultiCooldownSec: 0, ultiCooldownRatio: 0, attackCooldownRatio: 0, attackChainStep: 0, speedBoostActive: false, aegisShieldActive: false, dragonFlightActive: false, witchFlightActive: false, undeadCount: 0, poisoned: false, rooted: false, burned: false, cursed: false, chilled: false, onIce: false, nearCampfire: false, inBlizzard: false, inSkyAltar: false, downed: false, bleedoutSec: 0, nearbyDownedAlly: null, floatingPopups: [], eventBanner: null }));
+    Y((na) => ({ ...na, status: "briefing", isNewRecordThisRun: false, selectedCharacter: y, selectedLevel: re, charLevel: ve.level, petLevel: xe.level, earnedXpThisRun: 0, earnedCrystalsThisRun: 0, earnedShardsThisRun: 0, health: eqHp, maxHealth: eqHp, mana: 100, maxMana: 100, relicsCollected: 0, totalRelics: Lt.relicTarget, collectedIds: [], defeatedCount: 0, bossDefeatedCount: 0, bossDefeated: false, sealsLit: 0, sealTarget: Lt.sealTarget || 0, dragonEggSpawned: false, dragonEggCollected: false, checkpointsReached: [], checkpointTotal: 3, questPhase: QUEST_PHASES.ENTER_ZONE, storyBeat: null, quickTip: null, portalAwakened: false, elapsedSeconds: 0, dashCooldownRatio: 0, weaponSkillCooldownRatio: 0, skillCooldownRatio: 0, shieldCooldownRatio: 0, aegisSecondsLeft: 0, petCooldownRatio: 0, comboCount: 0, comboTimerRatio: 0, ultiCharge: 0, ultiCooldownSec: 0, ultiCooldownRatio: 0, attackCooldownRatio: 0, attackChainStep: 0, speedBoostActive: false, aegisShieldActive: false, dragonFlightActive: false, witchFlightActive: false, undeadCount: 0, poisoned: false, rooted: false, burned: false, cursed: false, chilled: false, onIce: false, nearCampfire: false, inBlizzard: false, inSkyAltar: false, downed: false, bleedoutSec: 0, nearbyDownedAlly: null, floatingPopups: [], eventBanner: null }));
   }, [s.characters, s.pets, z.selectedPet, closeAllBlockingModals]), jt = React.useCallback(() => {
     closeAllBlockingModals();
     sealStatesRef.current = [false, false, false, false];
+    checkpointsReachedRef.current = [];
     coopMatchSettledRef.current = false;
-    Y((y) => {
-      let re = cn[y.selectedLevel];
-      return { ...y, status: "playing", eventBanner: `${re.chapterLabel}: ${re.name} dimulai!` };
-    }), window.requestAnimationFrame(() => {
+    let lvNow = $.current.selectedLevel || 1;
+    Y((y) => ({ ...y, status: "playing", checkpointsReached: [], questPhase: QUEST_PHASES.ENTER_ZONE, eventBanner: null, storyBeat: null }));
+    triggerStoryBeat(`enter_lv_${lvNow}`, { levelId: lvNow, silent: true });
+    showQuickTip(getQuickStartTip(lvNow, false), 2500);
+    if (!quickGuideDismissed) {
+      setQuickGuideDismissed(true);
+      saveQuickGuideDismissed(true);
+    }
+    window.requestAnimationFrame(() => {
       t.current?.restart();
-    }), e.current && window.clearTimeout(e.current), e.current = window.setTimeout(() => {
-      Y((y) => ({ ...y, eventBanner: null }));
-    }, 3200);
-  }, [closeAllBlockingModals]), fa = React.useCallback(() => {
+    });
+  }, [closeAllBlockingModals, triggerStoryBeat, showQuickTip, quickGuideDismissed]), fa = React.useCallback(() => {
     closeAllBlockingModals();
     Y((y) => ({ ...y, coopMode: "offline", coopRoomCode: null, coopPlayers: [], downed: false, bleedoutSec: 0, nearbyDownedAlly: null })), qt(z.selectedCharacter, z.selectedLevel);
   }, [z.selectedCharacter, z.selectedLevel, qt, closeAllBlockingModals]), at = React.useCallback(() => {
@@ -5146,32 +5267,51 @@ function SS() {
   }, [z.selectedCharacter, z.selectedLevel, qt]), ze = React.useCallback(() => {
     closeAllBlockingModals();
     sealStatesRef.current = [false, false, false, false];
+    checkpointsReachedRef.current = [];
     coopMatchSettledRef.current = false;
-    $.current.coopMode === "online" && (fi.leaveRoom(), _(null), k(null)), Y((y) => ({ ...y, status: "menu", coopMode: "offline", coopRoomCode: null, coopPlayers: [], downed: false, bleedoutSec: 0, nearbyDownedAlly: null, floatingPopups: [], eventBanner: null }));
-  }, [closeAllBlockingModals]), Be = React.useCallback((y, re) => {
+    $.current.coopMode === "online" && (fi.leaveRoom(), _(null), k(null)), Y((y) => ({ ...y, status: "menu", coopMode: "offline", coopRoomCode: null, coopPlayers: [], checkpointsReached: [], storyBeat: null, quickTip: null, downed: false, bleedoutSec: 0, nearbyDownedAlly: null, floatingPopups: [], eventBanner: null }));
+  }, [closeAllBlockingModals]), handleCheckpointReached = React.useCallback((cp, reachedIds = []) => {
+    let cleanIds = Array.isArray(reachedIds) ? reachedIds.slice(0, 6) : checkpointsReachedRef.current;
+    checkpointsReachedRef.current = cleanIds;
+    let cur = $.current;
+    $.current = { ...cur, checkpointsReached: cleanIds };
+    Y((prev) => ({ ...prev, checkpointsReached: cleanIds }));
+    let beatId = cp?.kind === "sanctum" || cleanIds.length >= 3 ? "checkpoint_sanctum" : cleanIds.length >= 2 ? "checkpoint_2" : "checkpoint_1";
+    triggerStoryBeat(beatId, { levelId: cur.selectedLevel, checkpointDelta: 1 });
+    if (cur.coopMode === "online" && fi.getIsHost()) {
+      broadcastHostMissionState({ checkpointsReached: cleanIds });
+    }
+  }, [triggerStoryBeat, broadcastHostMissionState]), Be = React.useCallback((y, re) => {
     let ve = $.current;
     if (ve.collectedIds.includes(y)) return;
     let rw = getLevelShardRewards(ve.selectedLevel);
     let gainedShards = awardRelicShards(rw.relic);
-    let xe = [...ve.collectedIds, y], Le = cn[ve.selectedLevel], Lt = MS(ve.selectedLevel, xe.length, ve.defeatedCount, ve.bossDefeatedCount, ve.sealsLit, ve.dragonEggCollected), na = Lt ? `Semua Quest selesai (+${gainedShards} Shards)! Masuki Gerbang Suci di pusat lembah!` : `${re} ditemukan! +${gainedShards} Relic Shards · +180 HP (${xe.length}/${Le.relicTarget})`;
-    $.current = { ...ve, collectedIds: xe, relicsCollected: xe.length, portalAwakened: Lt }, e.current && window.clearTimeout(e.current), e.current = window.setTimeout(() => {
-      Y((Tt) => ({ ...Tt, eventBanner: null }));
-    }, 2800), Y((Tt) => Tt.collectedIds.includes(y) ? Tt : { ...Tt, collectedIds: xe, relicsCollected: xe.length, portalAwakened: Lt, eventBanner: na }), W(ve.selectedCharacter, ve.selectedPet, 35, 15);
+    let xe = [...ve.collectedIds, y], Le = cn[ve.selectedLevel], Lt = MS(ve.selectedLevel, xe.length, ve.defeatedCount, ve.bossDefeatedCount, ve.sealsLit, ve.dragonEggCollected), na = `${re} (+${gainedShards} Shards · ${xe.length}/${Le.relicTarget})`;
+    $.current = { ...ve, collectedIds: xe, relicsCollected: xe.length, portalAwakened: Lt }, Y((Tt) => Tt.collectedIds.includes(y) ? Tt : { ...Tt, collectedIds: xe, relicsCollected: xe.length, portalAwakened: Lt }), W(ve.selectedCharacter, ve.selectedPet, 35, 15);
+    if (Lt && !ve.portalAwakened) triggerStoryBeat("portal_awakened", { levelId: ve.selectedLevel });
+    else Se(na, 2400);
     if (ve.coopMode === "online") {
       if (fi.getIsHost()) broadcastHostMissionState({ collectedRelics: xe, portalAwakened: Lt });
       else fi.send({ type: "coop:collect_relic", relicId: y });
     }
     recordDailyEvent("relic_collected", 1);
     updatePlayerRecords((r0) => ({ ...r0, totalRelicsCollected: r0.totalRelicsCollected + 1 }));
-  }, [W, awardRelicShards, broadcastHostMissionState, recordDailyEvent, updatePlayerRecords]), ha = React.useCallback((y) => {
-    let re = $.current, ve = cn[re.selectedLevel], rw = getLevelShardRewards(re.selectedLevel), gainedShards = awardRelicShards(y ? rw.boss : rw.mob), xe = re.defeatedCount + 1, Le = re.bossDefeatedCount + (y ? 1 : 0), Lt = ve.hasBoss ? Le >= ve.bossTarget : false, na = MS(re.selectedLevel, re.relicsCollected, xe, Le, re.sealsLit, re.dragonEggCollected), Tt = ve.bossName ?? "Penjaga Elit (Boss)", Fa = na ? `Semua Quest selesai (+${gainedShards} Shards)! Masuki Gerbang Suci!` : y ? ve.bossTarget > 1 ? `${Tt} (${Math.min(Le, ve.bossTarget)}/${ve.bossTarget}) kalah! +${gainedShards} Relic Shards` : `${Tt} kalah! +${gainedShards} Relic Shards` : `Penjaga dikalahkan! +${gainedShards} Relic Shards & +28 XP.`;
+  }, [W, Se, awardRelicShards, broadcastHostMissionState, recordDailyEvent, updatePlayerRecords, triggerStoryBeat]), ha = React.useCallback((y) => {
+    let re = $.current, ve = cn[re.selectedLevel], rw = getLevelShardRewards(re.selectedLevel), gainedShards = awardRelicShards(y ? rw.boss : rw.mob), xe = re.defeatedCount + 1, Le = re.bossDefeatedCount + (y ? 1 : 0), Lt = ve.hasBoss ? Le >= ve.bossTarget : false, na = MS(re.selectedLevel, re.relicsCollected, xe, Le, re.sealsLit, re.dragonEggCollected), Tt = ve.bossName ?? "Boss Kuil", Fa = y ? `${Tt} tumbang! +${gainedShards} Shards` : `Penjaga tumbang · +${gainedShards} Shards`;
     let isLv10DragonSeal = y && re.selectedLevel === 10;
-    $.current = { ...re, defeatedCount: xe, bossDefeatedCount: Le, bossDefeated: Lt, dragonEggSpawned: isLv10DragonSeal ? true : re.dragonEggSpawned, portalAwakened: na }, e.current && window.clearTimeout(e.current), e.current = window.setTimeout(() => {
-      Y((Ua) => ({ ...Ua, eventBanner: null }));
-    }, 3200), Y((Ua) => {
+    $.current = { ...re, defeatedCount: xe, bossDefeatedCount: Le, bossDefeated: Lt, dragonEggSpawned: isLv10DragonSeal ? true : re.dragonEggSpawned, portalAwakened: na }, Y((Ua) => {
       let pn = Ua.bossDefeatedCount + (y ? 1 : 0), jn = cn[Ua.selectedLevel], mn = jn.hasBoss ? pn >= jn.bossTarget : false;
-      return { ...Ua, defeatedCount: Ua.defeatedCount + 1, bossDefeatedCount: pn, bossDefeated: mn, dragonEggSpawned: isLv10DragonSeal ? true : Ua.dragonEggSpawned, portalAwakened: MS(Ua.selectedLevel, Ua.relicsCollected, Ua.defeatedCount + 1, pn, Ua.sealsLit, Ua.dragonEggCollected), eventBanner: Fa };
+      return { ...Ua, defeatedCount: Ua.defeatedCount + 1, bossDefeatedCount: pn, bossDefeated: mn, dragonEggSpawned: isLv10DragonSeal ? true : Ua.dragonEggSpawned, portalAwakened: MS(Ua.selectedLevel, Ua.relicsCollected, Ua.defeatedCount + 1, pn, Ua.sealsLit, Ua.dragonEggCollected) };
     }), W(re.selectedCharacter, re.selectedPet, y ? 100 : 28, y ? 50 : 12);
+    if (isLv10DragonSeal) {
+      triggerStoryBeat("lv10_dragon_sealed", { levelId: 10, lv10DragonSealed: true });
+    } else if (y && Lt) {
+      triggerStoryBeat("boss_down", { levelId: re.selectedLevel });
+    } else if (na && !re.portalAwakened) {
+      triggerStoryBeat("portal_awakened", { levelId: re.selectedLevel });
+    } else {
+      Se(Fa, 2200);
+    }
     if (y) {
       recordDailyEvent("boss_defeated", 1);
       updatePlayerRecords((r0) => ({ ...r0, bossesDefeated: r0.bossesDefeated + 1 }));
@@ -5179,7 +5319,7 @@ function SS() {
     if (re.coopMode === "online" && fi.getIsHost()) {
       broadcastHostMissionState({ defeatedCount: xe, bossDefeatedCount: Le, dragonSealed: isLv10DragonSeal || Boolean(Lt && re.selectedLevel === 10), dragonEggSpawned: isLv10DragonSeal ? true : re.dragonEggSpawned, portalAwakened: na });
     }
-  }, [W, awardRelicShards, broadcastHostMissionState, recordDailyEvent, updatePlayerRecords]), handleArenaSealLit = React.useCallback((count, sealStates = null) => {
+  }, [W, Se, awardRelicShards, broadcastHostMissionState, recordDailyEvent, updatePlayerRecords, triggerStoryBeat]), handleArenaSealLit = React.useCallback((count, sealStates = null) => {
     let cur = $.current;
     if (Array.isArray(sealStates) && sealStates.length === 4) {
       sealStatesRef.current = sealStates.map((b0) => Boolean(b0));
@@ -5187,6 +5327,7 @@ function SS() {
     let deltaSeals = Math.max(0, count - (cur.sealsLit || 0));
     if (deltaSeals > 0) {
       awardRelicShards(getLevelShardRewards(cur.selectedLevel).seal * deltaSeals);
+      triggerStoryBeat(`lv10_seal_${Math.min(4, Math.max(1, count))}`, { levelId: 10 });
     }
     let awakened = MS(cur.selectedLevel, cur.relicsCollected, cur.defeatedCount, cur.bossDefeatedCount, count, cur.dragonEggCollected);
     $.current = { ...cur, sealsLit: count, portalAwakened: awakened };
@@ -5194,7 +5335,7 @@ function SS() {
     if (cur.coopMode === "online" && fi.getIsHost()) {
       broadcastHostMissionState({ sealStates: sealStatesRef.current, sealsLit: count, portalAwakened: awakened });
     }
-  }, [awardRelicShards, broadcastHostMissionState]), handleDragonEggSpawned = React.useCallback(() => {
+  }, [awardRelicShards, broadcastHostMissionState, triggerStoryBeat]), handleDragonEggSpawned = React.useCallback(() => {
     let cur = $.current;
     $.current = { ...cur, dragonEggSpawned: true };
     Y((prev) => ({ ...prev, dragonEggSpawned: true }));
@@ -5204,20 +5345,19 @@ function SS() {
   }, [broadcastHostMissionState]), handleDragonEggCollected = React.useCallback(() => {
     let cur = $.current;
     if (cur.dragonEggCollected) return;
-    let gainedShards = awardRelicShards(getLevelShardRewards(cur.selectedLevel).dragonEgg);
+    awardRelicShards(getLevelShardRewards(cur.selectedLevel).dragonEgg);
     let curArm = armoryRef.current;
     if (curArm.dragonEggState !== "hatched") {
       commitArmory({ ...curArm, dragonEggState: "egg" });
     }
     let awakened = MS(cur.selectedLevel, cur.relicsCollected, cur.defeatedCount, cur.bossDefeatedCount, cur.sealsLit, true);
-    let msg = `Telur Naga didapat (+${gainedShards} Shards)! Tetaskan di menu Equipment/Toko tab Pet!`;
     $.current = { ...cur, dragonEggSpawned: true, dragonEggCollected: true, portalAwakened: awakened };
-    Y((prev) => ({ ...prev, dragonEggSpawned: true, dragonEggCollected: true, portalAwakened: MS(prev.selectedLevel, prev.relicsCollected, prev.defeatedCount, prev.bossDefeatedCount, prev.sealsLit, true), eventBanner: msg }));
-    Se(msg);
+    Y((prev) => ({ ...prev, dragonEggSpawned: true, dragonEggCollected: true, portalAwakened: MS(prev.selectedLevel, prev.relicsCollected, prev.defeatedCount, prev.bossDefeatedCount, prev.sealsLit, true) }));
+    triggerStoryBeat("dragon_egg_claimed", { levelId: cur.selectedLevel, lv10DragonSealed: true });
     if (cur.coopMode === "online" && fi.getIsHost()) {
       broadcastHostMissionState({ dragonSealed: true, dragonEggSpawned: true, dragonEggCollected: true, portalAwakened: awakened });
     }
-  }, [awardRelicShards, commitArmory, Se, broadcastHostMissionState]), ae = React.useCallback(() => {
+  }, [awardRelicShards, commitArmory, broadcastHostMissionState, triggerStoryBeat]), ae = React.useCallback(() => {
     let y = $.current;
     if (y.status !== "playing" || y.portalAwakened) return;
     let re = cn[y.selectedLevel], ve = re.bossName ?? "Boss Level", xe = Math.max(0, y.bossDefeatedCount - 1), Le = re.hasBoss ? xe >= re.bossTarget : false;
@@ -5267,7 +5407,7 @@ function SS() {
       };
     });
   }, [W, awardRelicShards, broadcastHostMissionState, recordDailyEvent, updatePlayerRecords]), Ze = React.useCallback((y) => {
-    Y((re) => ({ ...re, elapsedSeconds: y.elapsedSeconds, mana: y.mana, maxMana: y.maxMana, dashCooldownRatio: y.dashCooldownRatio, weaponSkillCooldownRatio: y.weaponSkillCooldownRatio, skillCooldownRatio: y.skillCooldownRatio, shieldCooldownRatio: y.shieldCooldownRatio, aegisSecondsLeft: y.aegisSecondsLeft, aegisMaxSeconds: y.aegisMaxSeconds, shieldHp: y.shieldHp, shieldMaxHp: y.shieldMaxHp, shieldRatio: y.shieldRatio, petCooldownRatio: y.petCooldownRatio, attackCooldownRatio: y.attackCooldownRatio, attackChainStep: y.attackChainStep, comboCount: y.comboCount, comboTimerRatio: y.comboTimerRatio, ultiCharge: y.ultiCharge, ultiCooldownSec: y.ultiCooldownSec, ultiCooldownRatio: y.ultiCooldownRatio, sealsLit: y.sealsLit, sealTarget: y.sealTarget, dragonEggSpawned: y.dragonEggSpawned, dragonEggCollected: y.dragonEggCollected, speedBoostActive: y.speedBoostActive, aegisShieldActive: y.aegisShieldActive, dragonFlightActive: y.dragonFlightActive, witchFlightActive: y.witchFlightActive, vaelUltiMode: y.vaelUltiMode, undeadCount: y.undeadCount, poisoned: y.poisoned, rooted: y.rooted, burned: y.burned, cursed: y.cursed, chilled: y.chilled, onIce: y.onIce, nearCampfire: y.nearCampfire, inBlizzard: y.inBlizzard, inSkyAltar: y.inSkyAltar, runeSwitchActivated: y.runeSwitchActivated, objectivePrompt: y.objectivePrompt, minimap: y.minimap, floatingPopups: y.floatingPopups, nearestTarget: y.nearestTarget }));
+    Y((re) => ({ ...re, elapsedSeconds: y.elapsedSeconds, mana: y.mana, maxMana: y.maxMana, dashCooldownRatio: y.dashCooldownRatio, weaponSkillCooldownRatio: y.weaponSkillCooldownRatio, skillCooldownRatio: y.skillCooldownRatio, shieldCooldownRatio: y.shieldCooldownRatio, aegisSecondsLeft: y.aegisSecondsLeft, aegisMaxSeconds: y.aegisMaxSeconds, shieldHp: y.shieldHp, shieldMaxHp: y.shieldMaxHp, shieldRatio: y.shieldRatio, petCooldownRatio: y.petCooldownRatio, attackCooldownRatio: y.attackCooldownRatio, attackChainStep: y.attackChainStep, comboCount: y.comboCount, comboTimerRatio: y.comboTimerRatio, ultiCharge: y.ultiCharge, ultiCooldownSec: y.ultiCooldownSec, ultiCooldownRatio: y.ultiCooldownRatio, sealsLit: y.sealsLit, sealTarget: y.sealTarget, dragonEggSpawned: y.dragonEggSpawned, dragonEggCollected: y.dragonEggCollected, checkpointTotal: typeof y.checkpointTotal === "number" ? y.checkpointTotal : re.checkpointTotal, speedBoostActive: y.speedBoostActive, aegisShieldActive: y.aegisShieldActive, dragonFlightActive: y.dragonFlightActive, witchFlightActive: y.witchFlightActive, vaelUltiMode: y.vaelUltiMode, undeadCount: y.undeadCount, poisoned: y.poisoned, rooted: y.rooted, burned: y.burned, cursed: y.cursed, chilled: y.chilled, onIce: y.onIce, nearCampfire: y.nearCampfire, inBlizzard: y.inBlizzard, inSkyAltar: y.inSkyAltar, runeSwitchActivated: y.runeSwitchActivated, objectivePrompt: y.objectivePrompt, minimap: y.minimap, floatingPopups: y.floatingPopups, nearestTarget: y.nearestTarget }));
   }, []), onChangeCamSens = React.useCallback((val) => {
     let clamped = Math.max(0.5, Math.min(1.8, Math.round((Number(val) || 1) * 20) / 20));
     setCamSens(clamped);
@@ -5302,16 +5442,20 @@ function SS() {
   }, [Se]), me = React.useCallback(() => {
     closeAllBlockingModals();
     sealStatesRef.current = [false, false, false, false];
+    checkpointsReachedRef.current = [];
     coopMatchSettledRef.current = false;
     if ($.current.coopMode === "online") {
       fi.restartLevel();
       return;
     }
     let y = s.characters[z.selectedCharacter], re = s.pets[z.selectedPet], ve = bo(z.selectedCharacter, y), xe = cn[z.selectedLevel], eqHp = ve.maxHealth + (equipModsRef.current?.maxHealthBonus || 0);
-    Y((Le) => ({ ...Le, status: "playing", charLevel: y.level, petLevel: re.level, earnedXpThisRun: 0, earnedCrystalsThisRun: 0, earnedShardsThisRun: 0, health: eqHp, maxHealth: eqHp, mana: 100, maxMana: 100, relicsCollected: 0, totalRelics: xe.relicTarget, collectedIds: [], defeatedCount: 0, bossDefeatedCount: 0, bossDefeated: false, sealsLit: 0, sealTarget: xe.sealTarget || 0, dragonEggSpawned: false, dragonEggCollected: false, portalAwakened: false, elapsedSeconds: 0, dashCooldownRatio: 0, weaponSkillCooldownRatio: 0, skillCooldownRatio: 0, shieldCooldownRatio: 0, aegisSecondsLeft: 0, aegisMaxSeconds: 0, shieldHp: 0, shieldMaxHp: 0, shieldRatio: 0, petCooldownRatio: 0, comboCount: 0, comboTimerRatio: 0, ultiCharge: 0, ultiCooldownSec: 0, ultiCooldownRatio: 0, attackCooldownRatio: 0, attackChainStep: 0, speedBoostActive: false, aegisShieldActive: false, dragonFlightActive: false, witchFlightActive: false, undeadCount: 0, poisoned: false, rooted: false, burned: false, cursed: false, chilled: false, onIce: false, nearCampfire: false, inBlizzard: false, inSkyAltar: false, downed: false, bleedoutSec: 0, nearbyDownedAlly: null, floatingPopups: [], eventBanner: `${xe.chapterLabel}: ${xe.name} diulang!` })), window.requestAnimationFrame(() => {
+    Y((Le) => ({ ...Le, status: "playing", charLevel: y.level, petLevel: re.level, earnedXpThisRun: 0, earnedCrystalsThisRun: 0, earnedShardsThisRun: 0, health: eqHp, maxHealth: eqHp, mana: 100, maxMana: 100, relicsCollected: 0, totalRelics: xe.relicTarget, collectedIds: [], defeatedCount: 0, bossDefeatedCount: 0, bossDefeated: false, sealsLit: 0, sealTarget: xe.sealTarget || 0, dragonEggSpawned: false, dragonEggCollected: false, checkpointsReached: [], checkpointTotal: 3, questPhase: QUEST_PHASES.ENTER_ZONE, portalAwakened: false, elapsedSeconds: 0, dashCooldownRatio: 0, weaponSkillCooldownRatio: 0, skillCooldownRatio: 0, shieldCooldownRatio: 0, aegisSecondsLeft: 0, aegisMaxSeconds: 0, shieldHp: 0, shieldMaxHp: 0, shieldRatio: 0, petCooldownRatio: 0, comboCount: 0, comboTimerRatio: 0, ultiCharge: 0, ultiCooldownSec: 0, ultiCooldownRatio: 0, attackCooldownRatio: 0, attackChainStep: 0, speedBoostActive: false, aegisShieldActive: false, dragonFlightActive: false, witchFlightActive: false, undeadCount: 0, poisoned: false, rooted: false, burned: false, cursed: false, chilled: false, onIce: false, nearCampfire: false, inBlizzard: false, inSkyAltar: false, downed: false, bleedoutSec: 0, nearbyDownedAlly: null, floatingPopups: [], eventBanner: null, storyBeat: null }));
+    triggerStoryBeat(`enter_lv_${z.selectedLevel}`, { levelId: z.selectedLevel, silent: true });
+    showQuickTip(getQuickStartTip(z.selectedLevel, false), 2400);
+    window.requestAnimationFrame(() => {
       t.current?.restart();
     });
-  }, [z.selectedCharacter, z.selectedPet, z.selectedLevel, s.characters, s.pets, closeAllBlockingModals]), handleStartFromEquipment = React.useCallback(() => {
+  }, [z.selectedCharacter, z.selectedPet, z.selectedLevel, s.characters, s.pets, closeAllBlockingModals, triggerStoryBeat, showQuickTip]), handleStartFromEquipment = React.useCallback(() => {
     setShowEquipment(false);
     setShowShop(false);
     let st = $.current.status;
@@ -5420,6 +5564,9 @@ function SS() {
       onHostDragonEggCollected: () => {
         t.current?.applyHostDragonEggCollected?.();
       },
+      onHostCheckpointReached: (cpId) => {
+        t.current?.applyHostCheckpointReached?.(cpId);
+      },
       onHostPortalEnter: () => {
         let cur = $.current;
         if (cur.status !== "playing") return;
@@ -5440,20 +5587,33 @@ function SS() {
           if (ms.dragonEggCollected && !prevCur.dragonEggCollected && armoryRef.current.dragonEggState !== "hatched") {
             commitArmory({ ...armoryRef.current, dragonEggState: "egg" });
           }
+          let nextCps = Array.isArray(ms.checkpointsReached) ? ms.checkpointsReached.slice(0, 6) : prevCur.checkpointsReached;
+          if (nextCps.length > (prevCur.checkpointsReached?.length || 0)) {
+            checkpointsReachedRef.current = nextCps;
+            let cpBeat = nextCps.length >= 3 ? "checkpoint_sanctum" : nextCps.length >= 2 ? "checkpoint_2" : "checkpoint_1";
+            triggerStoryBeat(cpBeat, { levelId: prevCur.selectedLevel, checkpointDelta: 1 });
+          }
           let nextSealsLit = typeof ms.sealsLit === "number" ? ms.sealsLit : prevCur.sealsLit;
           let nextEggSpawned = Boolean(ms.dragonEggSpawned || ms.dragonEggCollected);
           let nextEggCollected = Boolean(ms.dragonEggCollected);
           if (nextSealsLit > prevCur.sealsLit) {
             Se(nextSealsLit >= 4 ? "4 PENYEGEL AKTIF! Perisai Naga Iblis runtuh — kalahkan & segel sekarang!" : `Penyegel Sisi Arena menyala (${nextSealsLit}/4)!`);
+            triggerStoryBeat(`lv10_seal_${Math.min(4, nextSealsLit)}`, { levelId: 10 });
           } else if (nextEggSpawned && !prevCur.dragonEggSpawned) {
             Se("NAGA IBLIS TERSEGEL! Telur Naga terjatuh di tengah arena — segera ambil!");
+            triggerStoryBeat("lv10_dragon_sealed", { levelId: 10, lv10DragonSealed: true });
           } else if (nextEggCollected && !prevCur.dragonEggCollected) {
             Se("Telur Naga berhasil diambil tim! Masuki Gerbang Suci untuk menyelesaikan Level 10!");
+            triggerStoryBeat("dragon_egg_claimed", { levelId: 10, lv10DragonSealed: true });
+          } else if (ms.portalAwakened && !prevCur.portalAwakened) {
+            triggerStoryBeat("portal_awakened", { levelId: prevCur.selectedLevel });
           }
           Y((Lt) => ({
             ...Lt,
             collectedIds: Array.isArray(ms.collectedRelics) ? ms.collectedRelics : Lt.collectedIds,
             relicsCollected: Array.isArray(ms.collectedRelics) ? ms.collectedRelics.length : Lt.relicsCollected,
+            checkpointsReached: nextCps,
+            questPhase: typeof ms.questPhase === "string" ? ms.questPhase : Lt.questPhase,
             sealsLit: nextSealsLit,
             dragonEggSpawned: nextEggSpawned,
             dragonEggCollected: nextEggCollected,
@@ -5503,6 +5663,7 @@ function SS() {
       onGameStarted: (y, re, meta = null) => {
         closeAllBlockingModals();
         sealStatesRef.current = [false, false, false, false];
+        checkpointsReachedRef.current = [];
         coopMatchSettledRef.current = false;
         H(null), _(y), k(re), x(false);
         let mMode = y.matchMode || "coop3";
@@ -5538,6 +5699,11 @@ function SS() {
           sealTarget: mMode === "duel1v1" ? 0 : (xe.sealTarget || 0),
           dragonEggSpawned: false,
           dragonEggCollected: false,
+          checkpointsReached: [],
+          checkpointTotal: mMode === "duel1v1" ? 0 : 3,
+          questPhase: mMode === "duel1v1" ? QUEST_PHASES.DUEL : QUEST_PHASES.ENTER_ZONE,
+          storyBeat: null,
+          quickTip: null,
           portalAwakened: false,
           elapsedSeconds: 0,
           coopMode: "online",
@@ -5550,10 +5716,14 @@ function SS() {
           downed: false,
           bleedoutSec: 0,
           nearbyDownedAlly: null,
-          eventBanner: nextBanner
+          eventBanner: null
         };
         $.current = { ...$.current, ...nextPatch };
         Y((Ua) => ({ ...Ua, ...nextPatch }));
+        if (mMode !== "duel1v1") {
+          triggerStoryBeat(`enter_lv_${ve}`, { levelId: ve, silent: true });
+        }
+        showQuickTip(getQuickStartTip(ve, mMode === "duel1v1"), 2500);
         window.requestAnimationFrame(() => {
           t.current?.restart(ve);
         });
@@ -5592,10 +5762,14 @@ function SS() {
           let snapSealsLit = typeof y.sealsLit === "number" ? y.sealsLit : $.current.sealsLit;
           let snapEggSpawned = Boolean(y.dragonEggSpawned || y.dragonEggCollected);
           let snapEggCollected = Boolean(y.dragonEggCollected);
+          let snapCheckpoints = Array.isArray(y.checkpointsReached) ? y.checkpointsReached.slice(0, 6) : $.current.checkpointsReached;
+          checkpointsReachedRef.current = snapCheckpoints;
           Y((Lt) => ({
             ...Lt,
             collectedIds: y.collectedRelics,
             relicsCollected: y.collectedRelics.length,
+            checkpointsReached: snapCheckpoints,
+            questPhase: typeof y.questPhase === "string" ? y.questPhase : Lt.questPhase,
             sealsLit: snapSealsLit,
             dragonEggSpawned: snapEggSpawned,
             dragonEggCollected: snapEggCollected,
@@ -5612,7 +5786,7 @@ function SS() {
         }
       }
     });
-  }, [W, Se, awardRelicShards, Be, commitArmory, closeAllBlockingModals, broadcastHostMissionState, settleCoopMatchOutcome, recordDailyEvent, updatePlayerRecords]);
+  }, [W, Se, awardRelicShards, Be, commitArmory, closeAllBlockingModals, broadcastHostMissionState, settleCoopMatchOutcome, recordDailyEvent, updatePlayerRecords, triggerStoryBeat, showQuickTip]);
   // Auto-join room if opened via invite link (?room=KODE&mode=coop3|duel1v1)
   React.useEffect(() => {
     let invite = parseRoomInviteFromUrl();
@@ -5673,15 +5847,34 @@ function SS() {
     $.current.coopMode === "online" && fi.send({ type: "coop:seal_lit", sealId });
   }, []), handleCoopCollectDragonEgg = React.useCallback(() => {
     $.current.coopMode === "online" && fi.send({ type: "coop:collect_dragon_egg" });
+  }, []), handleCoopCheckpointReached = React.useCallback((cpId) => {
+    $.current.coopMode === "online" && fi.send({ type: "coop:checkpoint_reached", checkpointId: cpId });
   }, []), handleCoopSyncHostWorld = React.useCallback((compactEnemies) => {
     if ($.current.coopMode !== "online" || !fi.getIsHost()) return;
     let cur = $.current;
     let lvCfg = cn[cur.selectedLevel];
+    let qm = computeQuestMachineState({
+      status: cur.status === "victory" || cur.status === "gameover" ? cur.status : "playing",
+      coopMode: cur.coopMode,
+      matchMode: cur.coopMatchMode,
+      levelId: cur.selectedLevel,
+      relicsCollected: cur.relicsCollected,
+      defeatedCount: cur.defeatedCount,
+      bossDefeatedCount: cur.bossDefeatedCount,
+      sealsLit: cur.sealsLit,
+      dragonEggCollected: cur.dragonEggCollected,
+      checkpointsReachedCount: checkpointsReachedRef.current.length,
+      checkpointTotal: cur.checkpointTotal || 3,
+      runeSwitchActivated: cur.runeSwitchActivated,
+      portalAwakened: cur.portalAwakened
+    });
     fi.updateHostWorldState({
       enemies: compactEnemies,
       collectedRelics: cur.collectedIds,
       sealStates: sealStatesRef.current,
       sealsLit: cur.sealsLit,
+      checkpointsReached: checkpointsReachedRef.current,
+      questPhase: qm.phase,
       dragonSealed: Boolean(cur.bossDefeated && cur.selectedLevel === 10),
       dragonEggSpawned: Boolean(cur.dragonEggSpawned),
       dragonEggCollected: Boolean(cur.dragonEggCollected),
@@ -5695,22 +5888,26 @@ function SS() {
     if ($.current.coopMode === "online") {
       fi.requestRematch();
     }
-  }, []), Yt = React.useMemo(() => {
-    if (z.coopMode === "online" && z.coopMatchMode === "duel1v1") {
-      return [{ id: "duel", label: "Kalahkan Lawan di Arena Duel 1 vs 1", current: z.status === "duel_result" ? 1 : 0, target: 1, done: z.status === "duel_result" }];
-    }
-    let y = cn[z.selectedLevel], re = [{ id: "relics", label: "Kumpulkan Relik Kuno", current: Math.min(z.relicsCollected, y.relicTarget), target: y.relicTarget, done: z.relicsCollected >= y.relicTarget }, { id: "defeats", label: "Kalahkan Penjaga", current: Math.min(z.defeatedCount, y.defeatTarget), target: y.defeatTarget, done: z.defeatedCount >= y.defeatTarget }];
-    if (y.sealTarget > 0) re.push({ id: "seals", label: "Nyalakan 4 Penyegel Naga", current: Math.min(z.sealsLit || 0, y.sealTarget), target: y.sealTarget, done: (z.sealsLit || 0) >= y.sealTarget });
-    re.push({ id: "switch", label: "Aktifkan Sakelar Segel Kuno (Opsional)", current: z.runeSwitchActivated ? 1 : 0, target: 1, done: Boolean(z.runeSwitchActivated) });
-    if (y.hasBoss) re.push({ id: "boss", label: y.sealTarget > 0 ? `Segel ${y.bossName ?? "Naga Iblis"}` : `Kalahkan ${y.bossName ?? "Penjaga Elit"}`, current: Math.min(z.bossDefeatedCount, y.bossTarget), target: y.bossTarget, done: z.bossDefeatedCount >= y.bossTarget });
-    if (y.hasDragonEgg) re.push({ id: "egg", label: "Ambil Telur Naga", current: z.dragonEggCollected ? 1 : 0, target: 1, done: Boolean(z.dragonEggCollected) });
-    return re.push({ id: "portal", label: "Masuki Gerbang Suci", current: z.status === "victory" ? 1 : 0, target: 1, done: z.status === "victory" }), re;
-  }, [z.coopMode, z.coopMatchMode, z.selectedLevel, z.relicsCollected, z.defeatedCount, z.bossDefeatedCount, z.sealsLit, z.dragonEggCollected, z.runeSwitchActivated, z.status]);
-  return (0, $r.jsxs)("main", { className: "relative w-full h-full overflow-hidden bg-[#0b0e14]", children: [(0, $r.jsx)(ZL, { status: z.status, paused: p || m || w || showEquipment || showShop || showMissionsModal || showBackupModal, selectedCharacter: z.selectedCharacter, selectedPet: z.selectedPet, selectedLevel: z.selectedLevel, equippedWeapon: z.equippedWeapon, equipmentVisuals: equipMods.visuals, vaelUltiMode: z.vaelUltiMode, charStats: ie, petStats: de, portalAwakened: z.portalAwakened, bossDefeated: z.bossDefeated, needsHeal: z.health < z.maxHealth, muted: z.muted, graphicsQuality: z.graphicsQuality, cameraSensitivity: camSens, coopMode: z.coopMode, coopMatchMode: z.coopMatchMode, isCoopHost: fi.getIsHost(), coopSnapshot: N, localCoopPlayerId: V, downed: z.downed, onRelicCollected: Be, onEnemyDefeated: ha, onBossRespawned: ae, onHealPickup: Ca, onDamageTaken: ga, onPortalReached: ra, onEventMessage: Se, onTickHud: Ze, onWebglStateChange: Nt, onPlayerMoveSync: At, onCoopActionIntent: Ft, onCoopHitEnemy: lt, onCoopDestroyObstacle: aa, onCoopPvpHit: handleCoopPvpHit, onCoopSyncHostWorld: handleCoopSyncHostWorld, onCoopSealLit: handleCoopSealLit, onCoopCollectDragonEgg: handleCoopCollectDragonEgg, onArenaSealLit: handleArenaSealLit, onDragonEggSpawned: handleDragonEggSpawned, onDragonEggCollected: handleDragonEggCollected, controlsRef: t }), z.status === "menu" && !p && (0, $r.jsx)(o3, { playerName: d, profileReady, selectedMode, selectedCharacter: z.selectedCharacter, selectedPet: z.selectedPet, selectedLevel: z.selectedLevel, equippedWeapon: z.equippedWeapon, vaelUltiMode: z.vaelUltiMode, completedLevels: z.completedLevels, bestTimesByLevel: z.bestTimesByLevel, progression: s, armory, equipMods, graphicsQuality: z.graphicsQuality, cameraSensitivity: camSens, muted: z.muted, isFullscreen: i, eventBanner: z.eventBanner, unclaimedMissionsCount, achievementBadges, onSavePlayerName: handleSavePlayerName, onSelectMode: setSelectedMode, onSelectCharacter: pe, onSelectPet: fe, onSelectLevel: Re, onSelectWeapon: It, onSelectVaelUltiMode: zt, onChangeGraphicsQuality: I, onChangeCameraSensitivity: onChangeCamSens, onOpenCoopLobby: () => {
+  }, []), questMachine = React.useMemo(() => computeQuestMachineState({
+    status: z.status,
+    coopMode: z.coopMode,
+    matchMode: z.coopMatchMode,
+    levelId: z.selectedLevel,
+    relicsCollected: z.relicsCollected,
+    defeatedCount: z.defeatedCount,
+    bossDefeatedCount: z.bossDefeatedCount,
+    sealsLit: z.sealsLit,
+    dragonEggCollected: z.dragonEggCollected,
+    checkpointsReachedCount: Array.isArray(z.checkpointsReached) ? z.checkpointsReached.length : 0,
+    checkpointTotal: z.checkpointTotal || 0,
+    runeSwitchActivated: z.runeSwitchActivated,
+    portalAwakened: z.portalAwakened
+  }), [z.status, z.coopMode, z.coopMatchMode, z.selectedLevel, z.relicsCollected, z.defeatedCount, z.bossDefeatedCount, z.sealsLit, z.dragonEggCollected, z.checkpointsReached, z.checkpointTotal, z.runeSwitchActivated, z.portalAwakened]), Yt = questMachine.steps;
+  return (0, $r.jsxs)("main", { className: "relative w-full h-full overflow-hidden bg-[#0b0e14]", children: [(0, $r.jsx)(ZL, { status: z.status, paused: p || m || w || showEquipment || showShop || showMissionsModal || showBackupModal, selectedCharacter: z.selectedCharacter, selectedPet: z.selectedPet, selectedLevel: z.selectedLevel, equippedWeapon: z.equippedWeapon, equipmentVisuals: equipMods.visuals, vaelUltiMode: z.vaelUltiMode, charStats: ie, petStats: de, portalAwakened: z.portalAwakened, bossDefeated: z.bossDefeated, needsHeal: z.health < z.maxHealth, muted: z.muted, graphicsQuality: z.graphicsQuality, cameraSensitivity: camSens, coopMode: z.coopMode, coopMatchMode: z.coopMatchMode, isCoopHost: fi.getIsHost(), coopSnapshot: N, localCoopPlayerId: V, downed: z.downed, onRelicCollected: Be, onEnemyDefeated: ha, onBossRespawned: ae, onHealPickup: Ca, onDamageTaken: ga, onPortalReached: ra, onEventMessage: Se, onTickHud: Ze, onWebglStateChange: Nt, onPlayerMoveSync: At, onCoopActionIntent: Ft, onCoopHitEnemy: lt, onCoopDestroyObstacle: aa, onCoopPvpHit: handleCoopPvpHit, onCoopSyncHostWorld: handleCoopSyncHostWorld, onCoopSealLit: handleCoopSealLit, onCoopCollectDragonEgg: handleCoopCollectDragonEgg, onCoopCheckpointReached: handleCoopCheckpointReached, onCheckpointReached: handleCheckpointReached, onArenaSealLit: handleArenaSealLit, onDragonEggSpawned: handleDragonEggSpawned, onDragonEggCollected: handleDragonEggCollected, controlsRef: t }), z.status === "menu" && !p && (0, $r.jsx)(o3, { playerName: d, profileReady, selectedMode, selectedCharacter: z.selectedCharacter, selectedPet: z.selectedPet, selectedLevel: z.selectedLevel, equippedWeapon: z.equippedWeapon, vaelUltiMode: z.vaelUltiMode, completedLevels: z.completedLevels, bestTimesByLevel: z.bestTimesByLevel, progression: s, armory, equipMods, graphicsQuality: z.graphicsQuality, cameraSensitivity: camSens, muted: z.muted, isFullscreen: i, eventBanner: z.eventBanner, unclaimedMissionsCount, achievementBadges, onSavePlayerName: handleSavePlayerName, onSelectMode: setSelectedMode, onSelectCharacter: pe, onSelectPet: fe, onSelectLevel: Re, onSelectWeapon: It, onSelectVaelUltiMode: zt, onChangeGraphicsQuality: I, onChangeCameraSensitivity: onChangeCamSens, onOpenCoopLobby: () => {
     H(null), x(true), fi.connect();
   }, onStartGame: fa, onOpenEquipmentModal: () => {
     setShowShop(false), setShowEquipment(true);
-  }, onOpenShopModal: (tab) => openShopAt(typeof tab === "string" ? tab : "character"), onOpenUpgradeModal: () => M(true), onOpenMissionsModal: () => setShowMissionsModal(true), onOpenBackupModal: () => setShowBackupModal(true), onOpenUiEditor: () => f(true), onToggleMute: ne, onToggleFullscreen: Ve }), a && (0, $r.jsx)(n3, { hud: z, uiLayout: u, isEditingUi: p, selectedWidget: se, onWidgetDragStart: rt, onMoveInput: $e, onAttack: He, onJump: ht, onDash: xt, onWeaponSkill: ke, onSkill: Ae, onShield: yt, onUlti: X }), (0, $r.jsx)(t3, { hud: z, quests: Yt, touchMode: a, isFullscreen: i, uiLayout: u, isEditingUi: p, selectedWidget: se, localCoopPlayerId: V, isCoopHost: fi.getIsHost(), coopConnectionStatus: S, cameraSensitivity: camSens, quickGuideDismissed, onDismissQuickGuide: handleDismissQuickGuide, playerName: d, onChangeCameraSensitivity: onChangeCamSens, onWidgetDragStart: rt, onOpenUiEditor: () => f(true), onOpenUpgradeModal: () => M(true), onOpenEquipmentModal: () => {
+  }, onOpenShopModal: (tab) => openShopAt(typeof tab === "string" ? tab : "character"), onOpenUpgradeModal: () => M(true), onOpenMissionsModal: () => setShowMissionsModal(true), onOpenBackupModal: () => setShowBackupModal(true), onOpenUiEditor: () => f(true), onToggleMute: ne, onToggleFullscreen: Ve }), a && (0, $r.jsx)(n3, { hud: z, uiLayout: u, isEditingUi: p, selectedWidget: se, onWidgetDragStart: rt, onMoveInput: $e, onAttack: He, onJump: ht, onDash: xt, onWeaponSkill: ke, onSkill: Ae, onShield: yt, onUlti: X }), (0, $r.jsx)(t3, { hud: z, quests: Yt, questMachine, touchMode: a, isFullscreen: i, uiLayout: u, isEditingUi: p, selectedWidget: se, localCoopPlayerId: V, isCoopHost: fi.getIsHost(), coopConnectionStatus: S, cameraSensitivity: camSens, quickGuideDismissed, onDismissQuickGuide: handleDismissQuickGuide, playerName: d, onChangeCameraSensitivity: onChangeCamSens, onWidgetDragStart: rt, onOpenUiEditor: () => f(true), onOpenUpgradeModal: () => M(true), onOpenEquipmentModal: () => {
     setShowShop(false), setShowEquipment(true);
   }, onOpenShopModal: () => openShopAt("character"), onToggleTouchMode: ue, onToggleFullscreen: Ve, onSelectVaelUltiMode: zt, onChangeGraphicsQuality: I, onReviveAlly: he, onInteract: () => t.current?.triggerInteract?.(), onBeginFromBriefing: jt, onRestart: me, onRematch: handleRematch, onReturnToMenu: ze, onNextLevel: at, onResetCamera: ot, onAttack: He, onJump: ht, onDash: xt, onWeaponSkill: ke, onSkill: Ae, onShield: yt, onUlti: X, onToggleMute: ne }), p && (0, $r.jsx)(s3, { layout: u, touchMode: a, selectedWidget: se, onSelectWidget: O, onChangeWidget: Wt, onApplyPreset: Qt, onResetAll: () => h(() => Object.fromEntries(Object.entries(zl).map(([k, v]) => [k, { ...v }]))), onToggleTouchPreview: ue, onClose: () => f(false), dragStateRef: Z }), m && (0, $r.jsx)(l3, { progression: s, armory, selectedCharacter: z.selectedCharacter, selectedPet: z.selectedPet, onSelectCharacter: pe, onSelectPet: fe, onOpenShopTab: openShopAt, onTrainCharacter: K, onUpgradeCharacter: Pe, onResetCharacterUpgrades: Ue, onTrainPet: ee, onUpgradePet: Ge, onResetPetUpgrades: nt, onClose: () => M(false) }), showEquipment && (0, $r.jsx)(EquipmentModal, { armory, equipMods, selectedCharacter: z.selectedCharacter, equippedWeapon: z.equippedWeapon, selectedPet: z.selectedPet, vaelUltiMode: z.vaelUltiMode, graphicsQuality: z.graphicsQuality, gameStatus: z.status, onSelectCharacter: pe, onSelectPet: fe, onSelectWeapon: It, onSelectVaelUltiMode: zt, onEquipItem: handleEquipItem, onBuyItem: handleBuyEquipmentItem, onHatchDragonEgg: handleHatchDragonEgg, onOpenShop: (tab) => openShopAt(typeof tab === "string" ? tab : "equipment"), onStartExpedition: handleStartFromEquipment, onClose: () => setShowEquipment(false) }), showShop && (0, $r.jsx)(ShopModal, { armory, initialTab: shopInitialTab, selectedCharacter: z.selectedCharacter, selectedPet: z.selectedPet, equippedWeapon: z.equippedWeapon, feedback: shopFeedback, onBuyUnlock: handleBuyUnlock, onBuyItem: handleBuyEquipmentItem, onEquipItem: handleEquipItem, onBuyPassive: handleBuyPassiveUpgrade, onHatchDragonEgg: handleHatchDragonEgg, onOpenEquipment: () => {
     setShowShop(false), setShowEquipment(true);

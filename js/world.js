@@ -287,7 +287,7 @@ function mS(t) {
 function Vt(t, e, a = CL) {
   return vo(a, t, e);
 }
-var o8 = [{ x: 22.8, z: -7.6, yaw: Math.atan2(36, -12) }, { x: 17.3, z: -18.3, yaw: Math.atan2(34, -36) }, { x: 12.2, z: 21.1, yaw: Math.atan2(22, 38) }], _gfxProfiles = { low: { dprMobile: 1.0, dprDesktop: 1.2, shadows: false, shadowSize: 512, shadowFrustum: 16, shadowStride: 0, terrainSegs: 60, texSize: 256, texDots: 0.35, anisoCap: 1, fireflies: 18, fireflyStride: 3, sparks: 14, cameraFar: 145, skyFx: 0, clearcoat: 0, hudMs: 145, aiLodSq: 484, aiFarStride: 4, playFpsMobile: 36, playFpsDesktop: 60, menuFps: 22 }, medium: { dprMobile: 1.25, dprDesktop: 1.5, shadows: true, shadowSize: 512, shadowFrustum: 20, shadowStride: 2, terrainSegs: 92, texSize: 384, texDots: 0.65, anisoCap: 4, fireflies: 38, fireflyStride: 2, sparks: 24, cameraFar: 180, skyFx: 0.7, clearcoat: 0.5, hudMs: 110, aiLodSq: 784, aiFarStride: 3, playFpsMobile: 60, playFpsDesktop: 60, menuFps: 30 }, high: { dprMobile: 1.25, dprDesktop: 1.5, shadows: true, shadowSize: 768, shadowFrustum: 22, shadowStride: 2, terrainSegs: 112, texSize: 512, texDots: 0.9, anisoCap: 4, fireflies: 68, fireflyStride: 1, sparks: 38, cameraFar: 205, skyFx: 1, clearcoat: 0.85, hudMs: 95, aiLodSq: 1225, aiFarStride: 2, playFpsMobile: 60, playFpsDesktop: 60, menuFps: 32 } }, _groundTexCache = /* @__PURE__ */ new Map();
+var o8 = [{ x: 22.8, z: -7.6, yaw: Math.atan2(36, -12) }, { x: 17.3, z: -18.3, yaw: Math.atan2(34, -36) }, { x: 12.2, z: 21.1, yaw: Math.atan2(22, 38) }], _gfxProfiles = { low: { dprMobile: 1.0, dprDesktop: 1.2, shadows: false, shadowSize: 512, shadowFrustum: 16, shadowStride: 0, terrainSegs: 60, texSize: 256, texDots: 0.35, anisoCap: 1, fireflies: 18, fireflyStride: 3, sparks: 14, cameraFar: 145, skyFx: 0, clearcoat: 0, hudMs: 145, aiLodSq: 484, aiDormantSq: 1156, aiFarStride: 4, propCullSq: 1600, fxCullSq: 961, cullStride: 4, playFpsMobile: 36, playFpsDesktop: 60, menuFps: 22 }, medium: { dprMobile: 1.25, dprDesktop: 1.5, shadows: true, shadowSize: 512, shadowFrustum: 20, shadowStride: 2, terrainSegs: 92, texSize: 384, texDots: 0.65, anisoCap: 4, fireflies: 38, fireflyStride: 2, sparks: 24, cameraFar: 180, skyFx: 0.7, clearcoat: 0.5, hudMs: 110, aiLodSq: 784, aiDormantSq: 1681, aiFarStride: 3, propCullSq: 2401, fxCullSq: 1521, cullStride: 3, playFpsMobile: 60, playFpsDesktop: 60, menuFps: 30 }, high: { dprMobile: 1.25, dprDesktop: 1.5, shadows: true, shadowSize: 768, shadowFrustum: 22, shadowStride: 2, terrainSegs: 112, texSize: 512, texDots: 0.9, anisoCap: 4, fireflies: 68, fireflyStride: 1, sparks: 38, cameraFar: 205, skyFx: 1, clearcoat: 0.85, hudMs: 95, aiLodSq: 1225, aiDormantSq: 2304, aiFarStride: 2, propCullSq: 3844, fxCullSq: 2601, cullStride: 2, playFpsMobile: 60, playFpsDesktop: 60, menuFps: 32 } }, _groundTexCache = /* @__PURE__ */ new Map();
 function _markShared(obj) {
   return obj && ((obj.userData || (obj.userData = {})).shared = true), obj;
 }
@@ -1032,12 +1032,18 @@ function RL(t, e, a, n = "valley_dawn", initQ = "high") {
     return runMapCtrl.group;
   }, rebuildBiome: (d, force = false) => {
     (force || d !== s) && x(d);
-  }, regenerateRunMap: (biomeId = s, seed = null) => {
-    return runMapCtrl.regenerate(biomeId || s, seed);
+  }, regenerateRunMap: (biomeId = s, seed = null, levelId = 1) => {
+    return runMapCtrl.regenerate(biomeId || s, seed, levelId);
   }, setRunProgress: (progressState) => {
     return runMapCtrl.setProgress(progressState);
-  }, updateDynamicMap: (dt, elapsed) => {
-    runMapCtrl.update(dt, elapsed);
+  }, updateDynamicMap: (dt, elapsed, playerX = 0, playerZ = 0, quality = curQ) => {
+    runMapCtrl.update(dt, elapsed, playerX, playerZ, quality || curQ);
+  }, getCheckpoints: () => {
+    return runMapCtrl.getCheckpoints();
+  }, activateCheckpoint: (cpId) => {
+    return runMapCtrl.activateCheckpoint(cpId);
+  }, syncCheckpoints: (reachedIds) => {
+    return runMapCtrl.syncCheckpoints(reachedIds);
   }, getRunLayoutSummary: () => {
     return runMapCtrl.getSummary();
   }, disposeRunMap: () => {
@@ -1107,6 +1113,14 @@ function createProceduralRunMapController(parentGroup, isSoftwareGl = false) {
     bridgeRail: _markShared(new We(0.12, 0.12, _spanL)),
     brazierBowl: _markShared(new kt(0.36, 0.2, 0.32, 6)),
     brazierFlame: _markShared(new Ut(0.2, 0.48, 5)),
+    cpBase: _markShared(new kt(2.15, 2.45, 0.26, 10)),
+    cpRing: _markShared(new ln(1.92, 0.08, 6, 20)),
+    cpPillar: _markShared(new kt(0.22, 0.28, 2.1, 6)),
+    cpLintel: _markShared(new We(3.65, 0.3, 0.52)),
+    cpCrystal: _markShared(new Ma(0.34, 0)),
+    cpBeam: _markShared(new kt(0.22, 0.65, 11.5, 10, 1, true)),
+    signPost: _markShared(new kt(0.2, 0.28, 2.2, 6)),
+    signArrow: _markShared(new Ut(0.36, 0.92, 4)),
   };
 
   const _runTex = getProceduralTextureSet(4);
@@ -1116,6 +1130,9 @@ function createProceduralRunMapController(parentGroup, isSoftwareGl = false) {
     wall: _markShared(new qe({ color: 0x526074, map: _runTex.carvedStone, roughness: 0.82, metalness: 0.16, flatShading: true })),
     brazierMetal: _markShared(new qe({ color: 0xd4a94e, map: _runTex.goldMetal, roughness: 0.34, metalness: 0.78, flatShading: true })),
     brazierFlame: _markShared(new qe({ color: 0xfbbf24, emissive: 0xf97316, emissiveIntensity: 1.85, roughness: 0.2, metalness: 0.05, flatShading: true })),
+    cpDormant: _markShared(new qe({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.75, roughness: 0.24, metalness: 0.35, flatShading: true })),
+    cpActive: _markShared(new qe({ color: 0x34d399, emissive: 0x10b981, emissiveIntensity: 1.55, roughness: 0.18, metalness: 0.3, flatShading: true })),
+    cpBeam: _markShared(new sa({ color: 0x34d399, transparent: true, opacity: 0.2, side: la, depthWrite: false })),
     guide: _markShared(
       new qe({
         color: 0x38bdf8,
@@ -1163,6 +1180,8 @@ function createProceduralRunMapController(parentGroup, isSoftwareGl = false) {
   let disposed = false;
   let currentSeed = 0;
   let currentBiome = "valley_dawn";
+  let currentLevelId = 1;
+  let _cullTick = 0;
   let runColliders = [];
   let dynamicBridges = [];
   let shiftingWalls = [];
@@ -1170,6 +1189,8 @@ function createProceduralRunMapController(parentGroup, isSoftwareGl = false) {
   let guideMaterials = [];
   let floatingRunCrystals = [];
   let brazierFlames = [];
+  let checkpoints = [];
+  let cullables = [];
   let roomSummaries = [];
   let lastProgress = {
     switchActivated: false,
@@ -1192,7 +1213,10 @@ function createProceduralRunMapController(parentGroup, isSoftwareGl = false) {
     guideMaterials = [];
     floatingRunCrystals = [];
     brazierFlames = [];
+    checkpoints = [];
+    cullables = [];
     roomSummaries = [];
+    _cullTick = 0;
   };
 
   const getBaseGround = (biomeId, x, z) => {
@@ -1269,10 +1293,11 @@ function createProceduralRunMapController(parentGroup, isSoftwareGl = false) {
     return surface;
   };
 
-  const regenerate = (biomeId = "valley_dawn", explicitSeed = null) => {
+  const regenerate = (biomeId = "valley_dawn", explicitSeed = null, levelId = 1) => {
     if (disposed) return getSummary();
     clearRunGroup();
     currentBiome = biomeId;
+    currentLevelId = Math.max(1, Math.min(20, Number(levelId) || 1));
     _runSeedCounter += 1;
     currentSeed =
       typeof explicitSeed === "number"
@@ -1752,7 +1777,10 @@ function createProceduralRunMapController(parentGroup, isSoftwareGl = false) {
         });
       }
 
-      // Batu cahaya penunjuk jalur dari pusat sanctuary menuju setiap ruangan prosedural
+      // Daftarkan modul ruangan ke daftar culling spasial berdasarkan jarak pemain
+      cullables.push({ obj: roomGroup, x: slot.x, z: slot.z, radiusPad: 12 });
+
+      // Batu cahaya & tugu petunjuk arah jalur petualangan menuju ruangan prosedural
       const steps = 3;
       for (let st = 1; st <= steps; st++) {
         const frac = (st / (steps + 1)) * 0.72 + 0.18;
@@ -1768,8 +1796,19 @@ function createProceduralRunMapController(parentGroup, isSoftwareGl = false) {
         const gGem = new T(geoPool.guideGem, guideMat);
         gGem.position.y = 0.32;
         node.add(gBase, gGem);
+        if (st === 2) {
+          // Landmark tugu arah ringan menunjuk keluar ke zona relik
+          const post = new T(geoPool.signPost, wallMat);
+          post.position.set(0.85, 1.1, 0);
+          const arrow = new T(geoPool.signArrow, trimMat);
+          arrow.position.set(0.85, 2.25, 0);
+          arrow.rotation.x = Math.PI / 2;
+          arrow.rotation.z = -slot.yaw;
+          node.add(post, arrow);
+        }
         runRoot.add(node);
-        floatingRunCrystals.push({ mesh: gGem, baseY: 0.32, phase: idx * 2 + st * 0.7 });
+        cullables.push({ obj: node, x: gx, z: gz, radiusPad: 5 });
+        floatingRunCrystals.push({ mesh: gGem, baseY: 0.32, phase: idx * 2 + st * 0.7, wx: gx, wz: gz });
       }
 
       roomSummaries.push({
@@ -1778,6 +1817,74 @@ function createProceduralRunMapController(parentGroup, isSoftwareGl = false) {
         x: Number(slot.x.toFixed(1)),
         z: Number(slot.z.toFixed(1)),
         yaw: Number(slot.yaw.toFixed(2)),
+      });
+    });
+
+    // Pos Checkpoint Progres Petualangan Reruntuhan & Kuil Penjaga Relik (2-3 pos menuju Altar/Bos/Level 10)
+    const cpDefs =
+      biomeId === "sky_throne"
+        ? [
+            { id: "cp_gate", name: "Pos Gerbang Kuil Langit", x: 0, z: -13.5 },
+            { id: "cp_east", name: "Pos Jembatan Reruntuhan", x: 14.2, z: -1.2 },
+            { id: "cp_sanctum", name: currentLevelId === 10 ? "Pos Lingkar Segel Naga" : "Pos Altar Kuil Langit", x: 0, z: -26.5 },
+          ]
+        : [
+            { id: "cp_gate", name: "Pos Gerbang Reruntuhan", x: 0, z: -10.5 },
+            { id: "cp_mid", name: "Pos Jalur Kuil Relik", x: 18.5, z: -14.5 },
+            { id: "cp_sanctum", name: currentLevelId === 10 ? "Pos Lingkar Segel Naga" : "Pos Altar Penjaga", x: -17.5, z: -22.5 },
+          ];
+
+    cpDefs.forEach((def, cIdx) => {
+      if (biomeId === "sky_throne" && SL(def.x, def.z) === null) return;
+      const cy = getBaseGround(biomeId, def.x, def.z);
+      const cpRoot = new Ne();
+      cpRoot.position.set(def.x, cy, def.z);
+      const base = new T(geoPool.cpBase, stoneMat);
+      base.position.y = 0.13;
+      base.receiveShadow = true;
+      const ring = new T(geoPool.cpRing, matPool.cpDormant);
+      ring.rotation.x = Math.PI / 2;
+      ring.position.y = 0.28;
+      const pilL = new T(geoPool.cpPillar, wallMat);
+      pilL.position.set(-1.55, 1.15, 0);
+      const pilR = new T(geoPool.cpPillar, wallMat);
+      pilR.position.set(1.55, 1.15, 0);
+      const lintel = new T(geoPool.cpLintel, trimMat);
+      lintel.position.set(0, 2.32, 0);
+      const crys = new T(geoPool.cpCrystal, matPool.cpDormant);
+      crys.position.y = 1.68;
+      const beam = new T(geoPool.cpBeam, matPool.cpBeam);
+      beam.position.y = 5.95;
+      beam.visible = false;
+      cpRoot.add(base, ring, pilL, pilR, lintel, crys, beam);
+      runRoot.add(cpRoot);
+      registerWalkableSurface({
+        x: def.x,
+        z: def.z,
+        yaw: 0,
+        halfW: 2.1,
+        halfL: 2.1,
+        baseY: cy,
+        topY: cy + 0.26,
+        walkable: true,
+        rampSlope: true,
+        rampLength: 0.7,
+      });
+      cullables.push({ obj: cpRoot, x: def.x, z: def.z, radiusPad: 10 });
+      checkpoints.push({
+        id: def.id,
+        name: def.name,
+        order: cIdx + 1,
+        x: def.x,
+        z: def.z,
+        y: cy,
+        radius: 3.6,
+        activated: false,
+        root: cpRoot,
+        ringMesh: ring,
+        crystalMesh: crys,
+        beamMesh: beam,
+        phase: cIdx * 1.6,
       });
     });
 
@@ -1791,6 +1898,42 @@ function createProceduralRunMapController(parentGroup, isSoftwareGl = false) {
 
     return getSummary();
   };
+
+  const activateCheckpoint = (cpId) => {
+    const cp = checkpoints.find((c) => c.id === cpId);
+    if (!cp || cp.activated) return null;
+    cp.activated = true;
+    cp.ringMesh.material = matPool.cpActive;
+    cp.crystalMesh.material = matPool.cpActive;
+    cp.beamMesh.visible = true;
+    return { id: cp.id, name: cp.name, order: cp.order, x: cp.x, z: cp.z, y: cp.y, total: checkpoints.length };
+  };
+
+  const syncCheckpoints = (reachedIds = []) => {
+    const reached = new Set(Array.isArray(reachedIds) ? reachedIds : []);
+    for (let i = 0; i < checkpoints.length; i++) {
+      const cp = checkpoints[i];
+      const active = reached.has(cp.id);
+      if (cp.activated !== active) {
+        cp.activated = active;
+        cp.ringMesh.material = active ? matPool.cpActive : matPool.cpDormant;
+        cp.crystalMesh.material = active ? matPool.cpActive : matPool.cpDormant;
+        cp.beamMesh.visible = active;
+      }
+    }
+  };
+
+  const getCheckpoints = () =>
+    checkpoints.map((cp) => ({
+      id: cp.id,
+      name: cp.name,
+      order: cp.order,
+      x: cp.x,
+      z: cp.z,
+      y: cp.y,
+      radius: cp.radius,
+      activated: cp.activated,
+    }));
 
   const setProgress = (progressState = {}) => {
     const switchActivated = Boolean(progressState.switchActivated);
@@ -1835,8 +1978,26 @@ function createProceduralRunMapController(parentGroup, isSoftwareGl = false) {
     return { newlyTriggeredEvents };
   };
 
-  const update = (dt, elapsed = 0) => {
+  const update = (dt, elapsed = 0, playerX = 0, playerZ = 0, quality = "medium") => {
     const safeDt = Math.min(Math.max(dt || 0, 0), 0.1);
+    const prof = _gfxProfiles[quality] || _gfxProfiles.medium;
+    const propCullSq = prof.propCullSq || 2401;
+    const fxCullSq = prof.fxCullSq || 1521;
+    const cullStride = prof.cullStride || 3;
+
+    // 0) Distance/zone culling periodik ringan (tanpa alokasi) untuk objek/ruangan jauh di HP
+    _cullTick = (_cullTick + 1) % cullStride;
+    if (_cullTick === 0 && cullables.length > 0) {
+      for (let i = 0; i < cullables.length; i++) {
+        const entry = cullables[i];
+        const dx = entry.x - playerX;
+        const dz = entry.z - playerZ;
+        const pad = entry.radiusPad || 8;
+        const maxR = Math.sqrt(propCullSq) + pad;
+        const inZone = dx * dx + dz * dz <= maxR * maxR;
+        if (entry.obj.visible !== inZone) entry.obj.visible = inZone;
+      }
+    }
 
     // 1) Animasi halus Dinding Segel Bergeser + perbarui status kolider
     for (let i = 0; i < shiftingWalls.length; i++) {
@@ -1912,17 +2073,37 @@ function createProceduralRunMapController(parentGroup, isSoftwareGl = false) {
       gm.emissiveIntensity = St.damp(gm.emissiveIntensity, targetEmissive, 4.5, safeDt);
     }
 
-    // 5) Rotasi & melayang ringan kristal dekorasi ruangan + kedip api obor reruntuhan
+    // 5) Rotasi & melayang kristal/api/checkpoint hanya dalam zona aktif (fxCullSq) agar hemat CPU HP
     for (let i = 0; i < floatingRunCrystals.length; i++) {
       const fc = floatingRunCrystals[i];
+      if (fc.wx !== undefined) {
+        const dx = fc.wx - playerX;
+        const dz = fc.wz - playerZ;
+        if (dx * dx + dz * dz > fxCullSq) continue;
+      }
       fc.mesh.rotation.y += safeDt * 1.4;
       fc.mesh.position.y = fc.baseY + Math.sin(elapsed * 2.2 + fc.phase) * 0.08;
     }
     for (let i = 0; i < brazierFlames.length; i++) {
       const bf = brazierFlames[i];
+      const pPos = bf.mesh.parent?.position;
+      if (pPos) {
+        const dx = pPos.x - playerX;
+        const dz = pPos.z - playerZ;
+        if (dx * dx + dz * dz > fxCullSq) continue;
+      }
       const flick = 0.92 + Math.sin(elapsed * 9.5 + bf.phase) * 0.12 + Math.cos(elapsed * 14.2 + bf.phase * 1.7) * 0.06;
       bf.mesh.scale.set(0.95 + (1 - flick) * 0.2, flick, 0.95 + (1 - flick) * 0.2);
       bf.mesh.rotation.y += safeDt * 1.8;
+    }
+    for (let i = 0; i < checkpoints.length; i++) {
+      const cp = checkpoints[i];
+      const dx = cp.x - playerX;
+      const dz = cp.z - playerZ;
+      if (dx * dx + dz * dz > fxCullSq) continue;
+      cp.crystalMesh.rotation.y += safeDt * (cp.activated ? 2.4 : 1.1);
+      cp.crystalMesh.position.y = 1.68 + Math.sin(elapsed * (cp.activated ? 3.2 : 1.8) + cp.phase) * 0.1;
+      cp.ringMesh.rotation.z += safeDt * (cp.activated ? 1.8 : 0.65);
     }
   };
 
@@ -1936,6 +2117,9 @@ function createProceduralRunMapController(parentGroup, isSoftwareGl = false) {
       matPool.wall.dispose();
       matPool.brazierMetal.dispose();
       matPool.brazierFlame.dispose();
+      matPool.cpDormant.dispose();
+      matPool.cpActive.dispose();
+      matPool.cpBeam.dispose();
       matPool.guide.dispose();
       matPool.gateSeam.dispose();
       matPool.bridges.forEach((m) => m.dispose());
@@ -1947,8 +2131,11 @@ function createProceduralRunMapController(parentGroup, isSoftwareGl = false) {
   const getSummary = () => ({
     seed: currentSeed,
     biomeId: currentBiome,
+    levelId: currentLevelId,
     roomCount: roomSummaries.length,
     rooms: roomSummaries,
+    checkpointCount: checkpoints.length,
+    cullableCount: cullables.length,
     bridgeCount: dynamicBridges.length,
     shiftingWallCount: shiftingWalls.length,
     terraceCount: movingTerraces.length,
@@ -1956,7 +2143,7 @@ function createProceduralRunMapController(parentGroup, isSoftwareGl = false) {
     surfaceCount: _activeRunSurfaces.length,
     groupChildCount: group.children.length,
     sharedGeometryCount: Object.keys(geoPool).length,
-    sharedMaterialCount: 5 + matPool.bridges.length + matPool.rails.length,
+    sharedMaterialCount: 8 + matPool.bridges.length + matPool.rails.length,
   });
 
   return {
@@ -1964,6 +2151,9 @@ function createProceduralRunMapController(parentGroup, isSoftwareGl = false) {
     regenerate,
     setProgress,
     update,
+    getCheckpoints,
+    activateCheckpoint,
+    syncCheckpoints,
     getColliders: () => runColliders,
     getSummary,
     dispose: disposeAll,
