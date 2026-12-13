@@ -58,6 +58,10 @@ import {
   createPetModel as Zy,
   applyPetSkin as jy
 } from "./entities.js";
+import {
+  buildRoomInviteUrl,
+  getConnectionStatusLabel
+} from "./coop.js";
 var Qm = React, t1 = React, JL = (t) => t.replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase(), f8 = (t) => t.replace(/^([A-Z])|[\s-_]+(\w)/g, (e, a, n) => n ? n.toUpperCase() : a.toLowerCase()), xS = (t) => {
   let e = f8(t);
   return e.charAt(0).toUpperCase() + e.slice(1);
@@ -75,12 +79,12 @@ function yS({ minimap: t, compact: e = false }) {
   };
   return (0, Hi.jsxs)("div", { className: "relative rounded-full ruins-hud shadow-lg select-none overflow-hidden", style: { width: a, height: a }, "aria-label": "Minimap Radar", children: [(0, Hi.jsxs)("svg", { width: a, height: a, viewBox: `0 0 ${a} ${a}`, className: "block", children: [(0, Hi.jsx)("circle", { cx: n, cy: n, r: n - 3, fill: "none", stroke: "rgba(245,190,86,0.28)", strokeWidth: 1 }), (0, Hi.jsx)("circle", { cx: n, cy: n, r: (n - 3) * 0.55, fill: "none", stroke: "rgba(148,163,184,0.16)", strokeWidth: 1 }), (0, Hi.jsx)("line", { x1: n, y1: 4, x2: n, y2: a - 4, stroke: "rgba(148,163,184,0.12)", strokeWidth: 1 }), (0, Hi.jsx)("line", { x1: 4, y1: n, x2: a - 4, y2: n, stroke: "rgba(148,163,184,0.12)", strokeWidth: 1 }), (0, Hi.jsx)("polygon", { points: `${n},${n} ${n - 16},10 ${n + 16},10`, fill: "rgba(251,191,36,0.12)" }), t.markers.map((u) => {
     let { cx: h, cy: p, clamped: f } = c(u.x, u.z);
-    return u.kind === "portal" ? (0, Hi.jsxs)("g", { children: [(0, Hi.jsx)("circle", { cx: h, cy: p, r: 5.2, fill: "none", stroke: "#f59e0b", strokeWidth: 1.6 }), (0, Hi.jsx)("circle", { cx: h, cy: p, r: 2.3, fill: "#fde68a" })] }, u.id) : u.kind === "boss" ? (0, Hi.jsx)("polygon", { points: `${h},${p - 4.6} ${h + 4.4},${p} ${h},${p + 4.6} ${h - 4.4},${p}`, fill: u.colorHex, stroke: "#fff1f2", strokeWidth: 0.9 }, u.id) : u.kind === "relic" ? (0, Hi.jsx)("rect", { x: h - 2.6, y: p - 2.6, width: 5.2, height: 5.2, transform: `rotate(45 ${h} ${p})`, fill: u.colorHex, stroke: "#0f172a", strokeWidth: 0.7, opacity: f ? 0.9 : 1 }, u.id) : u.kind === "ally" ? (0, Hi.jsx)("circle", { cx: h, cy: p, r: 3.2, fill: u.colorHex, stroke: "#ffffff", strokeWidth: 0.9 }, u.id) : u.kind === "campfire" || u.kind === "altar" ? (0, Hi.jsx)("circle", { cx: h, cy: p, r: 2.5, fill: u.colorHex, opacity: 0.85 }, u.id) : (0, Hi.jsx)("circle", { cx: h, cy: p, r: 2, fill: u.colorHex, opacity: f ? 0.65 : 0.92 }, u.id);
+    return u.kind === "portal" ? (0, Hi.jsxs)("g", { children: [(0, Hi.jsx)("circle", { cx: h, cy: p, r: 5.2, fill: "none", stroke: "#f59e0b", strokeWidth: 1.6 }), (0, Hi.jsx)("circle", { cx: h, cy: p, r: 2.3, fill: "#fde68a" })] }, u.id) : u.kind === "egg" ? (0, Hi.jsxs)("g", { children: [(0, Hi.jsx)("circle", { cx: h, cy: p, r: 4.8, fill: "none", stroke: "#fde047", strokeWidth: 1.4 }), (0, Hi.jsx)("circle", { cx: h, cy: p, r: 2.5, fill: "#f59e0b", stroke: "#fef9c3", strokeWidth: 0.7 })] }, u.id) : u.kind === "seal" ? (0, Hi.jsx)("rect", { x: h - 3.1, y: p - 3.1, width: 6.2, height: 6.2, transform: `rotate(45 ${h} ${p})`, fill: u.colorHex, stroke: "#f8fafc", strokeWidth: 0.9 }, u.id) : u.kind === "boss" ? (0, Hi.jsx)("polygon", { points: `${h},${p - 4.6} ${h + 4.4},${p} ${h},${p + 4.6} ${h - 4.4},${p}`, fill: u.colorHex, stroke: "#fff1f2", strokeWidth: 0.9 }, u.id) : u.kind === "relic" ? (0, Hi.jsx)("rect", { x: h - 2.6, y: p - 2.6, width: 5.2, height: 5.2, transform: `rotate(45 ${h} ${p})`, fill: u.colorHex, stroke: "#0f172a", strokeWidth: 0.7, opacity: f ? 0.9 : 1 }, u.id) : u.kind === "ally" ? (0, Hi.jsx)("circle", { cx: h, cy: p, r: 3.2, fill: u.colorHex, stroke: "#ffffff", strokeWidth: 0.9 }, u.id) : u.kind === "campfire" || u.kind === "altar" ? (0, Hi.jsx)("circle", { cx: h, cy: p, r: 2.5, fill: u.colorHex, opacity: 0.85 }, u.id) : (0, Hi.jsx)("circle", { cx: h, cy: p, r: 2, fill: u.colorHex, opacity: f ? 0.65 : 0.92 }, u.id);
   }), (0, Hi.jsx)("polygon", { points: `${n},${n - 5} ${n + 3.8},${n + 4} ${n},${n + 1.8} ${n - 3.8},${n + 4}`, fill: "#fef3c7", stroke: "#0f172a", strokeWidth: 0.8 })] }), (0, Hi.jsx)("div", { className: "pointer-events-none absolute bottom-1 left-1/2 -translate-x-1/2 text-[9px] font-bold tracking-wider uppercase text-amber-200/90", children: t.portalAwakened ? "Gerbang" : "Radar" })] });
 }
 var Ce = jsxRuntime;
 function a1({ id: t, className: e = "w-11 h-11" }) {
-  return t === "ranger" ? (0, Ce.jsxs)("svg", { viewBox: "0 0 64 64", className: e, fill: "none", "aria-hidden": "true", children: [(0, Ce.jsx)("defs", { children: (0, Ce.jsxs)("radialGradient", { id: "kael-bg", cx: "50%", cy: "40%", r: "65%", children: [(0, Ce.jsx)("stop", { offset: "0%", stopColor: "#10b981", stopOpacity: "0.45" }), (0, Ce.jsx)("stop", { offset: "100%", stopColor: "#064e3b", stopOpacity: "0.92" })] }) }), (0, Ce.jsx)("rect", { width: "64", height: "64", rx: "14", fill: "url(#kael-bg)" }), (0, Ce.jsx)("path", { d: "M16 56 C18 42 24 38 32 38 C40 38 46 42 48 56 Z", fill: "#065f46", stroke: "#34d399", strokeWidth: "1.6" }), (0, Ce.jsx)("path", { d: "M22 39 L32 47 L42 39", stroke: "#fbbf24", strokeWidth: "2.2", strokeLinecap: "round" }), (0, Ce.jsx)("circle", { cx: "32", cy: "27", r: "10.5", fill: "#e6b89c" }), (0, Ce.jsx)("path", { d: "M19 25 C20 14 27 10 35 12 C42 13 46 19 45 25 L19 25 Z", fill: "#047857", stroke: "#6ee7b7", strokeWidth: "1.5" }), (0, Ce.jsx)("path", { d: "M40 15 C46 11 51 12 52 17 C48 18 44 19 41 18 Z", fill: "#fbbf24" }), (0, Ce.jsx)("circle", { cx: "28", cy: "27", r: "1.4", fill: "#0f172a" }), (0, Ce.jsx)("circle", { cx: "36", cy: "27", r: "1.4", fill: "#0f172a" }), (0, Ce.jsx)("path", { d: "M12 18 C15 24 15 36 12 42", stroke: "#34d399", strokeWidth: "2.2", strokeLinecap: "round" })] }) : t === "paladin" ? (0, Ce.jsxs)("svg", { viewBox: "0 0 64 64", className: e, fill: "none", "aria-hidden": "true", children: [(0, Ce.jsx)("defs", { children: (0, Ce.jsxs)("radialGradient", { id: "raka-bg", cx: "50%", cy: "40%", r: "65%", children: [(0, Ce.jsx)("stop", { offset: "0%", stopColor: "#f59e0b", stopOpacity: "0.45" }), (0, Ce.jsx)("stop", { offset: "100%", stopColor: "#451a03", stopOpacity: "0.94" })] }) }), (0, Ce.jsx)("rect", { width: "64", height: "64", rx: "14", fill: "url(#raka-bg)" }), (0, Ce.jsx)("path", { d: "M14 56 C16 41 23 37 32 37 C41 37 48 41 50 56 Z", fill: "#991b1b", stroke: "#fbbf24", strokeWidth: "1.8" }), (0, Ce.jsx)("path", { d: "M23 38 L32 48 L41 38", fill: "#cbd5e1", stroke: "#fbbf24", strokeWidth: "1.4" }), (0, Ce.jsx)("rect", { x: "21", y: "16", width: "22", height: "20", rx: "8", fill: "#cbd5e1", stroke: "#fbbf24", strokeWidth: "1.8" }), (0, Ce.jsx)("path", { d: "M29 9 L35 9 L34 17 L30 17 Z", fill: "#f59e0b" }), (0, Ce.jsx)("rect", { x: "24", y: "24", width: "16", height: "4.5", rx: "2", fill: "#0f172a" }), (0, Ce.jsx)("rect", { x: "27", y: "25.2", width: "3.5", height: "2", rx: "1", fill: "#fbbf24" }), (0, Ce.jsx)("rect", { x: "33.5", y: "25.2", width: "3.5", height: "2", rx: "1", fill: "#fbbf24" }), (0, Ce.jsx)("path", { d: "M32 42 L32 52 M28 46 L36 46", stroke: "#fbbf24", strokeWidth: "2.4", strokeLinecap: "round" })] }) : t === "mage" ? (0, Ce.jsxs)("svg", { viewBox: "0 0 64 64", className: e, fill: "none", "aria-hidden": "true", children: [(0, Ce.jsx)("defs", { children: (0, Ce.jsxs)("radialGradient", { id: "lyra-bg", cx: "50%", cy: "40%", r: "65%", children: [(0, Ce.jsx)("stop", { offset: "0%", stopColor: "#e11d48", stopOpacity: "0.48" }), (0, Ce.jsx)("stop", { offset: "100%", stopColor: "#3b0764", stopOpacity: "0.95" })] }) }), (0, Ce.jsx)("rect", { width: "64", height: "64", rx: "14", fill: "url(#lyra-bg)" }), (0, Ce.jsx)("path", { d: "M15 56 C18 42 24 38 32 38 C40 38 46 42 49 56 Z", fill: "#4c1d95", stroke: "#fb7185", strokeWidth: "1.6" }), (0, Ce.jsx)("circle", { cx: "32", cy: "29", r: "9.5", fill: "#e6b89c" }), (0, Ce.jsx)("ellipse", { cx: "32", cy: "22", rx: "18", ry: "4.2", fill: "#3b0764", stroke: "#f43f5e", strokeWidth: "1.5" }), (0, Ce.jsx)("path", { d: "M22 21 L32 6 L42 21 Z", fill: "#4c1d95", stroke: "#f43f5e", strokeWidth: "1.5" }), (0, Ce.jsx)("circle", { cx: "32", cy: "17", r: "2.6", fill: "#fb7185" }), (0, Ce.jsx)("circle", { cx: "28.5", cy: "29.5", r: "1.5", fill: "#e11d48" }), (0, Ce.jsx)("circle", { cx: "35.5", cy: "29.5", r: "1.5", fill: "#e11d48" }), (0, Ce.jsx)("circle", { cx: "50", cy: "40", r: "5", fill: "#e11d48", fillOpacity: "0.7", stroke: "#fda4af", strokeWidth: "1.4" })] }) : (0, Ce.jsxs)("svg", { viewBox: "0 0 64 64", className: e, fill: "none", "aria-hidden": "true", children: [(0, Ce.jsx)("defs", { children: (0, Ce.jsxs)("radialGradient", { id: "vael-bg", cx: "50%", cy: "40%", r: "65%", children: [(0, Ce.jsx)("stop", { offset: "0%", stopColor: "#f97316", stopOpacity: "0.48" }), (0, Ce.jsx)("stop", { offset: "100%", stopColor: "#450a0a", stopOpacity: "0.95" })] }) }), (0, Ce.jsx)("rect", { width: "64", height: "64", rx: "14", fill: "url(#vael-bg)" }), (0, Ce.jsx)("path", { d: "M15 56 C17 42 23 38 32 38 C41 38 47 42 49 56 Z", fill: "#7f1d1d", stroke: "#fb923c", strokeWidth: "1.7" }), (0, Ce.jsx)("circle", { cx: "32", cy: "28", r: "10", fill: "#e6b89c" }), (0, Ce.jsx)("path", { d: "M21 25 C22 15 26 12 32 12 C38 12 42 15 43 25 L38 22 L32 25 L26 22 Z", fill: "#991b1b", stroke: "#fbbf24", strokeWidth: "1.5" }), (0, Ce.jsx)("path", { d: "M22 17 L14 8 L25 14 Z", fill: "#fbbf24", stroke: "#fef08a", strokeWidth: "1" }), (0, Ce.jsx)("path", { d: "M42 17 L50 8 L39 14 Z", fill: "#fbbf24", stroke: "#fef08a", strokeWidth: "1" }), (0, Ce.jsx)("circle", { cx: "28.5", cy: "28", r: "1.4", fill: "#0f172a" }), (0, Ce.jsx)("circle", { cx: "35.5", cy: "28", r: "1.4", fill: "#0f172a" }), (0, Ce.jsx)("path", { d: "M15 49 C24 41 40 41 49 49", stroke: "#fef08a", strokeWidth: "2.4", strokeLinecap: "round" })] });
+  return t === "ranger" ? (0, Ce.jsxs)("svg", { viewBox: "0 0 64 64", className: e, fill: "none", "aria-hidden": "true", children: [(0, Ce.jsx)("defs", { children: (0, Ce.jsxs)("radialGradient", { id: "kael-bg", cx: "50%", cy: "40%", r: "65%", children: [(0, Ce.jsx)("stop", { offset: "0%", stopColor: "#10b981", stopOpacity: "0.45" }), (0, Ce.jsx)("stop", { offset: "100%", stopColor: "#064e3b", stopOpacity: "0.92" })] }) }), (0, Ce.jsx)("rect", { width: "64", height: "64", rx: "14", fill: "url(#kael-bg)" }), (0, Ce.jsx)("path", { d: "M16 56 C18 42 24 38 32 38 C40 38 46 42 48 56 Z", fill: "#065f46", stroke: "#34d399", strokeWidth: "1.6" }), (0, Ce.jsx)("path", { d: "M22 39 L32 47 L42 39", stroke: "#fbbf24", strokeWidth: "2.2", strokeLinecap: "round" }), (0, Ce.jsx)("circle", { cx: "32", cy: "27", r: "10.5", fill: "#e6b89c" }), (0, Ce.jsx)("path", { d: "M19 25 C20 14 27 10 35 12 C42 13 46 19 45 25 L19 25 Z", fill: "#047857", stroke: "#6ee7b7", strokeWidth: "1.5" }), (0, Ce.jsx)("path", { d: "M40 15 C46 11 51 12 52 17 C48 18 44 19 41 18 Z", fill: "#fbbf24" }), (0, Ce.jsx)("circle", { cx: "28", cy: "27", r: "1.4", fill: "#0f172a" }), (0, Ce.jsx)("circle", { cx: "36", cy: "27", r: "1.4", fill: "#0f172a" }), (0, Ce.jsx)("path", { d: "M12 18 C15 24 15 36 12 42", stroke: "#34d399", strokeWidth: "2.2", strokeLinecap: "round" })] }) : t === "paladin" ? (0, Ce.jsxs)("svg", { viewBox: "0 0 64 64", className: e, fill: "none", "aria-hidden": "true", children: [(0, Ce.jsx)("defs", { children: (0, Ce.jsxs)("radialGradient", { id: "raka-bg", cx: "50%", cy: "40%", r: "65%", children: [(0, Ce.jsx)("stop", { offset: "0%", stopColor: "#f59e0b", stopOpacity: "0.45" }), (0, Ce.jsx)("stop", { offset: "100%", stopColor: "#451a03", stopOpacity: "0.94" })] }) }), (0, Ce.jsx)("rect", { width: "64", height: "64", rx: "14", fill: "url(#raka-bg)" }), (0, Ce.jsx)("path", { d: "M14 56 C16 41 23 37 32 37 C41 37 48 41 50 56 Z", fill: "#991b1b", stroke: "#fbbf24", strokeWidth: "1.8" }), (0, Ce.jsx)("path", { d: "M23 38 L32 48 L41 38", fill: "#cbd5e1", stroke: "#fbbf24", strokeWidth: "1.4" }), (0, Ce.jsx)("rect", { x: "21", y: "16", width: "22", height: "20", rx: "8", fill: "#cbd5e1", stroke: "#fbbf24", strokeWidth: "1.8" }), (0, Ce.jsx)("path", { d: "M29 9 L35 9 L34 17 L30 17 Z", fill: "#f59e0b" }), (0, Ce.jsx)("rect", { x: "24", y: "24", width: "16", height: "4.5", rx: "2", fill: "#0f172a" }), (0, Ce.jsx)("rect", { x: "27", y: "25.2", width: "3.5", height: "2", rx: "1", fill: "#fbbf24" }), (0, Ce.jsx)("rect", { x: "33.5", y: "25.2", width: "3.5", height: "2", rx: "1", fill: "#fbbf24" }), (0, Ce.jsx)("path", { d: "M32 42 L32 52 M28 46 L36 46", stroke: "#fbbf24", strokeWidth: "2.4", strokeLinecap: "round" })] }) : t === "mage" ? (0, Ce.jsxs)("svg", { viewBox: "0 0 64 64", className: e, fill: "none", "aria-hidden": "true", children: [(0, Ce.jsx)("defs", { children: (0, Ce.jsxs)("radialGradient", { id: "lyra-bg", cx: "50%", cy: "40%", r: "65%", children: [(0, Ce.jsx)("stop", { offset: "0%", stopColor: "#e11d48", stopOpacity: "0.48" }), (0, Ce.jsx)("stop", { offset: "100%", stopColor: "#3b0764", stopOpacity: "0.95" })] }) }), (0, Ce.jsx)("rect", { width: "64", height: "64", rx: "14", fill: "url(#lyra-bg)" }), (0, Ce.jsx)("path", { d: "M15 56 C18 42 24 38 32 38 C40 38 46 42 49 56 Z", fill: "#4c1d95", stroke: "#fb7185", strokeWidth: "1.6" }), (0, Ce.jsx)("circle", { cx: "32", cy: "29", r: "9.5", fill: "#e6b89c" }), (0, Ce.jsx)("ellipse", { cx: "32", cy: "22", rx: "18", ry: "4.2", fill: "#3b0764", stroke: "#f43f5e", strokeWidth: "1.5" }), (0, Ce.jsx)("path", { d: "M22 21 L32 6 L42 21 Z", fill: "#4c1d95", stroke: "#f43f5e", strokeWidth: "1.5" }), (0, Ce.jsx)("circle", { cx: "32", cy: "17", r: "2.6", fill: "#fb7185" }), (0, Ce.jsx)("circle", { cx: "28.5", cy: "29.5", r: "1.5", fill: "#e11d48" }), (0, Ce.jsx)("circle", { cx: "35.5", cy: "29.5", r: "1.5", fill: "#e11d48" }), (0, Ce.jsx)("circle", { cx: "50", cy: "40", r: "5", fill: "#e11d48", fillOpacity: "0.7", stroke: "#fda4af", strokeWidth: "1.4" })] }) : t === "bulwark" ? (0, Ce.jsxs)("svg", { viewBox: "0 0 64 64", className: e, fill: "none", "aria-hidden": "true", children: [(0, Ce.jsx)("defs", { children: (0, Ce.jsxs)("radialGradient", { id: "bram-bg", cx: "50%", cy: "40%", r: "65%", children: [(0, Ce.jsx)("stop", { offset: "0%", stopColor: "#d97706", stopOpacity: "0.5" }), (0, Ce.jsx)("stop", { offset: "100%", stopColor: "#1e293b", stopOpacity: "0.96" })] }) }), (0, Ce.jsx)("rect", { width: "64", height: "64", rx: "14", fill: "url(#bram-bg)" }), (0, Ce.jsx)("path", { d: "M9 56 C11 39 19 35 32 35 C45 35 53 39 55 56 Z", fill: "#334155", stroke: "#f59e0b", strokeWidth: "2" }), (0, Ce.jsx)("path", { d: "M12 41 L21 37 L24 47 L11 50 Z", fill: "#475569", stroke: "#fbbf24", strokeWidth: "1.4" }), (0, Ce.jsx)("path", { d: "M52 41 L43 37 L40 47 L53 50 Z", fill: "#475569", stroke: "#fbbf24", strokeWidth: "1.4" }), (0, Ce.jsx)("rect", { x: "19", y: "15", width: "26", height: "22", rx: "6", fill: "#475569", stroke: "#f59e0b", strokeWidth: "2" }), (0, Ce.jsx)("path", { d: "M20 20 L12 13 L19 25 Z", fill: "#fbbf24" }), (0, Ce.jsx)("path", { d: "M44 20 L52 13 L45 25 Z", fill: "#fbbf24" }), (0, Ce.jsx)("rect", { x: "23", y: "23", width: "18", height: "5", rx: "2", fill: "#0f172a" }), (0, Ce.jsx)("rect", { x: "25", y: "24.5", width: "14", height: "2", rx: "1", fill: "#f59e0b" }), (0, Ce.jsx)("path", { d: "M27 42 L32 51 L37 42 Z", fill: "#f59e0b" })] }) : t === "acrobat" ? (0, Ce.jsxs)("svg", { viewBox: "0 0 64 64", className: e, fill: "none", "aria-hidden": "true", children: [(0, Ce.jsx)("defs", { children: (0, Ce.jsxs)("radialGradient", { id: "tara-bg", cx: "50%", cy: "40%", r: "65%", children: [(0, Ce.jsx)("stop", { offset: "0%", stopColor: "#06b6d4", stopOpacity: "0.48" }), (0, Ce.jsx)("stop", { offset: "100%", stopColor: "#0f172a", stopOpacity: "0.96" })] }) }), (0, Ce.jsx)("rect", { width: "64", height: "64", rx: "14", fill: "url(#tara-bg)" }), (0, Ce.jsx)("path", { d: "M19 56 C21 43 25 39 32 39 C39 39 43 43 45 56 Z", fill: "#1e293b", stroke: "#22d3ee", strokeWidth: "1.6" }), (0, Ce.jsx)("path", { d: "M38 39 C47 37 53 33 56 26 C52 35 48 43 40 44 Z", fill: "#06b6d4" }), (0, Ce.jsx)("circle", { cx: "32", cy: "27", r: "9.5", fill: "#e6b89c" }), (0, Ce.jsx)("path", { d: "M21 26 C21 15 26 11 32 11 C38 11 43 15 43 26 L38 22 L32 24 L26 22 Z", fill: "#0f172a", stroke: "#22d3ee", strokeWidth: "1.5" }), (0, Ce.jsx)("path", { d: "M23 29 C27 33 37 33 41 29 L39 37 L25 37 Z", fill: "#164e63", stroke: "#67e8f9", strokeWidth: "1.3" }), (0, Ce.jsx)("path", { d: "M26 26 L30 27.5 M38 26 L34 27.5", stroke: "#22d3ee", strokeWidth: "2.2", strokeLinecap: "round" }), (0, Ce.jsx)("path", { d: "M11 45 L22 33", stroke: "#67e8f9", strokeWidth: "2.4", strokeLinecap: "round" })] }) : (0, Ce.jsxs)("svg", { viewBox: "0 0 64 64", className: e, fill: "none", "aria-hidden": "true", children: [(0, Ce.jsx)("defs", { children: (0, Ce.jsxs)("radialGradient", { id: "vael-bg", cx: "50%", cy: "40%", r: "65%", children: [(0, Ce.jsx)("stop", { offset: "0%", stopColor: "#f97316", stopOpacity: "0.48" }), (0, Ce.jsx)("stop", { offset: "100%", stopColor: "#450a0a", stopOpacity: "0.95" })] }) }), (0, Ce.jsx)("rect", { width: "64", height: "64", rx: "14", fill: "url(#vael-bg)" }), (0, Ce.jsx)("path", { d: "M15 56 C17 42 23 38 32 38 C41 38 47 42 49 56 Z", fill: "#7f1d1d", stroke: "#fb923c", strokeWidth: "1.7" }), (0, Ce.jsx)("circle", { cx: "32", cy: "28", r: "10", fill: "#e6b89c" }), (0, Ce.jsx)("path", { d: "M21 25 C22 15 26 12 32 12 C38 12 42 15 43 25 L38 22 L32 25 L26 22 Z", fill: "#991b1b", stroke: "#fbbf24", strokeWidth: "1.5" }), (0, Ce.jsx)("path", { d: "M22 17 L14 8 L25 14 Z", fill: "#fbbf24", stroke: "#fef08a", strokeWidth: "1" }), (0, Ce.jsx)("path", { d: "M42 17 L50 8 L39 14 Z", fill: "#fbbf24", stroke: "#fef08a", strokeWidth: "1" }), (0, Ce.jsx)("circle", { cx: "28.5", cy: "28", r: "1.4", fill: "#0f172a" }), (0, Ce.jsx)("circle", { cx: "35.5", cy: "28", r: "1.4", fill: "#0f172a" }), (0, Ce.jsx)("path", { d: "M15 49 C24 41 40 41 49 49", stroke: "#fef08a", strokeWidth: "2.4", strokeLinecap: "round" })] });
 }
 function yd({ className: t = "w-4 h-4", style: e }) {
   return (0, Ce.jsxs)("svg", { viewBox: "0 0 24 24", className: t, style: e, fill: "none", stroke: "currentColor", strokeWidth: "2", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true", children: [(0, Ce.jsx)("path", { d: "M5 19c2-7 7-12 14-14" }), (0, Ce.jsx)("path", { d: "M5 19 19 5", strokeOpacity: "0.6" }), (0, Ce.jsx)("path", { d: "M4 20 20 4" }), (0, Ce.jsx)("path", { d: "M15 4h5v5" }), (0, Ce.jsx)("path", { d: "m4 20 3-1-2-2-1 3Z" })] });
@@ -89,14 +93,14 @@ function n1({ id: t, className: e = "w-11 h-11" }) {
   return t === "sword" ? (0, Ce.jsxs)("svg", { viewBox: "0 0 64 64", className: e, fill: "none", "aria-hidden": "true", children: [(0, Ce.jsx)("defs", { children: (0, Ce.jsxs)("radialGradient", { id: "sword-bg", cx: "50%", cy: "45%", r: "65%", children: [(0, Ce.jsx)("stop", { offset: "0%", stopColor: "#38bdf8", stopOpacity: "0.45" }), (0, Ce.jsx)("stop", { offset: "100%", stopColor: "#0c4a6e", stopOpacity: "0.92" })] }) }), (0, Ce.jsx)("rect", { width: "64", height: "64", rx: "14", fill: "url(#sword-bg)" }), (0, Ce.jsx)("path", { d: "M49 12 L52 15 L29 40 L24 35 Z", fill: "#e0f2fe", stroke: "#38bdf8", strokeWidth: "1.8", strokeLinejoin: "round" }), (0, Ce.jsx)("path", { d: "M47 16 L28 36", stroke: "#7dd3fc", strokeWidth: "1.6" }), (0, Ce.jsx)("path", { d: "M19 31 L33 45", stroke: "#fbbf24", strokeWidth: "4.2", strokeLinecap: "round" }), (0, Ce.jsx)("path", { d: "M23 41 L14 50", stroke: "#78350f", strokeWidth: "4.5", strokeLinecap: "round" }), (0, Ce.jsx)("circle", { cx: "13", cy: "51", r: "2.8", fill: "#fbbf24" })] }) : t === "hammer" ? (0, Ce.jsxs)("svg", { viewBox: "0 0 64 64", className: e, fill: "none", "aria-hidden": "true", children: [(0, Ce.jsx)("defs", { children: (0, Ce.jsxs)("radialGradient", { id: "hammer-bg", cx: "50%", cy: "45%", r: "65%", children: [(0, Ce.jsx)("stop", { offset: "0%", stopColor: "#f59e0b", stopOpacity: "0.45" }), (0, Ce.jsx)("stop", { offset: "100%", stopColor: "#451a03", stopOpacity: "0.94" })] }) }), (0, Ce.jsx)("rect", { width: "64", height: "64", rx: "14", fill: "url(#hammer-bg)" }), (0, Ce.jsx)("path", { d: "M16 50 L38 28", stroke: "#92400e", strokeWidth: "5", strokeLinecap: "round" }), (0, Ce.jsxs)("g", { transform: "rotate(45 41 23)", children: [(0, Ce.jsx)("rect", { x: "27", y: "14", width: "28", height: "18", rx: "3.5", fill: "#475569", stroke: "#cbd5e1", strokeWidth: "1.6" }), (0, Ce.jsx)("rect", { x: "33", y: "12", width: "16", height: "22", rx: "2", fill: "#f59e0b", stroke: "#fef08a", strokeWidth: "1.4" })] }), (0, Ce.jsx)("circle", { cx: "15", cy: "51", r: "2.8", fill: "#fbbf24" })] }) : t === "bow" ? (0, Ce.jsxs)("svg", { viewBox: "0 0 64 64", className: e, fill: "none", "aria-hidden": "true", children: [(0, Ce.jsx)("defs", { children: (0, Ce.jsxs)("radialGradient", { id: "bow-bg", cx: "50%", cy: "45%", r: "65%", children: [(0, Ce.jsx)("stop", { offset: "0%", stopColor: "#10b981", stopOpacity: "0.45" }), (0, Ce.jsx)("stop", { offset: "100%", stopColor: "#022c22", stopOpacity: "0.94" })] }) }), (0, Ce.jsx)("rect", { width: "64", height: "64", rx: "14", fill: "url(#bow-bg)" }), (0, Ce.jsx)("path", { d: "M17 15 C36 16, 48 28, 49 47", stroke: "#b45309", strokeWidth: "4.6", strokeLinecap: "round" }), (0, Ce.jsx)("path", { d: "M17 15 L49 47", stroke: "#e2e8f0", strokeWidth: "1.6", strokeOpacity: "0.85" }), (0, Ce.jsx)("circle", { cx: "17", cy: "15", r: "2.6", fill: "#fbbf24" }), (0, Ce.jsx)("circle", { cx: "49", cy: "47", r: "2.6", fill: "#fbbf24" }), (0, Ce.jsx)("path", { d: "M14 50 L49 15", stroke: "#fde68a", strokeWidth: "2.8", strokeLinecap: "round" }), (0, Ce.jsx)("path", { d: "M42 15 L50 14 L49 22 Z", fill: "#34d399", stroke: "#d1fae5", strokeWidth: "1.2", strokeLinejoin: "round" }), (0, Ce.jsx)("path", { d: "M13 51 L19 49 L15 45 Z", fill: "#10b981" })] }) : (0, Ce.jsxs)("svg", { viewBox: "0 0 64 64", className: e, fill: "none", "aria-hidden": "true", children: [(0, Ce.jsx)("defs", { children: (0, Ce.jsxs)("radialGradient", { id: "staff-bg", cx: "50%", cy: "45%", r: "65%", children: [(0, Ce.jsx)("stop", { offset: "0%", stopColor: "#c084fc", stopOpacity: "0.45" }), (0, Ce.jsx)("stop", { offset: "100%", stopColor: "#3b0764", stopOpacity: "0.94" })] }) }), (0, Ce.jsx)("rect", { width: "64", height: "64", rx: "14", fill: "url(#staff-bg)" }), (0, Ce.jsx)("path", { d: "M14 52 L39 27", stroke: "#78350f", strokeWidth: "4.2", strokeLinecap: "round" }), (0, Ce.jsx)("circle", { cx: "44", cy: "21", r: "9.5", stroke: "#fbbf24", strokeWidth: "3", fill: "none" }), (0, Ce.jsx)("path", { d: "M44 14 L50 21 L44 28 L38 21 Z", fill: "#e9d5ff", stroke: "#a855f7", strokeWidth: "1.5" }), (0, Ce.jsx)("circle", { cx: "44", cy: "21", r: "2.2", fill: "#ffffff" })] });
 }
 function i1({ id: t, className: e = "w-11 h-11" }) {
-  return t === "ember_fox" ? (0, Ce.jsxs)("svg", { viewBox: "0 0 64 64", className: e, fill: "none", "aria-hidden": "true", children: [(0, Ce.jsx)("defs", { children: (0, Ce.jsxs)("radialGradient", { id: "fox-bg", cx: "50%", cy: "45%", r: "65%", children: [(0, Ce.jsx)("stop", { offset: "0%", stopColor: "#fb923c", stopOpacity: "0.48" }), (0, Ce.jsx)("stop", { offset: "100%", stopColor: "#7c2d12", stopOpacity: "0.94" })] }) }), (0, Ce.jsx)("rect", { width: "64", height: "64", rx: "14", fill: "url(#fox-bg)" }), (0, Ce.jsx)("ellipse", { cx: "32", cy: "35", rx: "18", ry: "7", stroke: "#fbbf24", strokeWidth: "1.8", strokeDasharray: "4 3" }), (0, Ce.jsx)("path", { d: "M18 28 L16 12 L27 22 Z", fill: "#c2410c", stroke: "#fdba74", strokeWidth: "1.4" }), (0, Ce.jsx)("path", { d: "M46 28 L48 12 L37 22 Z", fill: "#c2410c", stroke: "#fdba74", strokeWidth: "1.4" }), (0, Ce.jsx)("path", { d: "M18 32 C18 23 24 19 32 19 C40 19 46 23 46 32 C46 41 38 47 32 47 C26 47 18 41 18 32 Z", fill: "#ea580c", stroke: "#fed7aa", strokeWidth: "1.6" }), (0, Ce.jsx)("path", { d: "M32 25 L36 31 L32 37 L28 31 Z", fill: "#fef08a" }), (0, Ce.jsx)("circle", { cx: "25.5", cy: "31", r: "2", fill: "#fff7ed" }), (0, Ce.jsx)("circle", { cx: "38.5", cy: "31", r: "2", fill: "#fff7ed" })] }) : t === "frost_owl" ? (0, Ce.jsxs)("svg", { viewBox: "0 0 64 64", className: e, fill: "none", "aria-hidden": "true", children: [(0, Ce.jsx)("defs", { children: (0, Ce.jsxs)("radialGradient", { id: "owl-bg", cx: "50%", cy: "45%", r: "65%", children: [(0, Ce.jsx)("stop", { offset: "0%", stopColor: "#38bdf8", stopOpacity: "0.48" }), (0, Ce.jsx)("stop", { offset: "100%", stopColor: "#082f49", stopOpacity: "0.94" })] }) }), (0, Ce.jsx)("rect", { width: "64", height: "64", rx: "14", fill: "url(#owl-bg)" }), (0, Ce.jsx)("path", { d: "M12 31 L20 26 L20 39 Z", fill: "#7dd3fc", stroke: "#e0f2fe", strokeWidth: "1.2" }), (0, Ce.jsx)("path", { d: "M52 31 L44 26 L44 39 Z", fill: "#7dd3fc", stroke: "#e0f2fe", strokeWidth: "1.2" }), (0, Ce.jsx)("circle", { cx: "32", cy: "33", r: "14", fill: "#0284c7", stroke: "#bae6fd", strokeWidth: "1.7" }), (0, Ce.jsx)("path", { d: "M20 23 L29 27 M44 23 L35 27", stroke: "#e0f2fe", strokeWidth: "2.8", strokeLinecap: "round" }), (0, Ce.jsx)("circle", { cx: "26.5", cy: "32", r: "2.8", fill: "#e0f2fe" }), (0, Ce.jsx)("circle", { cx: "37.5", cy: "32", r: "2.8", fill: "#e0f2fe" }), (0, Ce.jsx)("path", { d: "M29 36 L35 36 L32 42 Z", fill: "#fbbf24" })] }) : t === "shadow_bat" ? (0, Ce.jsxs)("svg", { viewBox: "0 0 64 64", className: e, fill: "none", "aria-hidden": "true", children: [(0, Ce.jsx)("defs", { children: (0, Ce.jsxs)("radialGradient", { id: "bat-bg", cx: "50%", cy: "45%", r: "65%", children: [(0, Ce.jsx)("stop", { offset: "0%", stopColor: "#f43f5e", stopOpacity: "0.45" }), (0, Ce.jsx)("stop", { offset: "100%", stopColor: "#1e1b2e", stopOpacity: "0.96" })] }) }), (0, Ce.jsx)("rect", { width: "64", height: "64", rx: "14", fill: "url(#bat-bg)" }), (0, Ce.jsx)("circle", { cx: "32", cy: "32", r: "21", stroke: "#fb7185", strokeWidth: "1.4", strokeDasharray: "4 3", opacity: "0.7" }), (0, Ce.jsx)("path", { d: "M7 24 C13 20 20 23 24 31 C19 34 15 38 11 40 C11 33 9 28 7 24 Z", fill: "#3b0764", stroke: "#f43f5e", strokeWidth: "1.5" }), (0, Ce.jsx)("path", { d: "M57 24 C51 20 44 23 40 31 C45 34 49 38 53 40 C53 33 55 28 57 24 Z", fill: "#3b0764", stroke: "#f43f5e", strokeWidth: "1.5" }), (0, Ce.jsx)("path", { d: "M23 26 L21 12 L29 21 Z", fill: "#1e1b2e", stroke: "#fda4af", strokeWidth: "1.3" }), (0, Ce.jsx)("path", { d: "M41 26 L43 12 L35 21 Z", fill: "#1e1b2e", stroke: "#fda4af", strokeWidth: "1.3" }), (0, Ce.jsx)("circle", { cx: "32", cy: "33", r: "11.5", fill: "#1e1b2e", stroke: "#fb7185", strokeWidth: "1.6" }), (0, Ce.jsx)("circle", { cx: "27.5", cy: "31", r: "2.2", fill: "#f43f5e" }), (0, Ce.jsx)("circle", { cx: "36.5", cy: "31", r: "2.2", fill: "#f43f5e" }), (0, Ce.jsx)("path", { d: "M27 38 L29 44 L31 38 Z", fill: "#fff1f2" }), (0, Ce.jsx)("path", { d: "M33 38 L35 44 L37 38 Z", fill: "#fff1f2" })] }) : (0, Ce.jsxs)("svg", { viewBox: "0 0 64 64", className: e, fill: "none", "aria-hidden": "true", children: [(0, Ce.jsx)("defs", { children: (0, Ce.jsxs)("radialGradient", { id: "wisp-bg", cx: "50%", cy: "45%", r: "65%", children: [(0, Ce.jsx)("stop", { offset: "0%", stopColor: "#34d399", stopOpacity: "0.48" }), (0, Ce.jsx)("stop", { offset: "100%", stopColor: "#022c22", stopOpacity: "0.94" })] }) }), (0, Ce.jsx)("rect", { width: "64", height: "64", rx: "14", fill: "url(#wisp-bg)" }), (0, Ce.jsx)("circle", { cx: "32", cy: "32", r: "19", stroke: "#fbbf24", strokeWidth: "1.8", strokeDasharray: "5 3" }), (0, Ce.jsx)("path", { d: "M32 10 L35 16 L29 16 Z", fill: "#6ee7b7" }), (0, Ce.jsx)("path", { d: "M13 43 L19 41 L16 47 Z", fill: "#6ee7b7" }), (0, Ce.jsx)("path", { d: "M51 43 L48 47 L45 41 Z", fill: "#6ee7b7" }), (0, Ce.jsx)("circle", { cx: "32", cy: "32", r: "11.5", fill: "#059669", stroke: "#a7f3d0", strokeWidth: "1.8" }), (0, Ce.jsx)("path", { d: "M32 23 L37 32 L32 41 L27 32 Z", fill: "#d1fae5" })] });
+  return t === "ember_fox" ? (0, Ce.jsxs)("svg", { viewBox: "0 0 64 64", className: e, fill: "none", "aria-hidden": "true", children: [(0, Ce.jsx)("defs", { children: (0, Ce.jsxs)("radialGradient", { id: "fox-bg", cx: "50%", cy: "45%", r: "65%", children: [(0, Ce.jsx)("stop", { offset: "0%", stopColor: "#fb923c", stopOpacity: "0.48" }), (0, Ce.jsx)("stop", { offset: "100%", stopColor: "#7c2d12", stopOpacity: "0.94" })] }) }), (0, Ce.jsx)("rect", { width: "64", height: "64", rx: "14", fill: "url(#fox-bg)" }), (0, Ce.jsx)("ellipse", { cx: "32", cy: "35", rx: "18", ry: "7", stroke: "#fbbf24", strokeWidth: "1.8", strokeDasharray: "4 3" }), (0, Ce.jsx)("path", { d: "M18 28 L16 12 L27 22 Z", fill: "#c2410c", stroke: "#fdba74", strokeWidth: "1.4" }), (0, Ce.jsx)("path", { d: "M46 28 L48 12 L37 22 Z", fill: "#c2410c", stroke: "#fdba74", strokeWidth: "1.4" }), (0, Ce.jsx)("path", { d: "M18 32 C18 23 24 19 32 19 C40 19 46 23 46 32 C46 41 38 47 32 47 C26 47 18 41 18 32 Z", fill: "#ea580c", stroke: "#fed7aa", strokeWidth: "1.6" }), (0, Ce.jsx)("path", { d: "M32 25 L36 31 L32 37 L28 31 Z", fill: "#fef08a" }), (0, Ce.jsx)("circle", { cx: "25.5", cy: "31", r: "2", fill: "#fff7ed" }), (0, Ce.jsx)("circle", { cx: "38.5", cy: "31", r: "2", fill: "#fff7ed" })] }) : t === "frost_owl" ? (0, Ce.jsxs)("svg", { viewBox: "0 0 64 64", className: e, fill: "none", "aria-hidden": "true", children: [(0, Ce.jsx)("defs", { children: (0, Ce.jsxs)("radialGradient", { id: "owl-bg", cx: "50%", cy: "45%", r: "65%", children: [(0, Ce.jsx)("stop", { offset: "0%", stopColor: "#38bdf8", stopOpacity: "0.48" }), (0, Ce.jsx)("stop", { offset: "100%", stopColor: "#082f49", stopOpacity: "0.94" })] }) }), (0, Ce.jsx)("rect", { width: "64", height: "64", rx: "14", fill: "url(#owl-bg)" }), (0, Ce.jsx)("path", { d: "M12 31 L20 26 L20 39 Z", fill: "#7dd3fc", stroke: "#e0f2fe", strokeWidth: "1.2" }), (0, Ce.jsx)("path", { d: "M52 31 L44 26 L44 39 Z", fill: "#7dd3fc", stroke: "#e0f2fe", strokeWidth: "1.2" }), (0, Ce.jsx)("circle", { cx: "32", cy: "33", r: "14", fill: "#0284c7", stroke: "#bae6fd", strokeWidth: "1.7" }), (0, Ce.jsx)("path", { d: "M20 23 L29 27 M44 23 L35 27", stroke: "#e0f2fe", strokeWidth: "2.8", strokeLinecap: "round" }), (0, Ce.jsx)("circle", { cx: "26.5", cy: "32", r: "2.8", fill: "#e0f2fe" }), (0, Ce.jsx)("circle", { cx: "37.5", cy: "32", r: "2.8", fill: "#e0f2fe" }), (0, Ce.jsx)("path", { d: "M29 36 L35 36 L32 42 Z", fill: "#fbbf24" })] }) : t === "shadow_bat" ? (0, Ce.jsxs)("svg", { viewBox: "0 0 64 64", className: e, fill: "none", "aria-hidden": "true", children: [(0, Ce.jsx)("defs", { children: (0, Ce.jsxs)("radialGradient", { id: "bat-bg", cx: "50%", cy: "45%", r: "65%", children: [(0, Ce.jsx)("stop", { offset: "0%", stopColor: "#f43f5e", stopOpacity: "0.45" }), (0, Ce.jsx)("stop", { offset: "100%", stopColor: "#1e1b2e", stopOpacity: "0.96" })] }) }), (0, Ce.jsx)("rect", { width: "64", height: "64", rx: "14", fill: "url(#bat-bg)" }), (0, Ce.jsx)("circle", { cx: "32", cy: "32", r: "21", stroke: "#fb7185", strokeWidth: "1.4", strokeDasharray: "4 3", opacity: "0.7" }), (0, Ce.jsx)("path", { d: "M7 24 C13 20 20 23 24 31 C19 34 15 38 11 40 C11 33 9 28 7 24 Z", fill: "#3b0764", stroke: "#f43f5e", strokeWidth: "1.5" }), (0, Ce.jsx)("path", { d: "M57 24 C51 20 44 23 40 31 C45 34 49 38 53 40 C53 33 55 28 57 24 Z", fill: "#3b0764", stroke: "#f43f5e", strokeWidth: "1.5" }), (0, Ce.jsx)("path", { d: "M23 26 L21 12 L29 21 Z", fill: "#1e1b2e", stroke: "#fda4af", strokeWidth: "1.3" }), (0, Ce.jsx)("path", { d: "M41 26 L43 12 L35 21 Z", fill: "#1e1b2e", stroke: "#fda4af", strokeWidth: "1.3" }), (0, Ce.jsx)("circle", { cx: "32", cy: "33", r: "11.5", fill: "#1e1b2e", stroke: "#fb7185", strokeWidth: "1.6" }), (0, Ce.jsx)("circle", { cx: "27.5", cy: "31", r: "2.2", fill: "#f43f5e" }), (0, Ce.jsx)("circle", { cx: "36.5", cy: "31", r: "2.2", fill: "#f43f5e" }), (0, Ce.jsx)("path", { d: "M27 38 L29 44 L31 38 Z", fill: "#fff1f2" }), (0, Ce.jsx)("path", { d: "M33 38 L35 44 L37 38 Z", fill: "#fff1f2" })] }) : t === "baby_dragon" ? (0, Ce.jsxs)("svg", { viewBox: "0 0 64 64", className: e, fill: "none", "aria-hidden": "true", children: [(0, Ce.jsx)("defs", { children: (0, Ce.jsxs)("radialGradient", { id: "bdrg-bg", cx: "50%", cy: "45%", r: "65%", children: [(0, Ce.jsx)("stop", { offset: "0%", stopColor: "#f59e0b", stopOpacity: "0.52" }), (0, Ce.jsx)("stop", { offset: "100%", stopColor: "#450a0a", stopOpacity: "0.96" })] }) }), (0, Ce.jsx)("rect", { width: "64", height: "64", rx: "14", fill: "url(#bdrg-bg)" }), (0, Ce.jsx)("path", { d: "M6 25 C13 19 20 22 24 31 C19 35 14 38 9 39 C10 33 8 29 6 25 Z", fill: "#991b1b", stroke: "#fbbf24", strokeWidth: "1.5" }), (0, Ce.jsx)("path", { d: "M58 25 C51 19 44 22 40 31 C45 35 50 38 55 39 C54 33 56 29 58 25 Z", fill: "#991b1b", stroke: "#fbbf24", strokeWidth: "1.5" }), (0, Ce.jsx)("path", { d: "M23 23 L17 10 L28 19 Z", fill: "#fbbf24", stroke: "#fef08a", strokeWidth: "1" }), (0, Ce.jsx)("path", { d: "M41 23 L47 10 L36 19 Z", fill: "#fbbf24", stroke: "#fef08a", strokeWidth: "1" }), (0, Ce.jsx)("path", { d: "M20 34 C20 24 25 20 32 20 C39 20 44 24 44 34 C44 43 38 49 32 49 C26 49 20 43 20 34 Z", fill: "#b91c1c", stroke: "#fdba74", strokeWidth: "1.6" }), (0, Ce.jsx)("path", { d: "M32 37 L37 43 L32 48 L27 43 Z", fill: "#fbbf24" }), (0, Ce.jsx)("circle", { cx: "27", cy: "31", r: "2.3", fill: "#fef08a" }), (0, Ce.jsx)("circle", { cx: "37", cy: "31", r: "2.3", fill: "#fef08a" }), (0, Ce.jsx)("circle", { cx: "27", cy: "31", r: "1", fill: "#7f1d1d" }), (0, Ce.jsx)("circle", { cx: "37", cy: "31", r: "1", fill: "#7f1d1d" })] }) : (0, Ce.jsxs)("svg", { viewBox: "0 0 64 64", className: e, fill: "none", "aria-hidden": "true", children: [(0, Ce.jsx)("defs", { children: (0, Ce.jsxs)("radialGradient", { id: "wisp-bg", cx: "50%", cy: "45%", r: "65%", children: [(0, Ce.jsx)("stop", { offset: "0%", stopColor: "#34d399", stopOpacity: "0.48" }), (0, Ce.jsx)("stop", { offset: "100%", stopColor: "#022c22", stopOpacity: "0.94" })] }) }), (0, Ce.jsx)("rect", { width: "64", height: "64", rx: "14", fill: "url(#wisp-bg)" }), (0, Ce.jsx)("circle", { cx: "32", cy: "32", r: "19", stroke: "#fbbf24", strokeWidth: "1.8", strokeDasharray: "5 3" }), (0, Ce.jsx)("path", { d: "M32 10 L35 16 L29 16 Z", fill: "#6ee7b7" }), (0, Ce.jsx)("path", { d: "M13 43 L19 41 L16 47 Z", fill: "#6ee7b7" }), (0, Ce.jsx)("path", { d: "M51 43 L48 47 L45 41 Z", fill: "#6ee7b7" }), (0, Ce.jsx)("circle", { cx: "32", cy: "32", r: "11.5", fill: "#059669", stroke: "#a7f3d0", strokeWidth: "1.8" }), (0, Ce.jsx)("path", { d: "M32 23 L37 32 L32 41 L27 32 Z", fill: "#d1fae5" })] });
 }
 var P = jsxRuntime;
 function o1(t) {
   let e = Math.max(0, Math.floor(t)), a = Math.floor(e / 60), n = e % 60;
   return `${String(a).padStart(2, "0")}:${String(n).padStart(2, "0")}`;
 }
-function t3({ hud: t, quests: e, touchMode: a, isFullscreen: n, uiLayout: i, isEditingUi: o, selectedWidget: s, localCoopPlayerId: l = null, cameraSensitivity: camSens = 1, onChangeCameraSensitivity: onCamSens, onWidgetDragStart: c, onOpenUiEditor: u, onOpenUpgradeModal: h, onOpenEquipmentModal: onOpenEq, onOpenShopModal: onOpenSh, onToggleTouchMode: p, onToggleFullscreen: f, onSelectVaelUltiMode: m, onChangeGraphicsQuality: M, onReviveAlly: w, onInteract: onInteractObj, onBeginFromBriefing: x, onRestart: d, onReturnToMenu: g, onNextLevel: S, onResetCamera: E, onAttack: C, onJump: A, onDash: b, onWeaponSkill: _, onSkill: N, onShield: k, onUlti: V, onToggleMute: te }) {
+function t3({ hud: t, quests: e, touchMode: a, isFullscreen: n, uiLayout: i, isEditingUi: o, selectedWidget: s, localCoopPlayerId: l = null, cameraSensitivity: camSens = 1, onChangeCameraSensitivity: onCamSens, onWidgetDragStart: c, onOpenUiEditor: u, onOpenUpgradeModal: h, onOpenEquipmentModal: onOpenEq, onOpenShopModal: onOpenSh, onToggleTouchMode: p, onToggleFullscreen: f, onSelectVaelUltiMode: m, onChangeGraphicsQuality: M, onReviveAlly: w, onInteract: onInteractObj, onBeginFromBriefing: x, onRestart: d, onRematch: onRematchDuel, onReturnToMenu: g, onNextLevel: S, onResetCamera: E, onAttack: C, onJump: A, onDash: b, onWeaponSkill: _, onSkill: N, onShield: k, onUlti: V, onToggleMute: te }) {
   let [q, H] = (0, Qm.useState)(false), [se, O] = (0, Qm.useState)(false), [missionsOpen, setMissionsOpen] = (0, Qm.useState)(true), [quickCfgOpen, setQuickCfgOpen] = (0, Qm.useState)(false);
   if ((0, Qm.useEffect)(() => {
     let ze = (Be) => {
@@ -110,13 +114,22 @@ function t3({ hud: t, quests: e, touchMode: a, isFullscreen: n, uiLayout: i, isE
     };
     return window.addEventListener("keydown", ze), () => window.removeEventListener("keydown", ze);
   }, [t.status, o, x]), t.status === "menu" && !o) return null;
-  let Z = -t.nearestTarget.bearingDeg, z = Vi[t.equippedWeapon], Y = Sn[t.selectedCharacter], $ = di[t.selectedPet], ie = cn[t.selectedLevel], de = t.bestTimesByLevel[t.selectedLevel] ?? null, Se = t.selectedLevel < 20 && t.coopMode !== "online", W = t.comboCount >= 3, pe = t.mana >= 25, fe = t.mana >= 40, Re = W && t.mana >= 60, K = Re ? 60 : 40, Pe = Math.max(1, t.maxMana), Ue = Math.max(0, Math.min(1, t.mana / Pe)), ee = t.ultiCharge >= 100, Ge = e.filter((ze) => ze.done).length, nt = Math.max(1, t.maxHealth), rt = Math.max(0, Math.min(1, t.health / nt)), Wt = rt > 0.55 ? "bg-emerald-400" : rt > 0.3 ? "bg-amber-400" : "bg-rose-500", Qt = rt > 0.55 ? "text-emerald-400 fill-emerald-400/30" : rt > 0.3 ? "text-amber-400 fill-amber-400/30" : "text-rose-400 fill-rose-400/30", qt = i.statusBar, jt = i.topActions, fa = i.desktopHeader, at = i.desktopDock, camSensVal = typeof camSens == "number" && Number.isFinite(camSens) ? camSens : 1;
+  let Z = -t.nearestTarget.bearingDeg, z = Vi[t.equippedWeapon] || Vi.sword, Y = Sn[t.selectedCharacter] || Sn.ranger, $ = di[t.selectedPet] || di.ember_fox, ie = cn[t.selectedLevel], de = t.bestTimesByLevel[t.selectedLevel] ?? null, Se = t.selectedLevel < 20 && t.coopMode !== "online", W = t.comboCount >= 3, pe = t.mana >= 25, fe = t.mana >= 40, Re = W && t.mana >= 60, K = Re ? 60 : 40, Pe = Math.max(1, t.maxMana), Ue = Math.max(0, Math.min(1, t.mana / Pe)), ultiCd = Math.ceil(t.ultiCooldownSec || 0), ee = t.ultiCharge >= 100 && ultiCd <= 0, Ge = e.filter((ze) => ze.done).length, nt = Math.max(1, t.maxHealth), rt = Math.max(0, Math.min(1, t.health / nt)), Wt = rt > 0.55 ? "bg-emerald-400" : rt > 0.3 ? "bg-amber-400" : "bg-rose-500", Qt = rt > 0.55 ? "text-emerald-400 fill-emerald-400/30" : rt > 0.3 ? "text-amber-400 fill-amber-400/30" : "text-rose-400 fill-rose-400/30", qt = i.statusBar, jt = i.topActions, fa = i.desktopHeader, at = i.desktopDock, camSensVal = typeof camSens == "number" && Number.isFinite(camSens) ? camSens : 1;
+  let isDuelMode = t.coopMode === "online" && t.coopMatchMode === "duel1v1";
+  let duelLocal = isDuelMode ? (t.coopPlayers || []).find((ze) => ze.id === l) || null : null;
+  let duelOpponent = isDuelMode ? (t.coopPlayers || []).find((ze) => ze.id !== l && ze.connected) || (t.coopPlayers || []).find((ze) => ze.id !== l) || null : null;
+  let duelResult = t.duelResult || null;
+  let duelIWon = !!(duelResult && l && duelResult.winnerId === l);
+  let duelScores = (duelResult && duelResult.scores) || t.duelScores || {};
+  let duelLocalScore = duelLocal ? (duelScores[duelLocal.id] || 0) : (l ? (duelScores[l] || 0) : 0);
+  let duelOppScore = duelOpponent ? (duelScores[duelOpponent.id] || 0) : 0;
+  let duelOppHpPct = duelOpponent ? Math.max(0, Math.min(100, (duelOpponent.hp / Math.max(1, duelOpponent.maxHp)) * 100)) : 0;
   return (0, P.jsxs)("div", { className: "fixed inset-0 z-10 pointer-events-none", children: [t.status === "playing" && t.floatingPopups.length > 0 && (0, P.jsx)("div", { className: "fixed inset-0 pointer-events-none overflow-hidden z-10", children: t.floatingPopups.map((ze) => {
     let Be = Math.max(0, Math.min(1, 1 - Math.pow(ze.progress, 2.1))), ha = ze.isCrit ? 1.15 - ze.progress * 0.15 : ze.isHeal ? 1.02 : 0.94;
     return (0, P.jsx)("div", { className: "absolute -translate-x-1/2 -translate-y-1/2 font-display font-extrabold whitespace-nowrap drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]", style: { left: `${ze.xPercent}%`, top: `${ze.yPercent}%`, color: ze.colorHex, opacity: Be, fontSize: ze.isCrit ? "17px" : "13px", transform: `translate(-50%, -50%) scale(${ha})` }, children: ze.text }, ze.id);
   }) }), t.status === "briefing" && (0, P.jsx)("div", { className: "fixed inset-0 z-30 overflow-y-auto scroll-touch ruins-backdrop pointer-events-auto", children: (0, P.jsx)("div", { className: "min-h-full w-full flex items-center justify-center p-2.5 sm:p-4", style: { paddingTop: "max(10px, env(safe-area-inset-top))", paddingBottom: "max(10px, env(safe-area-inset-bottom))", paddingLeft: "max(10px, env(safe-area-inset-left))", paddingRight: "max(10px, env(safe-area-inset-right))" }, children: (0, P.jsxs)("div", { className: "w-full max-w-lg rounded-2xl ruins-panel p-4 sm:p-6", children: [(0, P.jsxs)("div", { className: "flex items-center justify-between gap-2", children: [(0, P.jsxs)("div", { className: "flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-amber-300", children: [(0, P.jsx)(ud, { className: "w-4 h-4 text-amber-400" }), (0, P.jsxs)("span", { children: [ie.chapterLabel, " \xB7 Cerita Berlanjut"] })] }), (0, P.jsx)("button", { type: "button", onClick: f, "aria-label": n ? "Keluar layar penuh" : "Mode layar penuh", className: "min-w-[38px] min-h-[38px] flex items-center justify-center rounded-lg ruins-btn-ghost cursor-pointer", children: n ? (0, P.jsx)(Xl, { className: "w-4 h-4 text-amber-300" }) : (0, P.jsx)(ql, { className: "w-4 h-4 text-cyan-300" }) })] }), (0, P.jsx)("h2", { className: "mt-1.5 font-ruins ruins-title-gold text-xl sm:text-2xl font-bold", children: ie.name }), (0, P.jsx)("p", { className: "mt-2 text-xs sm:text-sm text-slate-300 leading-relaxed", children: ie.storyIntro }), (0, P.jsxs)("div", { className: "mt-3 pt-2.5 border-t border-slate-800/80", children: [(0, P.jsx)("div", { className: "text-[11px] font-semibold uppercase tracking-wider text-amber-300 mb-1.5", children: "Misi Level Ini" }), (0, P.jsx)("ul", { className: "space-y-1 text-xs text-slate-200", children: ie.quests.map((ze) => (0, P.jsxs)("li", { className: "flex items-center gap-2", children: [(0, P.jsx)(Xi, { className: "w-3.5 h-3.5 shrink-0", style: { color: ie.accentHex } }), (0, P.jsx)("span", { children: ze })] }, ze)) })] }), t.selectedCharacter === "dragon_tamer" && (0, P.jsxs)("div", { className: "mt-3 pt-2.5 border-t border-slate-800/80 space-y-1.5", children: [(0, P.jsx)("div", { className: "text-[11px] font-bold uppercase tracking-wider text-orange-300", children: "Mode Ulti Vael" }), (0, P.jsxs)("div", { className: "grid grid-cols-2 gap-2", children: [(0, P.jsxs)("button", { type: "button", onClick: () => m("dragon"), className: `rounded-lg px-2.5 py-2 border text-left transition-colors cursor-pointer ${t.vaelUltiMode === "dragon" ? "bg-orange-500/20 border-orange-400 text-orange-200" : "bg-slate-900/80 border-slate-700 text-slate-300 hover:border-slate-500"}`, children: [(0, P.jsx)("div", { className: "text-xs font-bold", children: "Naga (Sembur Api)" }), (0, P.jsx)("div", { className: "text-[10px] text-slate-400", children: "Terbang menunggangi naga" })] }), (0, P.jsxs)("button", { type: "button", onClick: () => m("tornado"), className: `rounded-lg px-2.5 py-2 border text-left transition-colors cursor-pointer ${t.vaelUltiMode === "tornado" ? "bg-amber-500/20 border-amber-400 text-amber-200" : "bg-slate-900/80 border-slate-700 text-slate-300 hover:border-slate-500"}`, children: [(0, P.jsx)("div", { className: "text-xs font-bold", children: "Tornado Api" }), (0, P.jsx)("div", { className: "text-[10px] text-slate-400", children: "Pusaran api tanpa naga" })] })] })] }), (0, P.jsxs)("div", { className: "mt-4 flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-2", children: [(0, P.jsxs)("div", { className: "flex items-center gap-2", children: [(0, P.jsx)("button", { type: "button", onClick: g, className: "flex-1 sm:flex-initial min-h-[42px] px-3.5 py-2 text-xs font-semibold rounded-xl ruins-btn-ghost cursor-pointer", children: "Menu" }), onOpenEq && (0, P.jsxs)("button", { type: "button", onClick: onOpenEq, className: "flex-1 sm:flex-initial min-h-[42px] px-3.5 py-2 text-xs font-semibold rounded-xl ruins-btn-ghost text-amber-200 flex items-center justify-center gap-1.5 cursor-pointer", children: [(0, P.jsx)(Ts, { className: "w-3.5 h-3.5 text-amber-300" }), (0, P.jsx)("span", { children: "Equipment" })] })] }), (0, P.jsxs)("button", { type: "button", onClick: x, className: "min-h-[44px] flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-bold rounded-xl ruins-btn-gold cursor-pointer", children: [(0, P.jsx)(Yl, { className: "w-4 h-4 fill-slate-950" }), (0, P.jsx)("span", { children: "Mulai Pertarungan" })] })] })] }) }) }), (t.status !== "briefing" || o) && a && (0, P.jsxs)(P.Fragment, { children: [(qt.visible || o) && (0, P.jsxs)("div", { className: `fixed z-20 pointer-events-auto flex flex-col gap-1 max-w-[54vw] ${o ? `p-1 rounded-xl border-2 border-dashed ${s === "statusBar" ? "border-amber-400 bg-amber-500/10" : "border-cyan-400/70 bg-cyan-500/5"} cursor-grab active:cursor-grabbing` : ""}`, style: { top: "max(6px, env(safe-area-inset-top))", left: "max(8px, env(safe-area-inset-left))", transformOrigin: "top left", transform: `translate3d(${qt.offsetX}px, ${qt.offsetY}px, 0) scale(${qt.scale})`, opacity: qt.visible ? qt.opacity : o ? 0.35 : 0 }, onPointerDown: (ze) => {
     o ? c("statusBar", ze) : ze.stopPropagation();
-  }, children: [o && (0, P.jsxs)("span", { className: "px-1.5 py-0.5 rounded bg-slate-950/90 text-[10px] font-bold text-cyan-300 w-fit pointer-events-none", children: ["Geser: Status", qt.visible ? "" : " (Tersembunyi)"] }), (0, P.jsxs)("div", { className: "flex items-center gap-1.5 px-2 py-1 rounded-lg ruins-hud", children: [(0, P.jsxs)("div", { className: "flex flex-col gap-0.5 shrink-0", children: [(0, P.jsxs)("div", { className: "flex items-center gap-1", "aria-label": `Health ${t.health} dari ${t.maxHealth}`, children: [(0, P.jsx)(xh, { className: `w-3.5 h-3.5 shrink-0 ${Qt}` }), (0, P.jsx)("div", { className: "w-16 sm:w-20 h-2.5 rounded-full bg-slate-900/95 border border-slate-600/60 overflow-hidden", children: (0, P.jsx)("div", { className: `h-full rounded-full transition-all duration-200 ${Wt}`, style: { width: `${rt * 100}%` } }) }), (0, P.jsxs)("span", { className: "text-[10px] font-bold text-slate-100 tabular-nums", children: [t.health, "/", t.maxHealth] })] }), (0, P.jsxs)("div", { className: "flex items-center gap-1", "aria-label": `Mana ${t.mana} dari ${t.maxMana}`, children: [(0, P.jsx)(Mo, { className: "w-3.5 h-3.5 shrink-0 text-sky-400 fill-sky-400/30" }), (0, P.jsx)("div", { className: "w-16 sm:w-20 h-2 rounded-full bg-slate-900/95 border border-slate-600/60 overflow-hidden", children: (0, P.jsx)("div", { className: "h-full rounded-full bg-gradient-to-r from-sky-500 to-cyan-300 transition-all duration-150", style: { width: `${Ue * 100}%` } }) }), (0, P.jsx)("span", { className: "text-[10px] font-bold text-sky-300 tabular-nums", children: t.mana })] })] }), (0, P.jsxs)("span", { className: "font-display text-[11px] font-bold text-amber-200", children: ["L", t.selectedLevel] }), (0, P.jsxs)("span", { className: "text-[10px] font-bold text-amber-300 tabular-nums", children: ["Lv.", t.charLevel] }), (0, P.jsx)("span", { className: "text-[11px] text-slate-300 tabular-nums", children: o1(t.elapsedSeconds) }), t.comboCount > 0 && (0, P.jsxs)("span", { className: `font-display text-[11px] font-bold tabular-nums ${W ? "text-emerald-300" : "text-amber-300"}`, children: ["x", t.comboCount] }), t.aegisShieldActive && (0, P.jsxs)("span", { className: "font-display text-[11px] font-bold text-amber-300 tabular-nums", children: ["Perisai ", Math.ceil(t.aegisSecondsLeft), "d"] }), t.rooted && (0, P.jsx)("span", { className: "font-display text-[11px] font-bold text-emerald-300", children: "Akar!" }), t.poisoned && (0, P.jsx)("span", { className: "font-display text-[11px] font-bold text-lime-300", children: "Racun" }), t.burned && (0, P.jsx)("span", { className: "font-display text-[11px] font-bold text-orange-300", children: "Bakar" }), t.cursed && (0, P.jsx)("span", { className: "font-display text-[11px] font-bold text-purple-300", children: "Kutuk" }), t.dragonFlightActive && (0, P.jsx)("span", { className: "font-display text-[11px] font-bold text-rose-300", children: "Naga" }), t.witchFlightActive && (0, P.jsx)("span", { className: "font-display text-[11px] font-bold text-rose-300", children: "Sayap" }), t.undeadCount > 0 && (0, P.jsxs)("span", { className: "font-display text-[11px] font-bold text-emerald-300 tabular-nums", children: ["Mayat x", t.undeadCount] }), t.chilled && (0, P.jsx)("span", { className: "font-display text-[11px] font-bold text-cyan-300", children: "Beku" }), t.onIce && (0, P.jsx)("span", { className: "font-display text-[11px] font-bold text-sky-200", children: "Es Licin" }), t.nearCampfire && (0, P.jsx)("span", { className: "font-display text-[11px] font-bold text-orange-300", children: "Hangat" }), t.inBlizzard && (0, P.jsx)("span", { className: "font-display text-[11px] font-bold text-indigo-300", children: "Badai" }), t.inSkyAltar && (0, P.jsx)("span", { className: "font-display text-[11px] font-bold text-purple-300", children: "Altar Aether" })] }), (t.status === "playing" || o) && (0, P.jsxs)("div", { className: "flex items-center gap-1.5 px-2 py-0.5 rounded-lg ruins-hud-subtle w-fit max-w-full", children: [(0, P.jsx)(Fl, { className: "w-3 h-3 shrink-0 transition-transform duration-75", style: { color: t.nearestTarget.colorHex, transform: `rotate(${Z}deg)` } }), (0, P.jsx)("span", { className: "text-[11px] font-medium text-slate-100 truncate", children: t.portalAwakened ? "Gerbang Suci!" : t.nearestTarget.label }), (0, P.jsxs)("span", { className: "text-[10px] text-amber-300 tabular-nums shrink-0", children: [t.nearestTarget.distanceMeters, "m"] })] })] }), (jt.visible || o) && (0, P.jsxs)("div", { className: `fixed z-20 pointer-events-auto flex flex-col items-end gap-1.5 ${o ? `p-1 rounded-xl border-2 border-dashed ${s === "topActions" ? "border-amber-400 bg-amber-500/10" : "border-cyan-400/70 bg-cyan-500/5"} cursor-grab active:cursor-grabbing` : ""}`, style: { top: "max(6px, env(safe-area-inset-top))", right: "max(8px, env(safe-area-inset-right))", transformOrigin: "top right", transform: `translate3d(${jt.offsetX}px, ${jt.offsetY}px, 0) scale(${jt.scale})`, opacity: jt.visible ? jt.opacity : o ? 0.35 : 0 }, onPointerDown: (ze) => {
+  }, children: [o && (0, P.jsxs)("span", { className: "px-1.5 py-0.5 rounded bg-slate-950/90 text-[10px] font-bold text-cyan-300 w-fit pointer-events-none", children: ["Geser: Status", qt.visible ? "" : " (Tersembunyi)"] }), (0, P.jsxs)("div", { className: "flex items-center gap-1.5 px-2 py-1 rounded-lg ruins-hud", children: [(0, P.jsxs)("div", { className: "flex flex-col gap-0.5 shrink-0", children: [(0, P.jsxs)("div", { className: "flex items-center gap-1", "aria-label": `Health ${t.health} dari ${t.maxHealth}`, children: [(0, P.jsx)(xh, { className: `w-3.5 h-3.5 shrink-0 ${Qt}` }), (0, P.jsx)("div", { className: "w-16 sm:w-20 h-2.5 rounded-full bg-slate-900/95 border border-slate-600/60 overflow-hidden", children: (0, P.jsx)("div", { className: `h-full rounded-full transition-all duration-200 ${Wt}`, style: { width: `${rt * 100}%` } }) }), (0, P.jsxs)("span", { className: "text-[10px] font-bold text-slate-100 tabular-nums", children: [t.health, "/", t.maxHealth] })] }), (0, P.jsxs)("div", { className: "flex items-center gap-1", "aria-label": `Mana ${t.mana} dari ${t.maxMana}`, children: [(0, P.jsx)(Mo, { className: "w-3.5 h-3.5 shrink-0 text-sky-400 fill-sky-400/30" }), (0, P.jsx)("div", { className: "w-16 sm:w-20 h-2 rounded-full bg-slate-900/95 border border-slate-600/60 overflow-hidden", children: (0, P.jsx)("div", { className: "h-full rounded-full bg-gradient-to-r from-sky-500 to-cyan-300 transition-all duration-150", style: { width: `${Ue * 100}%` } }) }), (0, P.jsx)("span", { className: "text-[10px] font-bold text-sky-300 tabular-nums", children: t.mana })] })] }), (0, P.jsxs)("span", { className: "font-display text-[11px] font-bold text-amber-200", children: ["L", t.selectedLevel] }), (0, P.jsxs)("span", { className: "text-[10px] font-bold text-amber-300 tabular-nums", children: ["Lv.", t.charLevel] }), (0, P.jsx)("span", { className: "text-[11px] text-slate-300 tabular-nums", children: o1(t.elapsedSeconds) }), t.comboCount > 0 && (0, P.jsxs)("span", { className: `font-display text-[11px] font-bold tabular-nums ${W ? "text-emerald-300" : "text-amber-300"}`, children: ["x", t.comboCount] }), t.aegisShieldActive && (0, P.jsxs)("span", { className: "font-display text-[11px] font-bold text-amber-300 tabular-nums", children: ["Perisai ", Math.ceil(t.aegisSecondsLeft), "d"] }), t.rooted && (0, P.jsx)("span", { className: "font-display text-[11px] font-bold text-emerald-300", children: "Akar!" }), t.poisoned && (0, P.jsx)("span", { className: "font-display text-[11px] font-bold text-lime-300", children: "Racun" }), t.burned && (0, P.jsx)("span", { className: "font-display text-[11px] font-bold text-orange-300", children: "Bakar" }), t.cursed && (0, P.jsx)("span", { className: "font-display text-[11px] font-bold text-purple-300", children: "Kutuk" }), t.dragonFlightActive && (0, P.jsx)("span", { className: "font-display text-[11px] font-bold text-rose-300", children: "Naga" }), t.witchFlightActive && (0, P.jsx)("span", { className: "font-display text-[11px] font-bold text-rose-300", children: "Sayap" }), t.undeadCount > 0 && (0, P.jsxs)("span", { className: "font-display text-[11px] font-bold text-emerald-300 tabular-nums", children: ["Mayat x", t.undeadCount] }), t.chilled && (0, P.jsx)("span", { className: "font-display text-[11px] font-bold text-cyan-300", children: "Beku" }), t.onIce && (0, P.jsx)("span", { className: "font-display text-[11px] font-bold text-sky-200", children: "Es Licin" }), t.nearCampfire && (0, P.jsx)("span", { className: "font-display text-[11px] font-bold text-orange-300", children: "Hangat" }), t.inBlizzard && (0, P.jsx)("span", { className: "font-display text-[11px] font-bold text-indigo-300", children: "Badai" }), t.inSkyAltar && (0, P.jsx)("span", { className: "font-display text-[11px] font-bold text-purple-300", children: "Altar Aether" }), (t.sealTarget || 0) > 0 && (0, P.jsxs)("span", { className: "font-display text-[11px] font-bold text-cyan-300 tabular-nums", children: ["Segel ", t.sealsLit || 0, "/", t.sealTarget] }), t.dragonEggSpawned && !t.dragonEggCollected && (0, P.jsx)("span", { className: "font-display text-[11px] font-bold text-amber-300", children: "Telur Naga!" })] }), ((t.status === "playing" && !isDuelMode) || o) && (0, P.jsxs)("div", { className: "flex items-center gap-1.5 px-2 py-0.5 rounded-lg ruins-hud-subtle w-fit max-w-full", children: [(0, P.jsx)(Fl, { className: "w-3 h-3 shrink-0 transition-transform duration-75", style: { color: t.nearestTarget.colorHex, transform: `rotate(${Z}deg)` } }), (0, P.jsx)("span", { className: "text-[11px] font-medium text-slate-100 truncate", children: t.portalAwakened ? "Gerbang Suci!" : t.nearestTarget.label }), (0, P.jsxs)("span", { className: "text-[10px] text-amber-300 tabular-nums shrink-0", children: [t.nearestTarget.distanceMeters, "m"] })] })] }), (jt.visible || o) && (0, P.jsxs)("div", { className: `fixed z-20 pointer-events-auto flex flex-col items-end gap-1.5 ${o ? `p-1 rounded-xl border-2 border-dashed ${s === "topActions" ? "border-amber-400 bg-amber-500/10" : "border-cyan-400/70 bg-cyan-500/5"} cursor-grab active:cursor-grabbing` : ""}`, style: { top: "max(6px, env(safe-area-inset-top))", right: "max(8px, env(safe-area-inset-right))", transformOrigin: "top right", transform: `translate3d(${jt.offsetX}px, ${jt.offsetY}px, 0) scale(${jt.scale})`, opacity: jt.visible ? jt.opacity : o ? 0.35 : 0 }, onPointerDown: (ze) => {
     o ? c("topActions", ze) : ze.stopPropagation();
   }, children: [o && (0, P.jsxs)("span", { className: "px-1.5 py-0.5 rounded bg-slate-950/90 text-[10px] font-bold text-cyan-300 pointer-events-none", children: ["Geser: Tombol Atas", jt.visible ? "" : " (Tersembunyi)"] }), (0, P.jsxs)("div", { className: `flex items-center gap-1 ${o ? "pointer-events-none" : ""}`, children: [(0, P.jsxs)("button", { type: "button", onClick: () => O((ze) => !ze), "aria-expanded": se, "aria-label": "Lihat daftar misi & opsi", className: `h-[34px] px-2 rounded-lg text-[11px] font-semibold flex items-center gap-1 tabular-nums cursor-pointer ${se ? "ruins-btn-gold" : "ruins-hud-subtle text-slate-200"}`, children: [(0, P.jsx)(Fm, { className: "w-3.5 h-3.5" }), (0, P.jsxs)("span", { children: [Ge, "/", e.length] })] }), (0, P.jsx)("button", { type: "button", onClick: E, "aria-label": "Reset kamera", className: "w-[34px] h-[34px] flex items-center justify-center rounded-lg ruins-hud-subtle text-slate-200 cursor-pointer", children: (0, P.jsx)(su, { className: "w-3.5 h-3.5" }) }), (0, P.jsx)("button", { type: "button", onClick: f, "aria-label": n ? "Keluar layar penuh" : "Mode layar penuh", className: "w-[34px] h-[34px] flex items-center justify-center rounded-lg ruins-hud-subtle text-slate-200 cursor-pointer", children: n ? (0, P.jsx)(Xl, { className: "w-3.5 h-3.5 text-amber-300" }) : (0, P.jsx)(ql, { className: "w-3.5 h-3.5 text-cyan-300" }) }), (0, P.jsx)("button", { type: "button", onClick: te, "aria-label": t.muted ? "Aktifkan suara" : "Bisukan suara", className: "w-[34px] h-[34px] flex items-center justify-center rounded-lg ruins-hud-subtle text-slate-200 cursor-pointer", children: t.muted ? (0, P.jsx)(lu, { className: "w-3.5 h-3.5 text-slate-400" }) : (0, P.jsx)(ru, { className: "w-3.5 h-3.5 text-amber-300" }) }), (0, P.jsx)("button", { type: "button", onClick: g, "aria-label": "Kembali ke menu", className: "w-[34px] h-[34px] flex items-center justify-center rounded-lg ruins-hud-subtle text-slate-200 cursor-pointer", children: (0, P.jsx)(Wl, { className: "w-3.5 h-3.5" }) })] }), se && (0, P.jsxs)("div", { className: "w-[240px] max-h-[calc(var(--app-height,100dvh)-64px)] overflow-y-auto scroll-touch rounded-xl ruins-hud p-2.5 space-y-2 shadow-xl", children: [(0, P.jsx)("div", { className: "flex items-center justify-between text-[11px]", children: (0, P.jsxs)("span", { className: "font-display font-bold text-amber-200 truncate", children: [ie.chapterLabel, ": ", ie.name] }) }), (0, P.jsx)("ul", { className: "space-y-1", children: e.map((ze) => (0, P.jsxs)("li", { className: `flex items-center justify-between gap-2 text-[11px] tabular-nums ${ze.done ? "text-emerald-300" : "text-slate-200"}`, children: [(0, P.jsxs)("span", { className: "flex items-center gap-1 truncate", children: [ze.done ? (0, P.jsx)(gr, { className: "w-3 h-3 text-emerald-400 shrink-0" }) : (0, P.jsx)(ph, { className: "w-3 h-3 text-slate-500 shrink-0" }), (0, P.jsx)("span", { className: ze.done ? "line-through opacity-80" : "", children: ze.label })] }), (0, P.jsxs)("span", { className: "text-slate-400 shrink-0", children: [ze.current, "/", ze.target] })] }, ze.id)) }), (0, P.jsxs)("div", { className: "pt-1.5 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-1.5", children: [(0, P.jsx)("button", { type: "button", onClick: p, className: "px-2 py-1 rounded-md ruins-btn-ghost text-[11px] font-medium cursor-pointer", children: "Mode PC" }), (0, P.jsx)("button", { type: "button", onClick: () => {
     O(false), u();
@@ -124,27 +137,286 @@ function t3({ hud: t, quests: e, touchMode: a, isFullscreen: n, uiLayout: i, isE
     O(false), d();
   }, className: "px-2.5 py-1 rounded-md ruins-btn-ghost text-amber-300 text-[11px] font-semibold cursor-pointer", children: "Ulangi" })] }), M && (0, P.jsxs)("div", { className: "pt-1.5 border-t border-slate-800/80 flex items-center justify-between gap-1 text-[10px]", children: [(0, P.jsx)("span", { className: "text-slate-400", children: "Grafis:" }), (0, P.jsx)("div", { className: "flex items-center gap-1", children: ["low", "medium", "high"].map((ze) => (0, P.jsx)("button", { type: "button", onClick: () => M(ze), className: `px-1.5 py-0.5 rounded font-bold cursor-pointer ${t.graphicsQuality === ze ? "bg-amber-400 text-slate-950" : "bg-slate-800/90 text-slate-300"}`, children: ze === "low" ? "R" : ze === "medium" ? "S" : "T" }, ze)) })] }), onCamSens && (0, P.jsxs)("div", { className: "pt-1.5 border-t border-slate-800/80 space-y-1 text-[10px]", children: [(0, P.jsxs)("div", { className: "flex items-center justify-between", children: [(0, P.jsx)("span", { className: "text-slate-400", children: "Sensitivitas Kamera" }), (0, P.jsxs)("span", { className: "font-bold text-amber-300 tabular-nums", children: [camSensVal.toFixed(2), "x"] })] }), (0, P.jsx)("input", { type: "range", min: 0.5, max: 1.8, step: 0.05, value: camSensVal, "aria-label": "Sensitivitas kamera", onChange: (ze) => onCamSens(Number(ze.target.value)), className: "w-full ruins-slider" })] })] }), t.status === "playing" && !se && !o && (0, P.jsx)(yS, { minimap: t.minimap, compact: true })] })] }), (t.status !== "briefing" || o) && !a && (fa.visible || o) && (0, P.jsxs)("header", { className: `fixed top-5 left-6 pointer-events-auto max-w-xs ${o ? `p-2 rounded-xl border-2 border-dashed ${s === "desktopHeader" ? "border-amber-400 bg-amber-500/10" : "border-cyan-400/70 bg-cyan-500/5"} cursor-grab active:cursor-grabbing` : ""}`, style: { transformOrigin: "top left", transform: `translate3d(${fa.offsetX}px, ${fa.offsetY}px, 0) scale(${fa.scale})`, opacity: fa.visible ? fa.opacity : o ? 0.35 : 0 }, onPointerDown: (ze) => {
     o && c("desktopHeader", ze);
-  }, children: [o && (0, P.jsxs)("span", { className: "mb-1 inline-block px-1.5 py-0.5 rounded bg-slate-950/90 text-[10px] font-bold text-cyan-300 pointer-events-none", children: ["Geser: Panel Status & Misi", fa.visible ? "" : " (Tersembunyi)"] }), (0, P.jsxs)("div", { className: "rounded-xl ruins-hud px-3 py-2 space-y-1.5", children: [(0, P.jsxs)("div", { className: "flex items-center justify-between gap-2", children: [(0, P.jsxs)("h1", { className: "font-ruins text-sm font-bold tracking-tight text-amber-200 truncate", children: [ie.chapterLabel, " \xB7 ", ie.name] }), (0, P.jsx)("span", { className: "text-[11px] font-semibold text-slate-300 tabular-nums shrink-0", children: o1(t.elapsedSeconds) })] }), (0, P.jsxs)("div", { className: "space-y-1", children: [(0, P.jsxs)("div", { className: "flex items-center gap-2", "aria-label": `Health ${t.health} dari ${t.maxHealth}`, children: [(0, P.jsx)(xh, { className: `w-3.5 h-3.5 shrink-0 ${Qt}` }), (0, P.jsx)("div", { className: "flex-1 h-2.5 rounded-full bg-slate-900/95 border border-slate-700/70 overflow-hidden", children: (0, P.jsx)("div", { className: `h-full rounded-full transition-all duration-200 ${Wt}`, style: { width: `${rt * 100}%` } }) }), (0, P.jsxs)("span", { className: "font-display text-[11px] font-bold text-slate-100 tabular-nums whitespace-nowrap", children: [t.health, "/", t.maxHealth] })] }), (0, P.jsxs)("div", { className: "flex items-center gap-2", "aria-label": `Mana ${t.mana} dari ${t.maxMana}`, children: [(0, P.jsx)(Mo, { className: "w-3.5 h-3.5 shrink-0 text-sky-400 fill-sky-400/30" }), (0, P.jsx)("div", { className: "flex-1 h-2 rounded-full bg-slate-900/95 border border-slate-700/70 overflow-hidden", children: (0, P.jsx)("div", { className: "h-full rounded-full bg-gradient-to-r from-sky-500 to-cyan-300 transition-all duration-150", style: { width: `${Ue * 100}%` } }) }), (0, P.jsxs)("span", { className: "font-display text-[11px] font-bold text-sky-300 tabular-nums whitespace-nowrap", children: [t.mana, "/", t.maxMana] })] })] }), (0, P.jsxs)("div", { className: "flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-slate-300 tabular-nums", children: [(0, P.jsxs)("span", { className: "font-semibold", style: { color: Y.accentHex }, children: [Y.name, " Lv.", t.charLevel] }), (0, P.jsx)("span", { className: "text-slate-600", "aria-hidden": "true", children: "\xB7" }), (0, P.jsx)("span", { className: "font-medium", style: { color: z.colorHex }, children: z.name }), (0, P.jsx)("span", { className: "text-slate-600", "aria-hidden": "true", children: "\xB7" }), (0, P.jsxs)("span", { className: "font-medium", style: { color: $.accentHex }, children: [$.name, " Lv.", t.petLevel] }), de !== null && (0, P.jsxs)(P.Fragment, { children: [(0, P.jsx)("span", { className: "text-slate-600", "aria-hidden": "true", children: "\xB7" }), (0, P.jsxs)("span", { className: "text-amber-300", children: ["Rekor ", o1(de)] })] }), t.aegisShieldActive && (0, P.jsxs)("span", { className: "text-amber-300 font-semibold tabular-nums", children: ["Perisai ", Math.ceil(t.aegisSecondsLeft), "d"] }), t.rooted && (0, P.jsx)("span", { className: "text-emerald-300 font-semibold", children: "Akar!" }), t.poisoned && (0, P.jsx)("span", { className: "text-lime-300 font-semibold", children: "Racun" }), t.burned && (0, P.jsx)("span", { className: "text-orange-300 font-semibold", children: "Terbakar" }), t.cursed && (0, P.jsx)("span", { className: "text-purple-300 font-semibold", children: "Terkutuk" }), t.speedBoostActive && (0, P.jsx)("span", { className: "text-emerald-300 font-semibold", children: "Lari Cepat" }), t.dragonFlightActive && (0, P.jsx)("span", { className: "text-rose-300 font-semibold", children: "Terbang Naga" }), t.witchFlightActive && (0, P.jsx)("span", { className: "text-rose-300 font-semibold", children: "Terbang Penyihir" }), t.undeadCount > 0 && (0, P.jsxs)("span", { className: "text-emerald-300 font-semibold tabular-nums", children: ["Mayat x", t.undeadCount] }), t.chilled && (0, P.jsx)("span", { className: "text-cyan-300 font-semibold", children: "Beku" }), t.onIce && (0, P.jsx)("span", { className: "text-sky-200 font-semibold", children: "Es Licin" }), t.nearCampfire && (0, P.jsx)("span", { className: "text-orange-300 font-semibold", children: "Hangat" }), t.inBlizzard && (0, P.jsx)("span", { className: "text-indigo-300 font-semibold", children: "Badai Salju" }), t.inSkyAltar && (0, P.jsx)("span", { className: "text-purple-300 font-semibold", children: "Altar Aether" })] })] }), (0, P.jsxs)("div", { className: "mt-1.5", children: [(0, P.jsxs)("button", { type: "button", onClick: () => setMissionsOpen((ze) => !ze), "aria-expanded": missionsOpen, className: "w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg ruins-hud-subtle text-[11px] font-semibold text-slate-200 hover:text-amber-200 transition-colors cursor-pointer", children: [(0, P.jsxs)("span", { className: "flex items-center gap-1.5", children: [(0, P.jsx)(Fm, { className: "w-3.5 h-3.5 text-amber-400" }), (0, P.jsxs)("span", { className: "tabular-nums", children: ["Misi (", Ge, "/", e.length, ")"] })] }), missionsOpen ? (0, P.jsx)(Nm, { className: "w-3.5 h-3.5 text-slate-400" }) : (0, P.jsx)(Dm, { className: "w-3.5 h-3.5 text-slate-400" })] }), missionsOpen && (0, P.jsx)("ul", { className: "mt-1 space-y-1 ruins-hud rounded-lg px-2.5 py-2", children: e.map((ze) => (0, P.jsxs)("li", { className: `flex items-center justify-between gap-3 text-xs tabular-nums ${ze.done ? "text-emerald-300" : "text-slate-200"}`, children: [(0, P.jsxs)("span", { className: "flex items-center gap-1.5 truncate", children: [ze.done ? (0, P.jsx)(gr, { className: "w-3.5 h-3.5 text-emerald-400 shrink-0" }) : (0, P.jsx)(ph, { className: "w-3.5 h-3.5 text-slate-500 shrink-0" }), (0, P.jsx)("span", { className: ze.done ? "line-through opacity-80" : "", children: ze.label })] }), (0, P.jsxs)("span", { className: "text-slate-400 shrink-0", children: [ze.current, "/", ze.target] })] }, ze.id)) })] }), t.comboCount > 0 && (0, P.jsxs)("div", { className: "mt-1.5 ruins-hud border-amber-500/45 rounded-lg px-3 py-1.5", children: [(0, P.jsxs)("div", { className: "flex items-center justify-between gap-2 text-xs", children: [(0, P.jsxs)("span", { className: "font-display font-bold text-amber-300 tabular-nums", children: ["Combo x", t.comboCount] }), (0, P.jsx)("span", { className: Re ? "text-emerald-300 font-semibold" : W ? "text-sky-300 font-medium" : "text-slate-400", children: Re ? "Combo Skill (E \xB7 60M) Siap!" : W ? "Butuh 60 Mana" : "Serang lagi (3+)" })] }), (0, P.jsx)("div", { className: "mt-1 h-1 w-full bg-slate-800 rounded-sm overflow-hidden", children: (0, P.jsx)("div", { className: "h-full bg-amber-400 origin-left", style: { transform: `scaleX(${Math.max(0, Math.min(1, t.comboTimerRatio))})` } }) })] }), t.coopMode === "online" && t.coopPlayers.length > 0 && (0, P.jsxs)("div", { className: "mt-1.5 ruins-hud border-cyan-500/40 rounded-lg px-3 py-2 space-y-1.5", children: [(0, P.jsxs)("div", { className: "flex items-center justify-between text-[11px] font-bold text-cyan-300", children: [(0, P.jsx)("span", { children: "Skuad Co-op" }), t.coopRoomCode && (0, P.jsx)("span", { className: "tracking-wider text-amber-300", children: t.coopRoomCode })] }), (0, P.jsx)("div", { className: "space-y-1", children: t.coopPlayers.map((ze) => {
+  }, children: [o && (0, P.jsxs)("span", { className: "mb-1 inline-block px-1.5 py-0.5 rounded bg-slate-950/90 text-[10px] font-bold text-cyan-300 pointer-events-none", children: ["Geser: Panel Status & Misi", fa.visible ? "" : " (Tersembunyi)"] }), (0, P.jsxs)("div", { className: "rounded-xl ruins-hud px-3 py-2 space-y-1.5", children: [(0, P.jsxs)("div", { className: "flex items-center justify-between gap-2", children: [(0, P.jsxs)("h1", { className: "font-ruins text-sm font-bold tracking-tight text-amber-200 truncate", children: [ie.chapterLabel, " \xB7 ", ie.name] }), (0, P.jsx)("span", { className: "text-[11px] font-semibold text-slate-300 tabular-nums shrink-0", children: o1(t.elapsedSeconds) })] }), (0, P.jsxs)("div", { className: "space-y-1", children: [(0, P.jsxs)("div", { className: "flex items-center gap-2", "aria-label": `Health ${t.health} dari ${t.maxHealth}`, children: [(0, P.jsx)(xh, { className: `w-3.5 h-3.5 shrink-0 ${Qt}` }), (0, P.jsx)("div", { className: "flex-1 h-2.5 rounded-full bg-slate-900/95 border border-slate-700/70 overflow-hidden", children: (0, P.jsx)("div", { className: `h-full rounded-full transition-all duration-200 ${Wt}`, style: { width: `${rt * 100}%` } }) }), (0, P.jsxs)("span", { className: "font-display text-[11px] font-bold text-slate-100 tabular-nums whitespace-nowrap", children: [t.health, "/", t.maxHealth] })] }), (0, P.jsxs)("div", { className: "flex items-center gap-2", "aria-label": `Mana ${t.mana} dari ${t.maxMana}`, children: [(0, P.jsx)(Mo, { className: "w-3.5 h-3.5 shrink-0 text-sky-400 fill-sky-400/30" }), (0, P.jsx)("div", { className: "flex-1 h-2 rounded-full bg-slate-900/95 border border-slate-700/70 overflow-hidden", children: (0, P.jsx)("div", { className: "h-full rounded-full bg-gradient-to-r from-sky-500 to-cyan-300 transition-all duration-150", style: { width: `${Ue * 100}%` } }) }), (0, P.jsxs)("span", { className: "font-display text-[11px] font-bold text-sky-300 tabular-nums whitespace-nowrap", children: [t.mana, "/", t.maxMana] })] })] }), (0, P.jsxs)("div", { className: "flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-slate-300 tabular-nums", children: [(0, P.jsxs)("span", { className: "font-semibold", style: { color: Y.accentHex }, children: [Y.name, " Lv.", t.charLevel] }), (0, P.jsx)("span", { className: "text-slate-600", "aria-hidden": "true", children: "\xB7" }), (0, P.jsx)("span", { className: "font-medium", style: { color: z.colorHex }, children: z.name }), (0, P.jsx)("span", { className: "text-slate-600", "aria-hidden": "true", children: "\xB7" }), (0, P.jsxs)("span", { className: "font-medium", style: { color: $.accentHex }, children: [$.name, " Lv.", t.petLevel] }), de !== null && (0, P.jsxs)(P.Fragment, { children: [(0, P.jsx)("span", { className: "text-slate-600", "aria-hidden": "true", children: "\xB7" }), (0, P.jsxs)("span", { className: "text-amber-300", children: ["Rekor ", o1(de)] })] }), t.aegisShieldActive && (0, P.jsxs)("span", { className: "text-amber-300 font-semibold tabular-nums", children: ["Perisai ", Math.ceil(t.aegisSecondsLeft), "d"] }), t.rooted && (0, P.jsx)("span", { className: "text-emerald-300 font-semibold", children: "Akar!" }), t.poisoned && (0, P.jsx)("span", { className: "text-lime-300 font-semibold", children: "Racun" }), t.burned && (0, P.jsx)("span", { className: "text-orange-300 font-semibold", children: "Terbakar" }), t.cursed && (0, P.jsx)("span", { className: "text-purple-300 font-semibold", children: "Terkutuk" }), t.speedBoostActive && (0, P.jsx)("span", { className: "text-emerald-300 font-semibold", children: "Lari Cepat" }), t.dragonFlightActive && (0, P.jsx)("span", { className: "text-rose-300 font-semibold", children: "Terbang Naga" }), t.witchFlightActive && (0, P.jsx)("span", { className: "text-rose-300 font-semibold", children: "Terbang Penyihir" }), t.undeadCount > 0 && (0, P.jsxs)("span", { className: "text-emerald-300 font-semibold tabular-nums", children: ["Mayat x", t.undeadCount] }), t.chilled && (0, P.jsx)("span", { className: "text-cyan-300 font-semibold", children: "Beku" }), t.onIce && (0, P.jsx)("span", { className: "text-sky-200 font-semibold", children: "Es Licin" }), t.nearCampfire && (0, P.jsx)("span", { className: "text-orange-300 font-semibold", children: "Hangat" }), t.inBlizzard && (0, P.jsx)("span", { className: "text-indigo-300 font-semibold", children: "Badai Salju" }), t.inSkyAltar && (0, P.jsx)("span", { className: "text-purple-300 font-semibold", children: "Altar Aether" }), (t.sealTarget || 0) > 0 && (0, P.jsxs)("span", { className: "text-cyan-300 font-semibold tabular-nums", children: ["Segel ", t.sealsLit || 0, "/", t.sealTarget] }), t.dragonEggSpawned && !t.dragonEggCollected && (0, P.jsx)("span", { className: "text-amber-300 font-semibold", children: "Telur Naga!" })] })] }), (0, P.jsxs)("div", { className: "mt-1.5", children: [(0, P.jsxs)("button", { type: "button", onClick: () => setMissionsOpen((ze) => !ze), "aria-expanded": missionsOpen, className: "w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg ruins-hud-subtle text-[11px] font-semibold text-slate-200 hover:text-amber-200 transition-colors cursor-pointer", children: [(0, P.jsxs)("span", { className: "flex items-center gap-1.5", children: [(0, P.jsx)(Fm, { className: "w-3.5 h-3.5 text-amber-400" }), (0, P.jsxs)("span", { className: "tabular-nums", children: ["Misi (", Ge, "/", e.length, ")"] })] }), missionsOpen ? (0, P.jsx)(Nm, { className: "w-3.5 h-3.5 text-slate-400" }) : (0, P.jsx)(Dm, { className: "w-3.5 h-3.5 text-slate-400" })] }), missionsOpen && (0, P.jsx)("ul", { className: "mt-1 space-y-1 ruins-hud rounded-lg px-2.5 py-2", children: e.map((ze) => (0, P.jsxs)("li", { className: `flex items-center justify-between gap-3 text-xs tabular-nums ${ze.done ? "text-emerald-300" : "text-slate-200"}`, children: [(0, P.jsxs)("span", { className: "flex items-center gap-1.5 truncate", children: [ze.done ? (0, P.jsx)(gr, { className: "w-3.5 h-3.5 text-emerald-400 shrink-0" }) : (0, P.jsx)(ph, { className: "w-3.5 h-3.5 text-slate-500 shrink-0" }), (0, P.jsx)("span", { className: ze.done ? "line-through opacity-80" : "", children: ze.label })] }), (0, P.jsxs)("span", { className: "text-slate-400 shrink-0", children: [ze.current, "/", ze.target] })] }, ze.id)) })] }), t.comboCount > 0 && (0, P.jsxs)("div", { className: "mt-1.5 ruins-hud border-amber-500/45 rounded-lg px-3 py-1.5", children: [(0, P.jsxs)("div", { className: "flex items-center justify-between gap-2 text-xs", children: [(0, P.jsxs)("span", { className: "font-display font-bold text-amber-300 tabular-nums", children: ["Combo x", t.comboCount] }), (0, P.jsx)("span", { className: Re ? "text-emerald-300 font-semibold" : W ? "text-sky-300 font-medium" : "text-slate-400", children: Re ? "Combo Skill (E \xB7 60M) Siap!" : W ? "Butuh 60 Mana" : "Serang lagi (3+)" })] }), (0, P.jsx)("div", { className: "mt-1 h-1 w-full bg-slate-800 rounded-sm overflow-hidden", children: (0, P.jsx)("div", { className: "h-full bg-amber-400 origin-left", style: { transform: `scaleX(${Math.max(0, Math.min(1, t.comboTimerRatio))})` } }) })] }), t.coopMode === "online" && !isDuelMode && t.coopPlayers.length > 0 && (0, P.jsxs)("div", { className: "mt-1.5 ruins-hud border-cyan-500/40 rounded-lg px-3 py-2 space-y-1.5", children: [(0, P.jsxs)("div", { className: "flex items-center justify-between text-[11px] font-bold text-cyan-300", children: [(0, P.jsx)("span", { children: "Skuad Co-op (3P)" }), t.coopRoomCode && (0, P.jsx)("span", { className: "tracking-wider text-amber-300", children: t.coopRoomCode })] }), (0, P.jsx)("div", { className: "space-y-1", children: t.coopPlayers.map((ze) => {
     let Be = Math.max(0, Math.min(100, ze.hp / Math.max(1, ze.maxHp) * 100));
     return (0, P.jsxs)("div", { className: "flex items-center justify-between gap-2 text-[11px] tabular-nums", children: [(0, P.jsx)("span", { className: `truncate font-semibold ${ze.downed ? "text-rose-400" : ze.id === l ? "text-amber-200" : "text-slate-200"}`, children: ze.name }), (0, P.jsxs)("div", { className: "flex items-center gap-1.5 shrink-0", children: [(0, P.jsx)("div", { className: "w-16 h-1.5 rounded-full bg-slate-800 overflow-hidden", children: (0, P.jsx)("div", { className: `h-full ${ze.downed ? "bg-rose-500" : "bg-cyan-400"}`, style: { width: `${Be}%` } }) }), (0, P.jsx)("span", { className: "text-[10px] text-slate-400 w-10 text-right", children: ze.downed ? `${Math.ceil(ze.bleedoutSec)}d` : `${ze.hp}` })] })] }, ze.id);
-  }) })] })] }), t.status === "playing" && !a && !o && (0, P.jsxs)("div", { className: "fixed top-5 right-6 z-20 pointer-events-auto flex flex-col items-end gap-1.5", children: [(0, P.jsx)(yS, { minimap: t.minimap }), (M || onCamSens) && (0, P.jsxs)(P.Fragment, { children: [(0, P.jsxs)("button", { type: "button", onClick: () => setQuickCfgOpen((ze) => !ze), "aria-expanded": quickCfgOpen, className: `flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold cursor-pointer ${quickCfgOpen ? "ruins-btn-gold" : "ruins-hud-subtle text-slate-200 hover:text-amber-200"}`, children: [(0, P.jsx)(md, { className: "w-3.5 h-3.5" }), (0, P.jsx)("span", { children: "Pengaturan" })] }), quickCfgOpen && (0, P.jsxs)("div", { className: "w-[240px] rounded-xl ruins-hud p-2.5 space-y-2.5", children: [M && (0, P.jsxs)("div", { className: "space-y-1", children: [(0, P.jsx)("div", { className: "text-[10px] font-semibold uppercase tracking-wider text-slate-400", children: "Kualitas Grafis" }), (0, P.jsx)("div", { className: "grid grid-cols-3 gap-1", children: ["low", "medium", "high"].map((ze) => (0, P.jsx)("button", { type: "button", onClick: () => M(ze), className: `py-1 rounded-md text-[10px] font-bold cursor-pointer ${t.graphicsQuality === ze ? "bg-amber-400 text-slate-950" : "ruins-btn-ghost"}`, children: ze === "low" ? "Rendah" : ze === "medium" ? "Sedang" : "Tinggi" }, ze)) })] }), onCamSens && (0, P.jsxs)("div", { className: "space-y-1", children: [(0, P.jsxs)("div", { className: "flex items-center justify-between text-[10px]", children: [(0, P.jsx)("span", { className: "font-semibold uppercase tracking-wider text-slate-400", children: "Kamera" }), (0, P.jsxs)("span", { className: "font-bold text-amber-300 tabular-nums", children: [camSensVal.toFixed(2), "x"] })] }), (0, P.jsx)("input", { type: "range", min: 0.5, max: 1.8, step: 0.05, value: camSensVal, "aria-label": "Sensitivitas kamera", onChange: (ze) => onCamSens(Number(ze.target.value)), className: "w-full ruins-slider" })] })] })] })] }), t.status === "playing" && t.downed && (0, P.jsxs)("div", { className: "fixed top-24 left-1/2 -translate-x-1/2 z-30 pointer-events-none px-4 py-2.5 rounded-xl bg-rose-950/92 border border-rose-500/70 text-center shadow-xl", children: [(0, P.jsx)("div", { className: "font-display text-sm font-bold text-rose-200", children: "KAMU TUMBANG!" }), (0, P.jsxs)("div", { className: "text-xs text-rose-300 tabular-nums mt-0.5", children: ["Menunggu rekan menyelamatkan dalam ", Math.ceil(t.bleedoutSec), " detik..."] })] }), t.status === "playing" && !t.downed && t.nearbyDownedAlly && w && (0, P.jsx)("div", { className: "fixed bottom-32 sm:bottom-28 left-1/2 -translate-x-1/2 z-30 pointer-events-auto", children: (0, P.jsxs)("button", { type: "button", onClick: w, className: "px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-display text-xs sm:text-sm font-bold shadow-lg flex flex-col items-center gap-1 cursor-pointer", children: [(0, P.jsxs)("span", { children: ["Tekan V / Ketuk: Bangkitkan ", t.nearbyDownedAlly.name] }), (0, P.jsx)("div", { className: "w-36 h-1.5 rounded-full bg-slate-900/40 overflow-hidden", children: (0, P.jsx)("div", { className: "h-full bg-white", style: { width: `${Math.round(t.nearbyDownedAlly.reviveProgress * 100)}%` } }) })] }) }), t.status !== "briefing" && (0, P.jsxs)("div", { className: "fixed left-1/2 -translate-x-1/2 pointer-events-none flex flex-col items-center gap-1.5 max-w-xl w-[92vw]", style: { top: t.status === "playing" ? a ? "max(46px, env(safe-area-inset-top))" : "max(18px, env(safe-area-inset-top))" : "max(14px, env(safe-area-inset-top))" }, children: [t.status === "playing" && !a && (0, P.jsxs)("div", { className: "pointer-events-auto flex items-center gap-2.5 px-3.5 py-1.5 rounded-xl ruins-hud", children: [(0, P.jsx)("div", { className: "w-5 h-5 rounded-full bg-slate-900/90 border border-amber-500/40 flex items-center justify-center shrink-0", "aria-hidden": "true", children: (0, P.jsx)(Fl, { className: "w-3 h-3 transition-transform duration-75", style: { color: t.nearestTarget.colorHex, transform: `rotate(${Z}deg)` } }) }), (0, P.jsxs)("div", { className: "flex items-center gap-2 whitespace-nowrap", children: [(0, P.jsx)("span", { className: "w-2 h-2 rounded-full shrink-0", style: { backgroundColor: t.nearestTarget.colorHex }, "aria-hidden": "true" }), (0, P.jsx)("span", { className: "font-display text-xs font-semibold text-slate-100", children: t.portalAwakened ? "Masuki Gerbang Suci!" : t.nearestTarget.label }), (0, P.jsxs)("span", { className: "text-[11px] font-bold text-amber-300 tabular-nums", children: [t.nearestTarget.distanceMeters, "m"] })] })] }), t.status === "victory" && !o && (0, P.jsxs)("div", { className: "pointer-events-auto w-full rounded-2xl ruins-panel p-4 max-h-[calc(var(--app-height,100dvh)-24px)] overflow-y-auto scroll-touch", children: [(0, P.jsxs)("div", { className: "flex flex-wrap items-center justify-between gap-2", children: [(0, P.jsxs)("span", { className: "font-ruins text-sm font-bold text-amber-300 tabular-nums", children: [ie.chapterLabel, " Selesai \xB7 ", o1(t.elapsedSeconds), " \xB7 ", t.defeatedCount, " Penjaga Kalah"] }), (0, P.jsxs)("div", { className: "flex flex-wrap items-center gap-1.5", children: [Se && (0, P.jsxs)("button", { type: "button", onClick: S, className: "min-h-[38px] flex items-center gap-1 px-3 py-1.5 text-xs font-bold rounded-lg ruins-btn-gold whitespace-nowrap shrink-0 cursor-pointer", children: [(0, P.jsxs)("span", { children: ["Lanjut Level ", t.selectedLevel + 1] }), (0, P.jsx)(Hm, { className: "w-3.5 h-3.5" })] }), (0, P.jsxs)("button", { type: "button", onClick: h, className: "min-h-[38px] flex items-center gap-1 px-3 py-1.5 text-xs font-semibold rounded-lg bg-cyan-500/20 border border-cyan-500/50 text-cyan-200 hover:bg-cyan-500/25 transition-colors whitespace-nowrap shrink-0 cursor-pointer", children: [(0, P.jsx)(Zo, { className: "w-3.5 h-3.5 text-cyan-300" }), (0, P.jsx)("span", { children: "Upgrade" })] }), onOpenEq && (0, P.jsxs)("button", { type: "button", onClick: onOpenEq, className: "min-h-[38px] flex items-center gap-1 px-3 py-1.5 text-xs font-semibold rounded-lg ruins-btn-ghost text-amber-200 whitespace-nowrap shrink-0 cursor-pointer", children: [(0, P.jsx)(Ts, { className: "w-3.5 h-3.5 text-amber-300" }), (0, P.jsx)("span", { children: "Equipment" })] }), onOpenSh && (0, P.jsxs)("button", { type: "button", onClick: onOpenSh, className: "min-h-[38px] flex items-center gap-1 px-3 py-1.5 text-xs font-semibold rounded-lg ruins-btn-ghost text-amber-200 whitespace-nowrap shrink-0 cursor-pointer", children: [(0, P.jsx)(Vl, { className: "w-3.5 h-3.5 text-amber-300" }), (0, P.jsx)("span", { children: "Shop" })] }), (0, P.jsx)("button", { type: "button", onClick: d, className: "min-h-[38px] px-3 py-1.5 text-xs font-semibold rounded-lg ruins-btn-ghost whitespace-nowrap shrink-0 cursor-pointer", children: "Ulangi" }), (0, P.jsx)("button", { type: "button", onClick: g, className: "min-h-[38px] px-3 py-1.5 text-xs font-semibold rounded-lg ruins-btn-ghost whitespace-nowrap shrink-0 cursor-pointer", children: "Menu" })] })] }), (0, P.jsxs)("div", { className: "mt-2 flex flex-wrap items-center gap-3 text-xs font-semibold tabular-nums", children: [(0, P.jsxs)("span", { className: "text-emerald-300", children: ["+", t.earnedXpThisRun, " XP Karakter & Pet"] }), (0, P.jsxs)("span", { className: "flex items-center gap-1 text-cyan-300", children: [(0, P.jsx)(Vl, { className: "w-3.5 h-3.5" }), "+", t.earnedCrystalsThisRun, " Kristal Aether"] }), (0, P.jsxs)("span", { className: "flex items-center gap-1 text-amber-300", children: [(0, P.jsx)(qi, { className: "w-3.5 h-3.5" }), "+", t.earnedShardsThisRun || 0, " Relic Shards"] })] }), (0, P.jsx)("p", { className: "mt-2 text-xs text-slate-300 leading-relaxed", children: ie.storyOutro })] }), t.status === "gameover" && !o && (0, P.jsxs)("div", { className: "pointer-events-auto max-h-[calc(var(--app-height,100dvh)-24px)] overflow-y-auto scroll-touch flex flex-col sm:flex-row flex-wrap items-center justify-center gap-2.5 px-4 py-3 rounded-2xl ruins-panel border-rose-500/50", children: [(0, P.jsxs)("div", { className: "flex flex-col items-center sm:items-start", children: [(0, P.jsxs)("span", { className: "font-ruins text-sm font-bold text-rose-300 tabular-nums whitespace-nowrap", children: ["HP Habis \xB7 ", t.relicsCollected, "/", t.totalRelics, " Relik"] }), (0, P.jsxs)("span", { className: "text-[11px] text-cyan-300 tabular-nums", children: ["Tersimpan: +", t.earnedXpThisRun, " XP \xB7 +", t.earnedCrystalsThisRun, " Kristal \xB7 +", t.earnedShardsThisRun || 0, " Shards"] })] }), (0, P.jsxs)("div", { className: "flex flex-wrap items-center justify-center gap-1.5", children: [onOpenEq && (0, P.jsxs)("button", { type: "button", onClick: onOpenEq, className: "min-h-[38px] flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold rounded-lg ruins-btn-ghost text-amber-200 whitespace-nowrap shrink-0 cursor-pointer", children: [(0, P.jsx)(Ts, { className: "w-3.5 h-3.5 text-amber-300" }), (0, P.jsx)("span", { children: "Equipment" })] }), onOpenSh && (0, P.jsxs)("button", { type: "button", onClick: onOpenSh, className: "min-h-[38px] flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold rounded-lg ruins-btn-ghost text-amber-200 whitespace-nowrap shrink-0 cursor-pointer", children: [(0, P.jsx)(Vl, { className: "w-3.5 h-3.5 text-amber-300" }), (0, P.jsx)("span", { children: "Shop" })] }), (0, P.jsxs)("button", { type: "button", onClick: h, className: "min-h-[38px] flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-cyan-500/20 border border-cyan-500/50 text-cyan-200 hover:bg-cyan-500/25 transition-colors whitespace-nowrap shrink-0 cursor-pointer", children: [(0, P.jsx)(Zo, { className: "w-3.5 h-3.5 text-cyan-300" }), (0, P.jsx)("span", { children: "Upgrade" })] }), (0, P.jsx)("button", { type: "button", onClick: d, className: "min-h-[38px] px-3.5 py-1.5 text-xs font-bold rounded-lg ruins-btn-gold whitespace-nowrap shrink-0 cursor-pointer", children: "Coba Lagi" }), (0, P.jsx)("button", { type: "button", onClick: g, className: "min-h-[38px] px-3 py-1.5 text-xs font-semibold rounded-lg ruins-btn-ghost whitespace-nowrap shrink-0 cursor-pointer", children: "Menu" })] })] }), t.eventBanner && (0, P.jsx)("div", { className: "text-[11px] sm:text-xs font-semibold text-amber-200 ruins-hud-subtle px-3 py-1 rounded-lg text-center max-w-[76vw] truncate", children: t.eventBanner })] }), t.status === "playing" && t.objectivePrompt && !o && (0, P.jsx)("div", { className: "fixed left-1/2 -translate-x-1/2 z-20 pointer-events-none", style: { bottom: a ? "154px" : "106px" }, children: (0, P.jsxs)("button", { type: "button", onClick: () => t.objectivePrompt.clickable && onInteractObj?.(), className: `pointer-events-auto inline-flex items-center gap-2 text-[11px] sm:text-xs font-bold px-3.5 py-1.5 rounded-xl ruins-hud shadow-xl ${t.objectivePrompt.kind === "switch" ? "border-emerald-400/80 text-emerald-200 cursor-pointer" : t.objectivePrompt.kind === "portal" ? "border-amber-400/85 text-amber-200" : "border-cyan-400/80 text-cyan-200"}`, children: [(0, P.jsx)("span", { className: "px-1.5 py-0.5 rounded bg-slate-950/90 border border-white/15 text-amber-300 text-[10px] font-bold", children: t.objectivePrompt.keyHint }), (0, P.jsx)("span", { children: t.objectivePrompt.label })] }) }), (t.webglLost || t.webglUnsupported) && (0, P.jsx)("div", { className: "fixed inset-0 flex items-center justify-center bg-[#0b0e14]/95 z-30 pointer-events-auto p-6", children: (0, P.jsxs)("div", { className: "max-w-md rounded-2xl ruins-panel p-6 text-center", children: [(0, P.jsx)("h2", { className: "font-ruins text-lg font-bold text-amber-200", children: t.webglUnsupported ? "WebGL Tidak Tersedia" : "Konteks WebGL Terputus" }), (0, P.jsx)("p", { className: "mt-2 text-sm text-slate-300", children: t.webglUnsupported ? "Peramban Anda belum mendukung WebGL2 untuk merender dunia petualangan 3D." : "Koneksi GPU sedang dipulihkan. Muat ulang halaman jika tampilan tidak kembali." })] }) }), (t.status !== "briefing" || o) && !a && (at.visible || o) && (0, P.jsxs)("div", { className: `fixed bottom-5 left-1/2 z-20 flex flex-col items-center pointer-events-auto transition-transform duration-200 ease-out ${o ? `p-1.5 rounded-2xl border-2 border-dashed ${s === "desktopDock" ? "border-amber-400 bg-amber-500/10" : "border-cyan-400/70 bg-cyan-500/5"} cursor-grab active:cursor-grabbing` : ""}`, style: { width: "min(1120px, 96vw)", transformOrigin: "bottom center", transform: q && !o ? `translate(calc(-50% + ${at.offsetX}px), calc(100% - 14px + ${at.offsetY}px)) scale(${at.scale})` : `translate(calc(-50% + ${at.offsetX}px), ${at.offsetY}px) scale(${at.scale})`, opacity: at.visible ? at.opacity : o ? 0.35 : 0 }, onPointerDown: (ze) => {
+  }) })] })] }), t.status === "playing" && !a && !o && (0, P.jsxs)("div", { className: "fixed top-5 right-6 z-20 pointer-events-auto flex flex-col items-end gap-1.5", children: [(0, P.jsx)(yS, { minimap: t.minimap }), (M || onCamSens) && (0, P.jsxs)(P.Fragment, { children: [(0, P.jsxs)("button", { type: "button", onClick: () => setQuickCfgOpen((ze) => !ze), "aria-expanded": quickCfgOpen, className: `flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold cursor-pointer ${quickCfgOpen ? "ruins-btn-gold" : "ruins-hud-subtle text-slate-200 hover:text-amber-200"}`, children: [(0, P.jsx)(md, { className: "w-3.5 h-3.5" }), (0, P.jsx)("span", { children: "Pengaturan" })] }), quickCfgOpen && (0, P.jsxs)("div", { className: "w-[240px] rounded-xl ruins-hud p-2.5 space-y-2.5", children: [M && (0, P.jsxs)("div", { className: "space-y-1", children: [(0, P.jsx)("div", { className: "text-[10px] font-semibold uppercase tracking-wider text-slate-400", children: "Kualitas Grafis" }), (0, P.jsx)("div", { className: "grid grid-cols-3 gap-1", children: ["low", "medium", "high"].map((ze) => (0, P.jsx)("button", { type: "button", onClick: () => M(ze), className: `py-1 rounded-md text-[10px] font-bold cursor-pointer ${t.graphicsQuality === ze ? "bg-amber-400 text-slate-950" : "ruins-btn-ghost"}`, children: ze === "low" ? "Rendah" : ze === "medium" ? "Sedang" : "Tinggi" }, ze)) })] }), onCamSens && (0, P.jsxs)("div", { className: "space-y-1", children: [(0, P.jsxs)("div", { className: "flex items-center justify-between text-[10px]", children: [(0, P.jsx)("span", { className: "font-semibold uppercase tracking-wider text-slate-400", children: "Kamera" }), (0, P.jsxs)("span", { className: "font-bold text-amber-300 tabular-nums", children: [camSensVal.toFixed(2), "x"] })] }), (0, P.jsx)("input", { type: "range", min: 0.5, max: 1.8, step: 0.05, value: camSensVal, "aria-label": "Sensitivitas kamera", onChange: (ze) => onCamSens(Number(ze.target.value)), className: "w-full ruins-slider" })] })] })] })] }), t.status === "playing" && t.downed && (0, P.jsxs)("div", { className: "fixed top-24 left-1/2 -translate-x-1/2 z-30 pointer-events-none px-4 py-2.5 rounded-xl bg-rose-950/92 border border-rose-500/70 text-center shadow-xl", children: [(0, P.jsx)("div", { className: "font-display text-sm font-bold text-rose-200", children: "KAMU TUMBANG!" }), (0, P.jsxs)("div", { className: "text-xs text-rose-300 tabular-nums mt-0.5", children: ["Menunggu rekan menyelamatkan dalam ", Math.ceil(t.bleedoutSec), " detik..."] })] }), t.status === "playing" && !t.downed && t.nearbyDownedAlly && w && (0, P.jsx)("div", { className: "fixed bottom-32 sm:bottom-28 left-1/2 -translate-x-1/2 z-30 pointer-events-auto", children: (0, P.jsxs)("button", { type: "button", onClick: w, className: "px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-display text-xs sm:text-sm font-bold shadow-lg flex flex-col items-center gap-1 cursor-pointer", children: [(0, P.jsxs)("span", { children: ["Tekan V / Ketuk: Bangkitkan ", t.nearbyDownedAlly.name] }), (0, P.jsx)("div", { className: "w-36 h-1.5 rounded-full bg-slate-900/40 overflow-hidden", children: (0, P.jsx)("div", { className: "h-full bg-white", style: { width: `${Math.round(t.nearbyDownedAlly.reviveProgress * 100)}%` } }) })] }) }), t.status !== "briefing" && (0, P.jsxs)("div", { className: "fixed left-1/2 -translate-x-1/2 pointer-events-none flex flex-col items-center gap-1.5 max-w-xl w-[92vw]", style: { top: t.status === "playing" ? a ? "max(46px, env(safe-area-inset-top))" : "max(18px, env(safe-area-inset-top))" : "max(14px, env(safe-area-inset-top))" }, children: [t.status === "playing" && isDuelMode && !o && (0, P.jsxs)("div", { className: "pointer-events-auto w-full max-w-md rounded-xl ruins-hud border-rose-500/45 px-3 py-2 shadow-xl", children: [(0, P.jsxs)("div", { className: "flex items-center justify-between gap-2 text-[10px] sm:text-[11px] font-bold mb-1", children: [(0, P.jsxs)("span", { className: "text-emerald-300 truncate max-w-[36%]", children: [duelLocal?.name || "Kamu", " ", (0, P.jsxs)("span", { className: "text-slate-300 tabular-nums", children: ["(", t.health, ")"] })] }), (0, P.jsxs)("span", { className: "px-2 py-0.5 rounded bg-amber-500/20 border border-amber-400/40 text-amber-200 tabular-nums shrink-0", children: ["R", t.duelRound || 1, " · ", duelLocalScore, " - ", duelOppScore] }), (0, P.jsxs)("span", { className: "text-rose-300 truncate max-w-[36%] text-right", children: [duelOpponent?.name || "Lawan", " ", (0, P.jsxs)("span", { className: "text-slate-300 tabular-nums", children: ["(", duelOpponent ? Math.max(0, Math.round(duelOpponent.hp)) : 0, ")"] })] })] }), (0, P.jsxs)("div", { className: "grid grid-cols-2 gap-2 items-center", children: [(0, P.jsx)("div", { className: "h-2.5 rounded-full bg-slate-900/95 border border-emerald-500/40 overflow-hidden", children: (0, P.jsx)("div", { className: `h-full rounded-full transition-all duration-150 ${Wt}`, style: { width: `${rt * 100}%` } }) }), (0, P.jsx)("div", { className: "h-2.5 rounded-full bg-slate-900/95 border border-rose-500/40 overflow-hidden flex justify-end", children: (0, P.jsx)("div", { className: "h-full rounded-full bg-gradient-to-l from-rose-500 to-orange-400 transition-all duration-150", style: { width: `${duelOppHpPct}%` } }) })] })] }), t.status === "playing" && !a && !isDuelMode && (0, P.jsxs)("div", { className: "pointer-events-auto flex items-center gap-2.5 px-3.5 py-1.5 rounded-xl ruins-hud", children: [(0, P.jsx)("div", { className: "w-5 h-5 rounded-full bg-slate-900/90 border border-amber-500/40 flex items-center justify-center shrink-0", "aria-hidden": "true", children: (0, P.jsx)(Fl, { className: "w-3 h-3 transition-transform duration-75", style: { color: t.nearestTarget.colorHex, transform: `rotate(${Z}deg)` } }) }), (0, P.jsxs)("div", { className: "flex items-center gap-2 whitespace-nowrap", children: [(0, P.jsx)("span", { className: "w-2 h-2 rounded-full shrink-0", style: { backgroundColor: t.nearestTarget.colorHex }, "aria-hidden": "true" }), (0, P.jsx)("span", { className: "font-display text-xs font-semibold text-slate-100", children: t.portalAwakened ? "Masuki Gerbang Suci!" : t.nearestTarget.label }), (0, P.jsxs)("span", { className: "text-[11px] font-bold text-amber-300 tabular-nums", children: [t.nearestTarget.distanceMeters, "m"] })] })] }), t.status === "duel_result" && duelResult && !o && (0, P.jsxs)("div", { className: `pointer-events-auto w-full max-w-md rounded-2xl ruins-panel p-4 sm:p-5 text-center space-y-3 shadow-2xl ${duelIWon ? "border-amber-400/75" : "border-rose-500/65"}`, children: [(0, P.jsxs)("div", { className: "flex items-center justify-center gap-2", children: [duelIWon ? (0, P.jsx)(Um, { className: "w-6 h-6 text-amber-400" }) : (0, P.jsx)(Km, { className: "w-6 h-6 text-rose-400" }), (0, P.jsx)("h2", { className: `font-ruins text-xl sm:text-2xl font-bold tracking-wide ${duelIWon ? "ruins-title-gold" : "text-rose-300"}`, children: duelIWon ? "MENANG DUEL!" : "KALAH DUEL" })] }), (0, P.jsx)("p", { className: "text-xs sm:text-sm text-slate-200 font-semibold", children: duelResult.reason === "disconnect" ? `${duelResult.loserName || "Lawan"} terputus · ${duelResult.winnerName} menang!` : `${duelResult.winnerName} mengalahkan ${duelResult.loserName}` }), (0, P.jsxs)("div", { className: "rounded-xl ruins-surface-inset px-3 py-2 flex items-center justify-between text-xs tabular-nums", children: [(0, P.jsxs)("span", { className: "font-bold text-emerald-300 truncate max-w-[40%]", children: [duelLocal?.name || "Kamu", ": ", duelLocalScore] }), (0, P.jsxs)("span", { className: "text-[11px] font-bold text-amber-300 uppercase tracking-wider shrink-0", children: ["Ronde ", duelResult.round || t.duelRound || 1] }), (0, P.jsxs)("span", { className: "font-bold text-rose-300 truncate max-w-[40%] text-right", children: [duelOpponent?.name || "Lawan", ": ", duelOppScore] })] }), (0, P.jsx)("div", { className: "text-[11px] font-semibold text-cyan-300 tabular-nums", children: duelIWon ? "Hadiah Menang: +45 Shards · +85 XP · +40 Kristal" : "Hadiah Duel: +15 Shards · +35 XP · +15 Kristal" }), (0, P.jsxs)("div", { className: "flex items-center justify-center gap-2 pt-1", children: [onRematchDuel && duelResult.reason !== "disconnect" && (0, P.jsxs)("button", { type: "button", onClick: onRematchDuel, className: "min-h-[42px] px-4 py-2 rounded-xl ruins-btn-gold font-display text-xs sm:text-sm font-bold flex items-center gap-1.5 cursor-pointer", children: [(0, P.jsx)(Qr, { className: "w-4 h-4" }), (0, P.jsx)("span", { children: "Rematch" })] }), (0, P.jsxs)("button", { type: "button", onClick: g, className: "min-h-[42px] px-4 py-2 rounded-xl ruins-btn-ghost font-display text-xs sm:text-sm font-bold flex items-center gap-1.5 cursor-pointer", children: [(0, P.jsx)(Wl, { className: "w-4 h-4" }), (0, P.jsx)("span", { children: "Kembali ke Lobi" })] })] })] }), t.status === "victory" && !o && (0, P.jsxs)("div", { className: "pointer-events-auto w-full rounded-2xl ruins-panel p-4 max-h-[calc(var(--app-height,100dvh)-24px)] overflow-y-auto scroll-touch", children: [(0, P.jsxs)("div", { className: "flex flex-wrap items-center justify-between gap-2", children: [(0, P.jsxs)("span", { className: "font-ruins text-sm font-bold text-amber-300 tabular-nums", children: [ie.chapterLabel, " Selesai \xB7 ", o1(t.elapsedSeconds), " \xB7 ", t.defeatedCount, " Penjaga Kalah"] }), (0, P.jsxs)("div", { className: "flex flex-wrap items-center gap-1.5", children: [Se && (0, P.jsxs)("button", { type: "button", onClick: S, className: "min-h-[38px] flex items-center gap-1 px-3 py-1.5 text-xs font-bold rounded-lg ruins-btn-gold whitespace-nowrap shrink-0 cursor-pointer", children: [(0, P.jsxs)("span", { children: ["Lanjut Level ", t.selectedLevel + 1] }), (0, P.jsx)(Hm, { className: "w-3.5 h-3.5" })] }), (0, P.jsxs)("button", { type: "button", onClick: h, className: "min-h-[38px] flex items-center gap-1 px-3 py-1.5 text-xs font-semibold rounded-lg bg-cyan-500/20 border border-cyan-500/50 text-cyan-200 hover:bg-cyan-500/25 transition-colors whitespace-nowrap shrink-0 cursor-pointer", children: [(0, P.jsx)(Zo, { className: "w-3.5 h-3.5 text-cyan-300" }), (0, P.jsx)("span", { children: "Upgrade" })] }), onOpenEq && (0, P.jsxs)("button", { type: "button", onClick: onOpenEq, className: "min-h-[38px] flex items-center gap-1 px-3 py-1.5 text-xs font-semibold rounded-lg ruins-btn-ghost text-amber-200 whitespace-nowrap shrink-0 cursor-pointer", children: [(0, P.jsx)(Ts, { className: "w-3.5 h-3.5 text-amber-300" }), (0, P.jsx)("span", { children: "Equipment" })] }), onOpenSh && (0, P.jsxs)("button", { type: "button", onClick: onOpenSh, className: "min-h-[38px] flex items-center gap-1 px-3 py-1.5 text-xs font-semibold rounded-lg ruins-btn-ghost text-amber-200 whitespace-nowrap shrink-0 cursor-pointer", children: [(0, P.jsx)(Vl, { className: "w-3.5 h-3.5 text-amber-300" }), (0, P.jsx)("span", { children: "Shop" })] }), (0, P.jsx)("button", { type: "button", onClick: d, className: "min-h-[38px] px-3 py-1.5 text-xs font-semibold rounded-lg ruins-btn-ghost whitespace-nowrap shrink-0 cursor-pointer", children: "Ulangi" }), (0, P.jsx)("button", { type: "button", onClick: g, className: "min-h-[38px] px-3 py-1.5 text-xs font-semibold rounded-lg ruins-btn-ghost whitespace-nowrap shrink-0 cursor-pointer", children: "Menu" })] })] }), (0, P.jsxs)("div", { className: "mt-2 flex flex-wrap items-center gap-3 text-xs font-semibold tabular-nums", children: [(0, P.jsxs)("span", { className: "text-emerald-300", children: ["+", t.earnedXpThisRun, " XP Karakter & Pet"] }), (0, P.jsxs)("span", { className: "flex items-center gap-1 text-cyan-300", children: [(0, P.jsx)(Vl, { className: "w-3.5 h-3.5" }), "+", t.earnedCrystalsThisRun, " Kristal Aether"] }), (0, P.jsxs)("span", { className: "flex items-center gap-1 text-amber-300", children: [(0, P.jsx)(qi, { className: "w-3.5 h-3.5" }), "+", t.earnedShardsThisRun || 0, " Relic Shards"] })] }), (0, P.jsx)("p", { className: "mt-2 text-xs text-slate-300 leading-relaxed", children: ie.storyOutro })] }), t.status === "gameover" && !o && (0, P.jsxs)("div", { className: "pointer-events-auto max-h-[calc(var(--app-height,100dvh)-24px)] overflow-y-auto scroll-touch flex flex-col sm:flex-row flex-wrap items-center justify-center gap-2.5 px-4 py-3 rounded-2xl ruins-panel border-rose-500/50", children: [(0, P.jsxs)("div", { className: "flex flex-col items-center sm:items-start", children: [(0, P.jsxs)("span", { className: "font-ruins text-sm font-bold text-rose-300 tabular-nums whitespace-nowrap", children: ["HP Habis \xB7 ", t.relicsCollected, "/", t.totalRelics, " Relik"] }), (0, P.jsxs)("span", { className: "text-[11px] text-cyan-300 tabular-nums", children: ["Tersimpan: +", t.earnedXpThisRun, " XP \xB7 +", t.earnedCrystalsThisRun, " Kristal \xB7 +", t.earnedShardsThisRun || 0, " Shards"] })] }), (0, P.jsxs)("div", { className: "flex flex-wrap items-center justify-center gap-1.5", children: [onOpenEq && (0, P.jsxs)("button", { type: "button", onClick: onOpenEq, className: "min-h-[38px] flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold rounded-lg ruins-btn-ghost text-amber-200 whitespace-nowrap shrink-0 cursor-pointer", children: [(0, P.jsx)(Ts, { className: "w-3.5 h-3.5 text-amber-300" }), (0, P.jsx)("span", { children: "Equipment" })] }), onOpenSh && (0, P.jsxs)("button", { type: "button", onClick: onOpenSh, className: "min-h-[38px] flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold rounded-lg ruins-btn-ghost text-amber-200 whitespace-nowrap shrink-0 cursor-pointer", children: [(0, P.jsx)(Vl, { className: "w-3.5 h-3.5 text-amber-300" }), (0, P.jsx)("span", { children: "Shop" })] }), (0, P.jsxs)("button", { type: "button", onClick: h, className: "min-h-[38px] flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-cyan-500/20 border border-cyan-500/50 text-cyan-200 hover:bg-cyan-500/25 transition-colors whitespace-nowrap shrink-0 cursor-pointer", children: [(0, P.jsx)(Zo, { className: "w-3.5 h-3.5 text-cyan-300" }), (0, P.jsx)("span", { children: "Upgrade" })] }), (0, P.jsx)("button", { type: "button", onClick: d, className: "min-h-[38px] px-3.5 py-1.5 text-xs font-bold rounded-lg ruins-btn-gold whitespace-nowrap shrink-0 cursor-pointer", children: "Coba Lagi" }), (0, P.jsx)("button", { type: "button", onClick: g, className: "min-h-[38px] px-3 py-1.5 text-xs font-semibold rounded-lg ruins-btn-ghost whitespace-nowrap shrink-0 cursor-pointer", children: "Menu" })] })] }), t.eventBanner && (0, P.jsx)("div", { className: "text-[11px] sm:text-xs font-semibold text-amber-200 ruins-hud-subtle px-3 py-1 rounded-lg text-center max-w-[76vw] truncate", children: t.eventBanner })] }), t.status === "playing" && t.objectivePrompt && !o && (0, P.jsx)("div", { className: "fixed left-1/2 -translate-x-1/2 z-20 pointer-events-none", style: { bottom: a ? "154px" : "106px" }, children: (0, P.jsxs)("button", { type: "button", onClick: () => t.objectivePrompt.clickable && onInteractObj?.(), className: `pointer-events-auto inline-flex items-center gap-2 text-[11px] sm:text-xs font-bold px-3.5 py-1.5 rounded-xl ruins-hud shadow-xl ${t.objectivePrompt.kind === "switch" ? "border-emerald-400/80 text-emerald-200 cursor-pointer" : t.objectivePrompt.kind === "portal" ? "border-amber-400/85 text-amber-200" : "border-cyan-400/80 text-cyan-200"}`, children: [(0, P.jsx)("span", { className: "px-1.5 py-0.5 rounded bg-slate-950/90 border border-white/15 text-amber-300 text-[10px] font-bold", children: t.objectivePrompt.keyHint }), (0, P.jsx)("span", { children: t.objectivePrompt.label })] }) }), (t.webglLost || t.webglUnsupported) && (0, P.jsx)("div", { className: "fixed inset-0 flex items-center justify-center bg-[#0b0e14]/95 z-30 pointer-events-auto p-6", children: (0, P.jsxs)("div", { className: "max-w-md rounded-2xl ruins-panel p-6 text-center", children: [(0, P.jsx)("h2", { className: "font-ruins text-lg font-bold text-amber-200", children: t.webglUnsupported ? "WebGL Tidak Tersedia" : "Konteks WebGL Terputus" }), (0, P.jsx)("p", { className: "mt-2 text-sm text-slate-300", children: t.webglUnsupported ? "Peramban Anda belum mendukung WebGL2 untuk merender dunia petualangan 3D." : "Koneksi GPU sedang dipulihkan. Muat ulang halaman jika tampilan tidak kembali." })] }) }), (t.status !== "briefing" || o) && !a && (at.visible || o) && (0, P.jsxs)("div", { className: `fixed bottom-5 left-1/2 z-20 flex flex-col items-center pointer-events-auto transition-transform duration-200 ease-out ${o ? `p-1.5 rounded-2xl border-2 border-dashed ${s === "desktopDock" ? "border-amber-400 bg-amber-500/10" : "border-cyan-400/70 bg-cyan-500/5"} cursor-grab active:cursor-grabbing` : ""}`, style: { width: "min(1120px, 96vw)", transformOrigin: "bottom center", transform: q && !o ? `translate(calc(-50% + ${at.offsetX}px), calc(100% - 14px + ${at.offsetY}px)) scale(${at.scale})` : `translate(calc(-50% + ${at.offsetX}px), ${at.offsetY}px) scale(${at.scale})`, opacity: at.visible ? at.opacity : o ? 0.35 : 0 }, onPointerDown: (ze) => {
     o && c("desktopDock", ze);
-  }, children: [o && (0, P.jsxs)("span", { className: "mb-1 px-2 py-0.5 rounded bg-slate-950/90 text-[10px] font-bold text-cyan-300 pointer-events-none", children: ["Geser: Dock Kontrol Bawah", at.visible ? "" : " (Tersembunyi)"] }), (0, P.jsx)("button", { type: "button", onClick: () => H((ze) => !ze), "aria-expanded": !q, title: "Tekan H untuk sembunyikan/tampilkan kontrol", className: "flex items-center gap-1.5 px-3.5 py-1 rounded-t-lg ruins-hud-subtle border-b-0 text-[11px] font-medium text-slate-300 hover:text-amber-200 transition-colors whitespace-nowrap cursor-pointer", children: q ? (0, P.jsxs)(P.Fragment, { children: [(0, P.jsx)(Nm, { className: "w-3.5 h-3.5" }), (0, P.jsx)("span", { children: "Tampilkan Kontrol" })] }) : (0, P.jsxs)(P.Fragment, { children: [(0, P.jsx)(Dm, { className: "w-3.5 h-3.5" }), (0, P.jsx)("span", { children: "Sembunyikan Kontrol" })] }) }), (0, P.jsxs)("div", { className: "w-full rounded-xl ruins-hud px-3 py-2 flex flex-wrap items-center justify-between gap-2", children: [(0, P.jsxs)("div", { className: "flex items-center gap-2 px-2.5 py-1.5 rounded-lg ruins-surface-inset whitespace-nowrap shrink-0", children: [t.equippedWeapon === "sword" && (0, P.jsx)(Xi, { className: "w-4 h-4", style: { color: z.colorHex } }), t.equippedWeapon === "hammer" && (0, P.jsx)(Jr, { className: "w-4 h-4", style: { color: z.colorHex } }), t.equippedWeapon === "staff" && (0, P.jsx)(Do, { className: "w-4 h-4", style: { color: z.colorHex } }), t.equippedWeapon === "bow" && (0, P.jsx)(yd, { className: "w-4 h-4", style: { color: z.colorHex } }), (0, P.jsx)("span", { className: "text-xs font-semibold text-slate-100", children: z.name }), (0, P.jsxs)("span", { className: `text-[11px] font-bold tabular-nums ${t.attackChainStep === 2 ? "text-cyan-300" : "text-slate-400"}`, children: ["\xB7 ", t.attackChainStep === 2 ? "Finisher!" : `${t.attackChainStep + 1}/3`] })] }), (0, P.jsxs)("div", { className: "flex flex-wrap items-end gap-1.5", children: [(0, P.jsxs)("div", { className: "flex flex-col items-stretch gap-1 shrink-0", children: [(0, P.jsxs)("button", { type: "button", onClick: k, disabled: t.shieldCooldownRatio > 0.02 || t.aegisShieldActive || t.mana < 40, title: "Aegis Burst & Perisai 10d (G \xB7 40 Mana): Kebal serangan + ledakan counter & stagger Sentinel", className: `relative overflow-hidden flex items-center justify-center gap-1 px-2.5 py-1 text-[11px] font-bold rounded-md border transition-colors whitespace-nowrap cursor-pointer ${t.aegisShieldActive ? "bg-amber-500 text-slate-950 border-amber-300" : t.mana < 40 ? "bg-slate-900 text-slate-400 border-rose-500/45 opacity-60" : "bg-slate-800/90 text-amber-200 border-amber-400/70 hover:bg-slate-700 disabled:opacity-60"}`, children: [t.shieldCooldownRatio > 0.02 && !t.aegisShieldActive && (0, P.jsx)("span", { className: "absolute inset-0 bg-amber-500/20 origin-left", style: { transform: `scaleX(${1 - t.shieldCooldownRatio})` }, "aria-hidden": "true" }), (0, P.jsx)(Ts, { className: `w-3 h-3 relative z-10 ${t.aegisShieldActive ? "text-slate-950" : "text-amber-300"}` }), (0, P.jsx)("span", { className: "relative z-10 tabular-nums", children: t.aegisShieldActive ? `Aegis ${Math.ceil(t.aegisSecondsLeft)}d` : "Aegis Burst (G) \xB7 40M" })] }), (0, P.jsxs)("button", { type: "button", onClick: C, disabled: t.attackCooldownRatio > 0.02, title: `Serang dengan ${z.name} (F atau Klik)`, className: `relative overflow-hidden flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg bg-slate-800/90 text-slate-100 border hover:bg-slate-700 disabled:opacity-60 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${!t.dragonFlightActive && t.attackChainStep === 2 ? "border-cyan-400/80" : "border-slate-700"}`, children: [t.attackCooldownRatio > 0.02 && (0, P.jsx)("span", { className: "absolute inset-0 bg-amber-500/20 origin-left", style: { transform: `scaleX(${1 - t.attackCooldownRatio})` }, "aria-hidden": "true" }), t.dragonFlightActive ? (0, P.jsx)(Xi, { className: "w-3.5 h-3.5 relative z-10 text-rose-400" }) : t.equippedWeapon === "hammer" ? (0, P.jsx)(Jr, { className: "w-3.5 h-3.5 relative z-10", style: { color: z.colorHex } }) : t.equippedWeapon === "staff" ? (0, P.jsx)(Do, { className: "w-3.5 h-3.5 relative z-10", style: { color: z.colorHex } }) : t.equippedWeapon === "bow" ? (0, P.jsx)(yd, { className: "w-3.5 h-3.5 relative z-10", style: { color: z.colorHex } }) : (0, P.jsx)(Xi, { className: "w-3.5 h-3.5 relative z-10", style: { color: z.colorHex } }), (0, P.jsx)("span", { className: "relative z-10", children: t.dragonFlightActive ? "Sembur Api (F)" : t.attackChainStep === 2 ? "Finisher (F)" : "Serang (F)" })] })] }), (0, P.jsxs)("button", { type: "button", onClick: A, className: "flex items-center gap-1 px-2.5 py-2 text-xs font-semibold rounded-lg ruins-btn-ghost whitespace-nowrap shrink-0 cursor-pointer", children: [(0, P.jsx)(Fl, { className: "w-3.5 h-3.5 text-emerald-400" }), (0, P.jsx)("span", { children: t.dragonFlightActive || t.witchFlightActive ? "Naik" : "Lompat" })] }), (0, P.jsxs)("button", { type: "button", onClick: b, disabled: t.dashCooldownRatio > 0.02, title: "Ruin Dash (Shift): Melesat cepat & hindari serangan musuh", className: "relative overflow-hidden flex items-center gap-1 px-2.5 py-2 text-xs font-semibold rounded-lg ruins-btn-ghost disabled:opacity-60 whitespace-nowrap shrink-0 cursor-pointer", children: [t.dashCooldownRatio > 0.02 && (0, P.jsx)("span", { className: "absolute inset-0 bg-cyan-500/20 origin-left", style: { transform: `scaleX(${1 - t.dashCooldownRatio})` }, "aria-hidden": "true" }), (0, P.jsx)(Kl, { className: "w-3.5 h-3.5 text-cyan-400 relative z-10" }), (0, P.jsx)("span", { className: "relative z-10", children: "Ruin Dash" })] }), (0, P.jsxs)("button", { type: "button", onClick: _, disabled: t.weaponSkillCooldownRatio > 0.02, title: `Relic Pulse \u2014 ${z.weaponSkillName} (Q \xB7 25 Mana): Resonansi sakelar/relik, counter Sentinel & ${z.weaponSkillSummary}`, className: `relative overflow-hidden flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg bg-slate-800/90 text-slate-100 border hover:bg-slate-700 disabled:opacity-60 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${pe ? "border-slate-700" : "border-rose-500/40 opacity-60"}`, children: [t.weaponSkillCooldownRatio > 0.02 && (0, P.jsx)("span", { className: "absolute inset-0 origin-left opacity-25", style: { backgroundColor: z.colorHex, transform: `scaleX(${1 - t.weaponSkillCooldownRatio})` }, "aria-hidden": "true" }), t.equippedWeapon === "hammer" ? (0, P.jsx)(Jr, { className: "w-3.5 h-3.5 relative z-10", style: { color: z.colorHex } }) : t.equippedWeapon === "staff" ? (0, P.jsx)(Do, { className: "w-3.5 h-3.5 relative z-10", style: { color: z.colorHex } }) : t.equippedWeapon === "bow" ? (0, P.jsx)(yd, { className: "w-3.5 h-3.5 relative z-10", style: { color: z.colorHex } }) : (0, P.jsx)(Xi, { className: "w-3.5 h-3.5 relative z-10", style: { color: z.colorHex } }), (0, P.jsx)("span", { className: "relative z-10", children: "Relic Pulse (Q)" }), (0, P.jsxs)("span", { className: `relative z-10 text-[10px] font-bold tabular-nums ${pe ? "text-sky-300" : "text-rose-300"}`, children: ["\xB7 ", 25, "M"] })] }), (0, P.jsxs)("button", { type: "button", onClick: N, disabled: t.skillCooldownRatio > 0.02, title: `Skill Karakter \u2014 ${Y.skillName} (E \xB7 ${K} Mana): ${Y.skillSummary}`, className: `relative overflow-hidden flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg bg-slate-800/90 text-slate-100 border hover:bg-slate-700 disabled:opacity-60 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${Re && t.skillCooldownRatio <= 0.02 ? "border-emerald-400/80" : fe ? "border-slate-700" : "border-rose-500/40 opacity-60"}`, children: [t.skillCooldownRatio > 0.02 && (0, P.jsx)("span", { className: "absolute inset-0 origin-left opacity-25", style: { backgroundColor: Y.accentHex, transform: `scaleX(${1 - t.skillCooldownRatio})` }, "aria-hidden": "true" }), (0, P.jsx)(qi, { className: "w-3.5 h-3.5 relative z-10", style: { color: Y.accentHex } }), (0, P.jsxs)("span", { className: "relative z-10", children: [Re ? `Combo ${Y.skillName}` : Y.skillName, " (E)"] }), (0, P.jsxs)("span", { className: `relative z-10 text-[10px] font-bold tabular-nums ${fe ? Re ? "text-emerald-300" : "text-sky-300" : "text-rose-300"}`, children: ["\xB7 ", K, "M"] })] }), (0, P.jsxs)("button", { type: "button", onClick: V, disabled: !ee, title: `Ulti ${Y.ultiName} (R) \u2014 Terisi dari relik, sakelar, serangan & counter stagger: ${Y.ultiSummary}`, className: `relative overflow-hidden flex items-center gap-1.5 px-3 py-2 text-xs font-bold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${ee ? "ruins-btn-gold" : "bg-slate-900/90 text-slate-300 border border-slate-700 opacity-85 cursor-not-allowed"}`, children: [!ee && (0, P.jsx)("span", { className: "absolute inset-0 bg-amber-500/25 origin-left", style: { transform: `scaleX(${t.ultiCharge / 100})` }, "aria-hidden": "true" }), (0, P.jsx)(Mo, { className: `w-3.5 h-3.5 relative z-10 ${ee ? "text-slate-950 fill-slate-950" : "text-amber-400"}` }), (0, P.jsx)("span", { className: "relative z-10 tabular-nums", children: ee ? `ULTI ${Y.ultiName} (R)` : `Ulti ${Math.floor(t.ultiCharge)}%` })] })] }), (0, P.jsxs)("div", { className: `flex items-center gap-1.5 ${o ? "pointer-events-none" : ""}`, children: [(0, P.jsx)("button", { type: "button", onClick: u, title: "Edit posisi & ukuran tata letak UI", "aria-label": "Edit tata letak UI", className: "p-2 rounded-lg ruins-btn-ghost text-cyan-300 shrink-0 cursor-pointer", children: (0, P.jsx)(md, { className: "w-4 h-4" }) }), (0, P.jsx)("button", { type: "button", onClick: p, title: "Aktifkan kontrol sentuh (HP/Tablet)", "aria-label": "Aktifkan kontrol sentuh", className: "p-2 rounded-lg ruins-btn-ghost shrink-0 cursor-pointer", children: (0, P.jsx)(fd, { className: "w-4 h-4" }) }), (0, P.jsx)("button", { type: "button", onClick: E, "aria-label": "Reset kamera", className: "p-2 rounded-lg ruins-btn-ghost shrink-0 cursor-pointer", children: (0, P.jsx)(su, { className: "w-4 h-4" }) }), (0, P.jsxs)("button", { type: "button", onClick: g, "aria-label": "Kembali ke menu", className: "flex items-center gap-1 px-2.5 py-2 text-xs font-semibold rounded-lg ruins-btn-ghost whitespace-nowrap shrink-0 cursor-pointer", children: [(0, P.jsx)(Wl, { className: "w-3.5 h-3.5" }), (0, P.jsx)("span", { children: "Menu" })] }), (0, P.jsxs)("button", { type: "button", onClick: d, className: "flex items-center gap-1.5 px-2.5 py-2 text-xs font-semibold rounded-lg ruins-btn-ghost text-amber-300 whitespace-nowrap shrink-0 cursor-pointer", children: [(0, P.jsx)(Qr, { className: "w-3.5 h-3.5" }), (0, P.jsx)("span", { children: "Ulangi" })] }), (0, P.jsx)("button", { type: "button", onClick: f, "aria-label": n ? "Keluar layar penuh" : "Mode layar penuh", title: n ? "Keluar layar penuh" : "Mode layar penuh", className: "p-2 rounded-lg ruins-btn-ghost shrink-0 cursor-pointer", children: n ? (0, P.jsx)(Xl, { className: "w-4 h-4 text-amber-300" }) : (0, P.jsx)(ql, { className: "w-4 h-4 text-cyan-300" }) }), (0, P.jsx)("button", { type: "button", onClick: te, "aria-label": t.muted ? "Aktifkan suara" : "Bisukan suara", className: "p-2 rounded-lg ruins-btn-ghost shrink-0 cursor-pointer", children: t.muted ? (0, P.jsx)(lu, { className: "w-4 h-4 text-slate-400" }) : (0, P.jsx)(ru, { className: "w-4 h-4 text-amber-300" }) })] })] })] })] });
+  }, children: [o && (0, P.jsxs)("span", { className: "mb-1 px-2 py-0.5 rounded bg-slate-950/90 text-[10px] font-bold text-cyan-300 pointer-events-none", children: ["Geser: Dock Kontrol Bawah", at.visible ? "" : " (Tersembunyi)"] }), (0, P.jsx)("button", { type: "button", onClick: () => H((ze) => !ze), "aria-expanded": !q, title: "Tekan H untuk sembunyikan/tampilkan kontrol", className: "flex items-center gap-1.5 px-3.5 py-1 rounded-t-lg ruins-hud-subtle border-b-0 text-[11px] font-medium text-slate-300 hover:text-amber-200 transition-colors whitespace-nowrap cursor-pointer", children: q ? (0, P.jsxs)(P.Fragment, { children: [(0, P.jsx)(Nm, { className: "w-3.5 h-3.5" }), (0, P.jsx)("span", { children: "Tampilkan Kontrol" })] }) : (0, P.jsxs)(P.Fragment, { children: [(0, P.jsx)(Dm, { className: "w-3.5 h-3.5" }), (0, P.jsx)("span", { children: "Sembunyikan Kontrol" })] }) }), (0, P.jsxs)("div", { className: "w-full rounded-xl ruins-hud px-3 py-2 flex flex-wrap items-center justify-between gap-2", children: [(0, P.jsxs)("div", { className: "flex items-center gap-2 px-2.5 py-1.5 rounded-lg ruins-surface-inset whitespace-nowrap shrink-0", children: [t.equippedWeapon === "sword" && (0, P.jsx)(Xi, { className: "w-4 h-4", style: { color: z.colorHex } }), t.equippedWeapon === "hammer" && (0, P.jsx)(Jr, { className: "w-4 h-4", style: { color: z.colorHex } }), t.equippedWeapon === "staff" && (0, P.jsx)(Do, { className: "w-4 h-4", style: { color: z.colorHex } }), t.equippedWeapon === "bow" && (0, P.jsx)(yd, { className: "w-4 h-4", style: { color: z.colorHex } }), (0, P.jsx)("span", { className: "text-xs font-semibold text-slate-100", children: z.name }), (0, P.jsxs)("span", { className: `text-[11px] font-bold tabular-nums ${t.attackChainStep === 2 ? "text-cyan-300" : "text-slate-400"}`, children: ["\xB7 ", t.attackChainStep === 2 ? "Finisher!" : `${t.attackChainStep + 1}/3`] })] }), (0, P.jsxs)("div", { className: "flex flex-wrap items-end gap-1.5", children: [(0, P.jsxs)("div", { className: "flex flex-col items-stretch gap-1 shrink-0", children: [(0, P.jsxs)("button", { type: "button", onClick: k, disabled: t.shieldCooldownRatio > 0.02 || t.aegisShieldActive || t.mana < 40, title: "Aegis Burst & Perisai 10d (G \xB7 40 Mana): Kebal serangan + ledakan counter & stagger Sentinel", className: `relative overflow-hidden flex items-center justify-center gap-1 px-2.5 py-1 text-[11px] font-bold rounded-md border transition-colors whitespace-nowrap cursor-pointer ${t.aegisShieldActive ? "bg-amber-500 text-slate-950 border-amber-300" : t.mana < 40 ? "bg-slate-900 text-slate-400 border-rose-500/45 opacity-60" : "bg-slate-800/90 text-amber-200 border-amber-400/70 hover:bg-slate-700 disabled:opacity-60"}`, children: [t.shieldCooldownRatio > 0.02 && !t.aegisShieldActive && (0, P.jsx)("span", { className: "absolute inset-0 bg-amber-500/20 origin-left", style: { transform: `scaleX(${1 - t.shieldCooldownRatio})` }, "aria-hidden": "true" }), (0, P.jsx)(Ts, { className: `w-3 h-3 relative z-10 ${t.aegisShieldActive ? "text-slate-950" : "text-amber-300"}` }), (0, P.jsx)("span", { className: "relative z-10 tabular-nums", children: t.aegisShieldActive ? `Aegis ${Math.ceil(t.aegisSecondsLeft)}d` : "Aegis Burst (G) \xB7 40M" })] }), (0, P.jsxs)("button", { type: "button", onClick: C, disabled: t.attackCooldownRatio > 0.02, title: `Serang dengan ${z.name} (F atau Klik)`, className: `relative overflow-hidden flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg bg-slate-800/90 text-slate-100 border hover:bg-slate-700 disabled:opacity-60 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${!t.dragonFlightActive && t.attackChainStep === 2 ? "border-cyan-400/80" : "border-slate-700"}`, children: [t.attackCooldownRatio > 0.02 && (0, P.jsx)("span", { className: "absolute inset-0 bg-amber-500/20 origin-left", style: { transform: `scaleX(${1 - t.attackCooldownRatio})` }, "aria-hidden": "true" }), t.dragonFlightActive ? (0, P.jsx)(Xi, { className: "w-3.5 h-3.5 relative z-10 text-rose-400" }) : t.equippedWeapon === "hammer" ? (0, P.jsx)(Jr, { className: "w-3.5 h-3.5 relative z-10", style: { color: z.colorHex } }) : t.equippedWeapon === "staff" ? (0, P.jsx)(Do, { className: "w-3.5 h-3.5 relative z-10", style: { color: z.colorHex } }) : t.equippedWeapon === "bow" ? (0, P.jsx)(yd, { className: "w-3.5 h-3.5 relative z-10", style: { color: z.colorHex } }) : (0, P.jsx)(Xi, { className: "w-3.5 h-3.5 relative z-10", style: { color: z.colorHex } }), (0, P.jsx)("span", { className: "relative z-10", children: t.dragonFlightActive ? "Sembur Api (F)" : t.attackChainStep === 2 ? "Finisher (F)" : "Serang (F)" })] })] }), (0, P.jsxs)("button", { type: "button", onClick: A, className: "flex items-center gap-1 px-2.5 py-2 text-xs font-semibold rounded-lg ruins-btn-ghost whitespace-nowrap shrink-0 cursor-pointer", children: [(0, P.jsx)(Fl, { className: "w-3.5 h-3.5 text-emerald-400" }), (0, P.jsx)("span", { children: t.dragonFlightActive || t.witchFlightActive ? "Naik" : "Lompat" })] }), (0, P.jsxs)("button", { type: "button", onClick: b, disabled: t.dashCooldownRatio > 0.02, title: "Ruin Dash (Shift): Melesat cepat & hindari serangan musuh", className: "relative overflow-hidden flex items-center gap-1 px-2.5 py-2 text-xs font-semibold rounded-lg ruins-btn-ghost disabled:opacity-60 whitespace-nowrap shrink-0 cursor-pointer", children: [t.dashCooldownRatio > 0.02 && (0, P.jsx)("span", { className: "absolute inset-0 bg-cyan-500/20 origin-left", style: { transform: `scaleX(${1 - t.dashCooldownRatio})` }, "aria-hidden": "true" }), (0, P.jsx)(Kl, { className: "w-3.5 h-3.5 text-cyan-400 relative z-10" }), (0, P.jsx)("span", { className: "relative z-10", children: "Ruin Dash" })] }), (0, P.jsxs)("button", { type: "button", onClick: _, disabled: t.weaponSkillCooldownRatio > 0.02, title: `Relic Pulse \u2014 ${z.weaponSkillName} (Q \xB7 25 Mana): Resonansi sakelar/relik, counter Sentinel & ${z.weaponSkillSummary}`, className: `relative overflow-hidden flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg bg-slate-800/90 text-slate-100 border hover:bg-slate-700 disabled:opacity-60 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${pe ? "border-slate-700" : "border-rose-500/40 opacity-60"}`, children: [t.weaponSkillCooldownRatio > 0.02 && (0, P.jsx)("span", { className: "absolute inset-0 origin-left opacity-25", style: { backgroundColor: z.colorHex, transform: `scaleX(${1 - t.weaponSkillCooldownRatio})` }, "aria-hidden": "true" }), t.equippedWeapon === "hammer" ? (0, P.jsx)(Jr, { className: "w-3.5 h-3.5 relative z-10", style: { color: z.colorHex } }) : t.equippedWeapon === "staff" ? (0, P.jsx)(Do, { className: "w-3.5 h-3.5 relative z-10", style: { color: z.colorHex } }) : t.equippedWeapon === "bow" ? (0, P.jsx)(yd, { className: "w-3.5 h-3.5 relative z-10", style: { color: z.colorHex } }) : (0, P.jsx)(Xi, { className: "w-3.5 h-3.5 relative z-10", style: { color: z.colorHex } }), (0, P.jsx)("span", { className: "relative z-10", children: "Relic Pulse (Q)" }), (0, P.jsxs)("span", { className: `relative z-10 text-[10px] font-bold tabular-nums ${pe ? "text-sky-300" : "text-rose-300"}`, children: ["\xB7 ", 25, "M"] })] }), (0, P.jsxs)("button", { type: "button", onClick: N, disabled: t.skillCooldownRatio > 0.02, title: `Skill Karakter \u2014 ${Y.skillName} (E \xB7 ${K} Mana): ${Y.skillSummary}`, className: `relative overflow-hidden flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg bg-slate-800/90 text-slate-100 border hover:bg-slate-700 disabled:opacity-60 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${Re && t.skillCooldownRatio <= 0.02 ? "border-emerald-400/80" : fe ? "border-slate-700" : "border-rose-500/40 opacity-60"}`, children: [t.skillCooldownRatio > 0.02 && (0, P.jsx)("span", { className: "absolute inset-0 origin-left opacity-25", style: { backgroundColor: Y.accentHex, transform: `scaleX(${1 - t.skillCooldownRatio})` }, "aria-hidden": "true" }), (0, P.jsx)(qi, { className: "w-3.5 h-3.5 relative z-10", style: { color: Y.accentHex } }), (0, P.jsxs)("span", { className: "relative z-10", children: [Re ? `Combo ${Y.skillName}` : Y.skillName, " (E)"] }), (0, P.jsxs)("span", { className: `relative z-10 text-[10px] font-bold tabular-nums ${fe ? Re ? "text-emerald-300" : "text-sky-300" : "text-rose-300"}`, children: ["\xB7 ", K, "M"] })] }), (0, P.jsxs)("button", { type: "button", onClick: V, disabled: !ee, title: `Ulti ${Y.ultiName} (R) \u2014 Terisi dari relik, sakelar, serangan & counter stagger: ${Y.ultiSummary}`, className: `relative overflow-hidden flex items-center gap-1.5 px-3 py-2 text-xs font-bold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${ee ? "ruins-btn-gold" : ultiCd > 0 ? "bg-slate-900/90 text-slate-400 border border-slate-700/80 opacity-80 cursor-not-allowed" : "bg-slate-900/90 text-slate-300 border border-slate-700 opacity-85 cursor-not-allowed"}`, children: [!ee && (0, P.jsx)("span", { className: `absolute inset-0 origin-left ${ultiCd > 0 ? "bg-sky-500/20" : "bg-amber-500/25"}`, style: { transform: `scaleX(${ultiCd > 0 ? 1 - Math.max(0, Math.min(1, t.ultiCooldownRatio || 0)) : Math.max(0, Math.min(1, t.ultiCharge / 100))})` }, "aria-hidden": "true" }), (0, P.jsx)(Mo, { className: `w-3.5 h-3.5 relative z-10 ${ee ? "text-slate-950 fill-slate-950" : ultiCd > 0 ? "text-slate-400" : "text-amber-400"}` }), (0, P.jsx)("span", { className: "relative z-10 tabular-nums", children: ultiCd > 0 ? `Ulti CD ${ultiCd}d` : ee ? `ULTI ${Y.ultiName} (R)` : `Ulti ${Math.floor(t.ultiCharge)}%` })] })] }), (0, P.jsxs)("div", { className: `flex items-center gap-1.5 ${o ? "pointer-events-none" : ""}`, children: [(0, P.jsx)("button", { type: "button", onClick: u, title: "Edit posisi & ukuran tata letak UI", "aria-label": "Edit tata letak UI", className: "p-2 rounded-lg ruins-btn-ghost text-cyan-300 shrink-0 cursor-pointer", children: (0, P.jsx)(md, { className: "w-4 h-4" }) }), (0, P.jsx)("button", { type: "button", onClick: p, title: "Aktifkan kontrol sentuh (HP/Tablet)", "aria-label": "Aktifkan kontrol sentuh", className: "p-2 rounded-lg ruins-btn-ghost shrink-0 cursor-pointer", children: (0, P.jsx)(fd, { className: "w-4 h-4" }) }), (0, P.jsx)("button", { type: "button", onClick: E, "aria-label": "Reset kamera", className: "p-2 rounded-lg ruins-btn-ghost shrink-0 cursor-pointer", children: (0, P.jsx)(su, { className: "w-4 h-4" }) }), (0, P.jsxs)("button", { type: "button", onClick: g, "aria-label": "Kembali ke menu", className: "flex items-center gap-1 px-2.5 py-2 text-xs font-semibold rounded-lg ruins-btn-ghost whitespace-nowrap shrink-0 cursor-pointer", children: [(0, P.jsx)(Wl, { className: "w-3.5 h-3.5" }), (0, P.jsx)("span", { children: "Menu" })] }), (0, P.jsxs)("button", { type: "button", onClick: d, className: "flex items-center gap-1.5 px-2.5 py-2 text-xs font-semibold rounded-lg ruins-btn-ghost text-amber-300 whitespace-nowrap shrink-0 cursor-pointer", children: [(0, P.jsx)(Qr, { className: "w-3.5 h-3.5" }), (0, P.jsx)("span", { children: "Ulangi" })] }), (0, P.jsx)("button", { type: "button", onClick: f, "aria-label": n ? "Keluar layar penuh" : "Mode layar penuh", title: n ? "Keluar layar penuh" : "Mode layar penuh", className: "p-2 rounded-lg ruins-btn-ghost shrink-0 cursor-pointer", children: n ? (0, P.jsx)(Xl, { className: "w-4 h-4 text-amber-300" }) : (0, P.jsx)(ql, { className: "w-4 h-4 text-cyan-300" }) }), (0, P.jsx)("button", { type: "button", onClick: te, "aria-label": t.muted ? "Aktifkan suara" : "Bisukan suara", className: "p-2 rounded-lg ruins-btn-ghost shrink-0 cursor-pointer", children: t.muted ? (0, P.jsx)(lu, { className: "w-4 h-4 text-slate-400" }) : (0, P.jsx)(ru, { className: "w-4 h-4 text-amber-300" }) })] })] })] })] });
 }
 var vS = React, Ht = jsxRuntime, cU = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20];
-function a3({ open: t, playerName: e, onChangePlayerName: a, selectedCharacter: n, selectedWeapon: i, selectedPet: o, selectedLevel: s, connectionStatus: l, latencyMs: c, room: u, localPlayerId: h, errorMessage: p, onCreateRoom: f, onCreatePlaceholderRoom: onCreatePlaceholder, onJoinRoom: m, onQuickMatch: M, onToggleReady: w, onChangeRoomLevel: x, onStartMatch: d, onLeaveRoom: g, onClose: S }) {
-  let [E, C] = (0, vS.useState)(""), [A, b] = (0, vS.useState)(false);
+function copyTextSafe(text) {
+  if (!text) return Promise.resolve(false);
+  if (typeof navigator !== "undefined" && navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+    return navigator.clipboard.writeText(text).then(() => true).catch(() => {
+      try {
+        let ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        let ok = document.execCommand("copy");
+        document.body.removeChild(ta);
+        return ok;
+      } catch {
+        return false;
+      }
+    });
+  }
+  try {
+    let ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    let ok = document.execCommand("copy");
+    document.body.removeChild(ta);
+    return Promise.resolve(ok);
+  } catch {
+    return Promise.resolve(false);
+  }
+}
+function extractRoomCodeInput(raw) {
+  let str = String(raw || "").trim();
+  if (!str) return "";
+  let match = str.match(/[?&]room=([A-Za-z0-9]+)/i);
+  if (match && match[1]) return match[1].toUpperCase().slice(0, 8);
+  return str.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8);
+}
+function a3({ open: t, playerName: e, onChangePlayerName: a, selectedCharacter: n, selectedWeapon: i, selectedPet: o, selectedLevel: s, matchMode = "coop3", onChangeMatchMode, connectionStatus: l, latencyMs: c, room: u, localPlayerId: h, errorMessage: p, onCreateRoom: f, onCreatePlaceholderRoom: onCreatePlaceholder, onJoinRoom: m, onToggleReady: w, onChangeRoomLevel: x, onStartMatch: d, onLeaveRoom: g, onClose: S }) {
+  let [E, C] = (0, vS.useState)(""), [A, b] = (0, vS.useState)(false), [linkCopied, setLinkCopied] = (0, vS.useState)(false);
   if (!t) return null;
-  let _ = typeof window < "u" && window.location.protocol === "file:", N = u?.players.find((O) => O.id === h) ?? null, k = !!(u && h && u.hostId === h), V = u ? u.players.filter((O) => O.connected && O.id !== u.hostId).every((O) => O.ready) : false, te = Sn[n], q = Vi[i], H = di[o], se = async () => {
-    if (u?.code) try {
-      await navigator.clipboard.writeText(u.code), b(true), window.setTimeout(() => b(false), 1800);
-    } catch {
+  let _ = typeof window < "u" && window.location.protocol === "file:", N = u?.players.find((O) => O.id === h) ?? null, k = !!(u && h && u.hostId === h), activeMode = u ? (u.matchMode || "coop3") : (matchMode || "coop3"), isDuel = activeMode === "duel1v1", connectedPlayers = u ? u.players.filter((O) => O.connected) : [], V = u ? connectedPlayers.filter((O) => O.id !== u.hostId).every((O) => O.ready) : false, hasDuelOpponent = !isDuel || connectedPlayers.length >= 2, canStartMatch = V && hasDuelOpponent, te = Sn[n] || Sn.ranger, q = Vi[i] || Vi.sword, H = di[o] || di.ember_fox;
+  let inviteUrl = u ? (u.inviteUrl || buildRoomInviteUrl(u.code, activeMode)) : "";
+  let inviteQueryPreview = u ? `?room=${u.code}&mode=${activeMode}` : "";
+  let statusText = getConnectionStatusLabel(l, c);
+  let showDisconnectStatus = l === "disconnected" && (Boolean(p) || Boolean(u));
+  let se = async () => {
+    if (u?.code) {
+      let ok = await copyTextSafe(u.code);
+      if (ok) b(true), window.setTimeout(() => b(false), 1800);
     }
   };
-  return (0, Ht.jsx)("div", { className: "fixed inset-0 z-40 overflow-y-auto scroll-touch bg-[#080b11]/84 flex items-center justify-center p-3 sm:p-5", children: (0, Ht.jsxs)("div", { className: "w-full max-w-2xl rounded-2xl bg-[#0f141f] border border-slate-700/70 p-4 sm:p-6 shadow-2xl space-y-4", children: [(0, Ht.jsxs)("div", { className: "flex items-center justify-between gap-3 border-b border-slate-800 pb-3", children: [(0, Ht.jsxs)("div", { className: "flex items-center gap-2.5", children: [(0, Ht.jsx)("div", { className: "w-9 h-9 rounded-xl bg-cyan-500/15 border border-cyan-500/40 flex items-center justify-center", children: (0, Ht.jsx)(gd, { className: "w-5 h-5 text-cyan-300" }) }), (0, Ht.jsxs)("div", { children: [(0, Ht.jsx)("h2", { className: "font-display text-lg sm:text-xl font-bold text-slate-50", children: "Ekspedisi Co-op Online (2\u20134 Pemain)" }), (0, Ht.jsx)("div", { className: "flex items-center gap-2 text-xs text-slate-400", children: l === "connected" ? (0, Ht.jsxs)("span", { className: "inline-flex items-center gap-1 text-emerald-300 font-medium", children: [(0, Ht.jsx)(Jm, { className: "w-3.5 h-3.5" }), "Terhubung", c !== null ? ` \xB7 ${c} ms` : ""] }) : l === "connecting" ? (0, Ht.jsx)("span", { className: "text-amber-300", children: "Menghubungkan server..." }) : (0, Ht.jsxs)("span", { className: "inline-flex items-center gap-1 text-slate-400", children: [(0, Ht.jsx)(jm, { className: "w-3.5 h-3.5" }), _ ? "Mode File Offline" : "Siap Terhubung"] }) })] })] }), (0, Ht.jsx)("button", { type: "button", onClick: S, "aria-label": "Tutup lobi Co-op", className: "w-9 h-9 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 flex items-center justify-center cursor-pointer", children: (0, Ht.jsx)(xd, { className: "w-4 h-4" }) })] }), _ && (0, Ht.jsx)("div", { className: "rounded-xl bg-amber-500/15 border border-amber-500/40 px-3.5 py-2.5 text-xs text-amber-200 leading-relaxed", children: "Kamu sedang membuka file HTML offline. Mode Co-op Online membutuhkan aplikasi dijalankan melalui server online agar pemain lain dapat terhubung." }), p && (0, Ht.jsx)("div", { className: "rounded-xl bg-rose-500/15 border border-rose-500/40 px-3.5 py-2.5 text-xs text-rose-200 font-medium", children: p }), (0, Ht.jsxs)("div", { className: "rounded-xl bg-slate-900/85 border border-slate-800 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs", children: [(0, Ht.jsxs)("div", { className: "flex flex-wrap items-center gap-2 text-slate-300", children: [(0, Ht.jsx)("span", { className: "text-slate-400", children: "Bekalmu:" }), (0, Ht.jsx)("span", { className: "font-bold", style: { color: te.accentHex }, children: te.name }), (0, Ht.jsx)("span", { children: "\xB7" }), (0, Ht.jsx)("span", { className: "font-semibold", style: { color: q.colorHex }, children: q.name }), (0, Ht.jsx)("span", { children: "\xB7" }), (0, Ht.jsx)("span", { className: "font-semibold", style: { color: H.accentHex }, children: H.name })] }), (0, Ht.jsx)("span", { className: "text-[11px] text-slate-400", children: "Ubah karakter/senjata di Menu Utama" })] }), u ? (0, Ht.jsxs)("div", { className: "space-y-4", children: [(0, Ht.jsxs)("div", { className: "rounded-xl bg-slate-900/90 border border-cyan-500/40 p-3.5 flex flex-wrap items-center justify-between gap-3", children: [(0, Ht.jsxs)("div", { children: [(0, Ht.jsx)("div", { className: "text-[11px] uppercase tracking-wider font-semibold text-slate-400", children: "Kode Ruangan Co-op" }), (0, Ht.jsxs)("div", { className: "mt-0.5 flex items-center gap-2", children: [(0, Ht.jsx)("span", { className: "font-display text-2xl font-bold tracking-widest text-amber-300", children: u.code }), (0, Ht.jsx)("button", { type: "button", onClick: se, className: "px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 flex items-center gap-1 cursor-pointer", children: A ? (0, Ht.jsxs)(Ht.Fragment, { children: [(0, Ht.jsx)(dd, { className: "w-3.5 h-3.5 text-emerald-400" }), (0, Ht.jsx)("span", { children: "Tersalin" })] }) : (0, Ht.jsxs)(Ht.Fragment, { children: [(0, Ht.jsx)(Bm, { className: "w-3.5 h-3.5 text-cyan-300" }), (0, Ht.jsx)("span", { children: "Salin" })] }) })] })] }), (0, Ht.jsxs)("div", { className: "text-right text-xs", children: [(0, Ht.jsxs)("div", { className: "font-bold text-cyan-300 tabular-nums", children: [u.players.filter((O) => O.connected).length, "/", u.maxPlayers, " Pemain"] }), (0, Ht.jsxs)("div", { className: "text-slate-400 tabular-nums", children: ["HP Boss & Musuh: ", u.scalingMult.toFixed(2), "x"] })] })] }), (0, Ht.jsxs)("div", { className: "rounded-xl bg-slate-900/80 border border-slate-800 p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2", children: [(0, Ht.jsxs)("div", { children: [(0, Ht.jsx)("div", { className: "text-[11px] font-semibold uppercase tracking-wider text-slate-400", children: "Target Ekspedisi" }), (0, Ht.jsxs)("div", { className: "text-sm font-display font-bold text-slate-100", children: [cn[u.levelId]?.chapterLabel, ":", " ", cn[u.levelId]?.name] })] }), k ? (0, Ht.jsx)("select", { value: u.levelId, onChange: (O) => x(Number(O.target.value)), className: "rounded-lg bg-slate-800 border border-slate-700 px-3 py-1.5 text-xs font-semibold text-slate-100 focus:outline-none focus:border-amber-400", children: cU.map((O) => (0, Ht.jsxs)("option", { value: O, children: ["Lv.", O, " \u2014 ", cn[O].name] }, O)) }) : (0, Ht.jsxs)("span", { className: "text-xs text-slate-400", children: ["Dipilih oleh Host (Level ", s, " siap)"] })] }), (0, Ht.jsxs)("div", { className: "space-y-2", children: [(0, Ht.jsx)("div", { className: "text-xs font-semibold uppercase tracking-wider text-slate-400", children: "Daftar Anggota Skuad" }), (0, Ht.jsx)("div", { className: "grid grid-cols-1 sm:grid-cols-2 gap-2", children: u.players.map((O) => {
-    let Z = Sn[O.characterId], z = Vi[O.weaponId], Y = O.id === h;
-    return (0, Ht.jsxs)("div", { className: `rounded-xl p-2.5 border flex items-center justify-between gap-2 ${Y ? "bg-slate-800/95 border-cyan-500/60" : "bg-slate-900/80 border-slate-800"}`, children: [(0, Ht.jsxs)("div", { className: "min-w-0", children: [(0, Ht.jsxs)("div", { className: "flex items-center gap-1.5", children: [O.isHost && (0, Ht.jsx)(Um, { className: "w-3.5 h-3.5 text-amber-400 shrink-0" }), (0, Ht.jsxs)("span", { className: "font-display text-sm font-bold text-slate-100 truncate", children: [O.name, Y ? " (Kamu)" : ""] })] }), (0, Ht.jsxs)("div", { className: "text-[11px] text-slate-400 truncate", children: [(0, Ht.jsxs)("span", { style: { color: Z.accentHex }, children: [Z.name, " Lv.", O.level] }), " ", "\xB7 ", z.name] })] }), (0, Ht.jsx)("span", { className: `px-2 py-0.5 rounded-md text-[11px] font-bold shrink-0 ${O.isHost ? "bg-amber-500/20 text-amber-300 border border-amber-500/40" : O.ready ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/40" : "bg-slate-800 text-slate-400 border border-slate-700"}`, children: O.isHost ? "Host" : O.ready ? "Siap" : "Menunggu" })] }, O.id);
-  }) })] }), (0, Ht.jsxs)("div", { className: "pt-2 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2", children: [(0, Ht.jsx)("button", { type: "button", onClick: g, className: "min-h-[42px] px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-rose-300 border border-rose-500/30 cursor-pointer", children: "Keluar Ruangan" }), k ? (0, Ht.jsxs)("button", { type: "button", disabled: !V, onClick: d, className: "min-h-[44px] px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-slate-950 font-display text-sm font-bold flex items-center gap-2 cursor-pointer", children: [(0, Ht.jsx)(Yl, { className: "w-4 h-4 fill-slate-950" }), (0, Ht.jsx)("span", { children: V ? "Mulai Ekspedisi Co-op" : "Tunggu Anggota Siap" })] }) : (0, Ht.jsxs)("button", { type: "button", onClick: () => w(!N?.ready), className: `min-h-[44px] px-5 py-2 rounded-xl font-display text-sm font-bold flex items-center gap-2 cursor-pointer ${N?.ready ? "bg-emerald-500/20 border border-emerald-400 text-emerald-200" : "bg-amber-500 hover:bg-amber-400 text-slate-950"}`, children: [(0, Ht.jsx)(Ts, { className: "w-4 h-4" }), (0, Ht.jsx)("span", { children: N?.ready ? "Siap! (Batal)" : "Saya Siap" })] })] })] }) : (0, Ht.jsxs)("div", { className: "space-y-4", children: [(0, Ht.jsxs)("div", { children: [(0, Ht.jsx)("label", { className: "block text-xs font-semibold text-slate-300 mb-1.5", children: "Nama Petualang" }), (0, Ht.jsx)("input", { type: "text", maxLength: 18, value: e, onChange: (O) => a(O.target.value), placeholder: "Masukkan namamu...", className: "w-full rounded-xl bg-slate-900 border border-slate-700 px-3.5 py-2.5 text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-cyan-400" })] }), (0, Ht.jsxs)("div", { className: "grid grid-cols-1 sm:grid-cols-2 gap-2.5", children: [(0, Ht.jsxs)("button", { type: "button", disabled: _, onClick: f, className: "min-h-[48px] rounded-xl bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-slate-950 font-display text-sm font-bold flex items-center justify-center gap-2 px-4 py-2.5 cursor-pointer", children: [(0, Ht.jsx)(Xm, { className: "w-4 h-4" }), (0, Ht.jsx)("span", { children: "Buat Ruangan Baru" })] }), (0, Ht.jsxs)("button", { type: "button", disabled: _, onClick: M, className: "min-h-[48px] rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 disabled:opacity-50 border border-cyan-500/50 text-cyan-200 font-display text-sm font-bold flex items-center justify-center gap-2 px-4 py-2.5 cursor-pointer", children: [(0, Ht.jsx)(Ym, { className: "w-4 h-4" }), (0, Ht.jsx)("span", { children: "Quick Match Otomatis" })] })] }), onCreatePlaceholder && (0, Ht.jsxs)("div", { className: "rounded-xl bg-emerald-500/10 border border-emerald-500/35 p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5", children: [(0, Ht.jsxs)("div", { className: "min-w-0", children: [(0, Ht.jsx)("div", { className: "font-display text-xs font-bold text-emerald-300", children: "Arsitektur Co-op Lokal (Placeholder P2)" }), (0, Ht.jsx)("p", { className: "text-[11px] text-slate-300 leading-snug", children: "Uji pemisahan state Pemain 1 & Pemain 2 + sinkronisasi posisi/rotasi di 3D tanpa server." })] }), (0, Ht.jsx)("button", { type: "button", onClick: onCreatePlaceholder, className: "min-h-[40px] px-3.5 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-display text-xs font-bold shrink-0 cursor-pointer", children: "Buat Room Uji P2" })] }), (0, Ht.jsxs)("div", { className: "pt-3 border-t border-slate-800 space-y-2", children: [(0, Ht.jsx)("label", { className: "block text-xs font-semibold text-slate-300", children: "Atau Gabung dengan Kode Ruangan (6 Karakter)" }), (0, Ht.jsxs)("div", { className: "flex items-center gap-2", children: [(0, Ht.jsx)("input", { type: "text", maxLength: 6, value: E, onChange: (O) => C(O.target.value.toUpperCase()), placeholder: "CONTOH: K7M2P9", className: "flex-1 rounded-xl bg-slate-900 border border-slate-700 px-3.5 py-2.5 text-sm font-display font-bold tracking-widest uppercase text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-cyan-400" }), (0, Ht.jsxs)("button", { type: "button", disabled: _ || E.trim().length < 4, onClick: () => m(E.trim().toUpperCase()), className: "min-h-[44px] px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-50 border border-slate-600 text-slate-100 text-xs font-bold flex items-center gap-1.5 cursor-pointer", children: [(0, Ht.jsx)(Vm, { className: "w-4 h-4 text-emerald-400" }), (0, Ht.jsx)("span", { children: "Gabung" })] })] })] })] })] }) });
+  let copyInviteLink = async () => {
+    if (inviteUrl) {
+      let ok = await copyTextSafe(inviteUrl);
+      if (ok) setLinkCopied(true), window.setTimeout(() => setLinkCopied(false), 1800);
+    }
+  };
+  let cleanJoinCode = extractRoomCodeInput(E);
+  return (0, Ht.jsx)("div", {
+    className: "fixed inset-0 z-40 overflow-y-auto scroll-touch ruins-backdrop flex items-center justify-center p-3 sm:p-5",
+    children: (0, Ht.jsxs)("div", {
+      className: "w-full max-w-xl rounded-2xl ruins-panel p-4 sm:p-5 space-y-3.5",
+      children: [
+        (0, Ht.jsxs)("div", {
+          className: "flex items-center justify-between gap-3 border-b border-slate-800/85 pb-2.5",
+          children: [
+            (0, Ht.jsxs)("div", {
+              className: "flex items-center gap-2.5",
+              children: [
+                (0, Ht.jsx)("div", { className: `w-9 h-9 rounded-xl border flex items-center justify-center ${isDuel ? "bg-rose-500/15 border-rose-400/50" : "bg-cyan-500/15 border-cyan-400/45"}`, children: isDuel ? (0, Ht.jsx)(Xi, { className: "w-5 h-5 text-rose-300" }) : (0, Ht.jsx)(gd, { className: "w-5 h-5 text-cyan-300" }) }),
+                (0, Ht.jsxs)("div", {
+                  children: [
+                    (0, Ht.jsx)("h2", { className: "font-ruins ruins-title-gold text-base sm:text-lg font-bold", children: isDuel ? "Lobi Mabar · Duel 1v1" : "Lobi Mabar · Co-op 3P" }),
+                    (0, Ht.jsx)("div", {
+                      className: "flex items-center gap-1.5 text-[11px]",
+                      children: l === "connected"
+                        ? (0, Ht.jsxs)("span", { className: "inline-flex items-center gap-1 text-emerald-300 font-semibold", children: [(0, Ht.jsx)(Jm, { className: "w-3 h-3" }), statusText] })
+                        : l === "waiting"
+                          ? (0, Ht.jsxs)("span", { className: "inline-flex items-center gap-1 text-amber-300 font-semibold", children: [(0, Ht.jsx)(Jm, { className: "w-3 h-3" }), statusText] })
+                          : l === "full"
+                            ? (0, Ht.jsxs)("span", { className: "inline-flex items-center gap-1 text-rose-300 font-semibold", children: [(0, Ht.jsx)(jm, { className: "w-3 h-3" }), statusText] })
+                            : l === "connecting"
+                              ? (0, Ht.jsx)("span", { className: "text-cyan-300 font-semibold", children: statusText })
+                              : showDisconnectStatus
+                                ? (0, Ht.jsxs)("span", { className: "inline-flex items-center gap-1 text-rose-300 font-semibold", children: [(0, Ht.jsx)(jm, { className: "w-3 h-3" }), statusText] })
+                                : (0, Ht.jsxs)("span", { className: "inline-flex items-center gap-1 text-slate-400", children: [(0, Ht.jsx)(jm, { className: "w-3 h-3" }), _ ? "Offline" : "Co-op 3P · Duel 1v1"] })
+                    })
+                  ]
+                })
+              ]
+            }),
+            (0, Ht.jsx)("button", { type: "button", onClick: S, "aria-label": "Tutup lobi Mabar", className: "w-9 h-9 rounded-lg ruins-btn-ghost flex items-center justify-center cursor-pointer", children: (0, Ht.jsx)(xd, { className: "w-4 h-4" }) })
+          ]
+        }),
+        _ && (0, Ht.jsx)("div", { className: "rounded-xl bg-amber-500/15 border border-amber-500/40 px-3 py-2 text-xs text-amber-200", children: "File offline: gunakan Room Uji P2 di bawah atau buka via GitHub Pages / HTTPS." }),
+        p && (0, Ht.jsx)("div", { className: "rounded-xl bg-rose-500/15 border border-rose-500/45 px-3 py-2 text-xs text-rose-200 font-semibold", children: p }),
+        (0, Ht.jsxs)("div", {
+          className: "rounded-xl ruins-surface-inset px-3 py-2 flex items-center justify-between gap-2 text-xs",
+          children: [
+            (0, Ht.jsxs)("div", {
+              className: "flex flex-wrap items-center gap-1.5 text-slate-300",
+              children: [
+                (0, Ht.jsx)("span", { className: "font-bold", style: { color: te.accentHex }, children: te.name }),
+                (0, Ht.jsx)("span", { className: "text-slate-600", children: "·" }),
+                (0, Ht.jsx)("span", { className: "font-semibold", style: { color: q.colorHex }, children: q.name }),
+                (0, Ht.jsx)("span", { className: "text-slate-600", children: "·" }),
+                (0, Ht.jsx)("span", { className: "font-semibold", style: { color: H.accentHex }, children: H.name })
+              ]
+            }),
+            (0, Ht.jsx)("span", { className: "text-[11px] font-bold text-amber-300 shrink-0", children: isDuel ? "Duel" : `Lv.${s}` })
+          ]
+        }),
+        u ? (0, Ht.jsxs)("div", {
+          className: "space-y-3",
+          children: [
+            (0, Ht.jsxs)("div", {
+              className: "rounded-xl ruins-surface-inset border-cyan-400/40 p-3 space-y-2",
+              children: [
+                (0, Ht.jsxs)("div", {
+                  className: "flex items-center justify-between gap-2",
+                  children: [
+                    (0, Ht.jsxs)("div", {
+                      children: [
+                        (0, Ht.jsx)("div", { className: "text-[10px] uppercase tracking-wider font-bold text-slate-400", children: "Kode Room & Undangan" }),
+                        (0, Ht.jsx)("div", { className: "mt-0.5 font-display text-xl font-bold tracking-widest text-amber-300", children: u.code })
+                      ]
+                    }),
+                    (0, Ht.jsxs)("div", {
+                      className: "text-right text-xs tabular-nums",
+                      children: [
+                        (0, Ht.jsxs)("div", { className: `font-bold ${isDuel ? "text-rose-300" : "text-cyan-300"}`, children: [connectedPlayers.length, "/", u.maxPlayers, " Pemain"] }),
+                        (0, Ht.jsx)("div", { className: "text-slate-400", children: isDuel ? "Duel 1 vs 1" : `Co-op · ${u.scalingMult.toFixed(2)}x` })
+                      ]
+                    })
+                  ]
+                }),
+                (0, Ht.jsxs)("div", {
+                  className: "flex flex-wrap items-center gap-1.5",
+                  children: [
+                    (0, Ht.jsx)("button", {
+                      type: "button",
+                      onClick: se,
+                      className: "min-h-[34px] px-2.5 py-1 rounded-lg ruins-btn-ghost text-xs font-bold flex items-center gap-1 cursor-pointer",
+                      children: A
+                        ? (0, Ht.jsxs)(Ht.Fragment, { children: [(0, Ht.jsx)(dd, { className: "w-3.5 h-3.5 text-emerald-400" }), (0, Ht.jsx)("span", { children: "Kode Tersalin" })] })
+                        : (0, Ht.jsxs)(Ht.Fragment, { children: [(0, Ht.jsx)(Bm, { className: "w-3.5 h-3.5 text-cyan-300" }), (0, Ht.jsx)("span", { children: "Salin Kode" })] })
+                    }),
+                    (0, Ht.jsx)("button", {
+                      type: "button",
+                      onClick: copyInviteLink,
+                      className: "min-h-[34px] px-2.5 py-1 rounded-lg bg-amber-500/20 border border-amber-400/50 text-amber-200 hover:bg-amber-500/30 text-xs font-bold flex items-center gap-1 cursor-pointer",
+                      children: linkCopied
+                        ? (0, Ht.jsxs)(Ht.Fragment, { children: [(0, Ht.jsx)(dd, { className: "w-3.5 h-3.5 text-emerald-400" }), (0, Ht.jsx)("span", { children: "Link Tersalin!" })] })
+                        : (0, Ht.jsxs)(Ht.Fragment, { children: [(0, Ht.jsx)(Bm, { className: "w-3.5 h-3.5 text-amber-300" }), (0, Ht.jsx)("span", { children: "Salin Link" })] })
+                    }),
+                    (0, Ht.jsx)("span", { className: "text-[10px] text-slate-400 truncate max-w-full font-mono", children: inviteQueryPreview })
+                  ]
+                })
+              ]
+            }),
+            k && onChangeMatchMode && (0, Ht.jsxs)("div", {
+              className: "grid grid-cols-2 gap-1.5",
+              children: [
+                (0, Ht.jsxs)("button", { type: "button", onClick: () => onChangeMatchMode("coop3"), className: `min-h-[36px] rounded-lg px-2.5 py-1.5 text-xs font-bold border flex items-center justify-center gap-1.5 cursor-pointer ${!isDuel ? "bg-cyan-500/20 border-cyan-400 text-cyan-200" : "ruins-surface-inset text-slate-400 border-slate-700/80"}`, children: [(0, Ht.jsx)(gd, { className: "w-3.5 h-3.5" }), (0, Ht.jsx)("span", { children: "Co-op (Maks 3)" })] }),
+                (0, Ht.jsxs)("button", { type: "button", disabled: connectedPlayers.length > 2, onClick: () => onChangeMatchMode("duel1v1"), className: `min-h-[36px] rounded-lg px-2.5 py-1.5 text-xs font-bold border flex items-center justify-center gap-1.5 disabled:opacity-45 cursor-pointer ${isDuel ? "bg-rose-500/20 border-rose-400 text-rose-200" : "ruins-surface-inset text-slate-400 border-slate-700/80"}`, children: [(0, Ht.jsx)(Xi, { className: "w-3.5 h-3.5" }), (0, Ht.jsx)("span", { children: "Duel 1 vs 1" })] })
+              ]
+            }),
+            isDuel
+              ? (0, Ht.jsxs)("div", {
+                className: "rounded-xl ruins-surface-inset border-rose-500/35 px-3 py-2 flex items-center justify-between gap-2 text-xs",
+                children: [
+                  (0, Ht.jsx)("span", { className: "font-bold text-rose-200", children: "Arena Duel 1 vs 1" }),
+                  (0, Ht.jsx)("span", { className: "text-[11px] text-slate-300", children: "Karakter, Senjata & Pet Aktif" })
+                ]
+              })
+              : (0, Ht.jsxs)("div", {
+                className: "rounded-xl ruins-surface-inset p-2.5 flex items-center justify-between gap-2",
+                children: [
+                  (0, Ht.jsxs)("div", {
+                    className: "min-w-0",
+                    children: [
+                      (0, Ht.jsx)("div", { className: "text-[10px] uppercase tracking-wider text-slate-400 font-bold", children: "Level Ancient Ruin" }),
+                      (0, Ht.jsxs)("div", { className: "text-xs font-bold text-slate-100 truncate", children: [cn[u.levelId]?.chapterLabel, " · ", cn[u.levelId]?.name] })
+                    ]
+                  }),
+                  k
+                    ? (0, Ht.jsx)("select", { value: u.levelId, onChange: (O) => x(Number(O.target.value)), className: "rounded-lg bg-slate-900 border border-slate-700 px-2.5 py-1.5 text-xs font-bold text-slate-100", children: cU.map((O) => (0, Ht.jsxs)("option", { value: O, children: ["Lv.", O, " · ", cn[O].name] }, O)) })
+                    : (0, Ht.jsxs)("span", { className: "text-xs text-slate-400 shrink-0", children: ["Host · Lv.", u.levelId] })
+                ]
+              }),
+            (0, Ht.jsx)("div", {
+              className: "grid grid-cols-1 sm:grid-cols-2 gap-2",
+              children: u.players.map((O) => {
+                let Z = Sn[O.characterId] || Sn.ranger, z = Vi[O.weaponId] || Vi.sword, petObj = di[O.petId] || di.ember_fox, Y = O.id === h, isPlayerHost = O.id === u.hostId || !!O.isHost;
+                return (0, Ht.jsxs)("div", {
+                  className: `rounded-xl p-2.5 border flex items-center justify-between gap-2 ${Y ? "bg-slate-800/95 border-cyan-400/60" : "ruins-surface-inset"}`,
+                  children: [
+                    (0, Ht.jsxs)("div", {
+                      className: "min-w-0",
+                      children: [
+                        (0, Ht.jsxs)("div", {
+                          className: "flex items-center gap-1.5",
+                          children: [
+                            isPlayerHost && (0, Ht.jsx)(Um, { className: "w-3.5 h-3.5 text-amber-400 shrink-0" }),
+                            (0, Ht.jsxs)("span", { className: "font-display text-sm font-bold text-slate-100 truncate", children: [O.name, Y ? " (Kamu)" : ""] })
+                          ]
+                        }),
+                        (0, Ht.jsxs)("div", { className: "text-[11px] text-slate-400 truncate", children: [(0, Ht.jsxs)("span", { style: { color: Z.accentHex }, children: [Z.name, " Lv.", O.level || 1] }), " · ", z.name, " · ", petObj.name] })
+                      ]
+                    }),
+                    (0, Ht.jsx)("span", { className: `px-2 py-0.5 rounded-md text-[10px] font-bold shrink-0 ${isPlayerHost ? "bg-amber-500/20 text-amber-300 border border-amber-500/40" : O.ready ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/40" : "bg-slate-800 text-slate-400 border border-slate-700"}`, children: isPlayerHost ? "Host" : O.ready ? "Siap" : "Tunggu" })
+                  ]
+                }, O.id);
+              })
+            }),
+            (0, Ht.jsxs)("div", {
+              className: "pt-2 border-t border-slate-800/85 flex items-center justify-between gap-2",
+              children: [
+                (0, Ht.jsx)("button", { type: "button", onClick: g, className: "min-h-[40px] px-3.5 py-2 rounded-xl ruins-btn-ghost text-xs font-bold text-rose-300 cursor-pointer", children: "Keluar" }),
+                k
+                  ? (0, Ht.jsxs)("button", { type: "button", disabled: !canStartMatch, onClick: d, className: "min-h-[42px] px-5 py-2 rounded-xl ruins-btn-gold disabled:opacity-50 font-display text-xs sm:text-sm font-bold flex items-center gap-1.5 cursor-pointer", children: [(0, Ht.jsx)(Yl, { className: "w-4 h-4 fill-slate-950" }), (0, Ht.jsx)("span", { children: isDuel && !hasDuelOpponent ? "Menunggu Lawan (1/2)" : !V ? "Tunggu Siap" : isDuel ? "Mulai Duel 1v1" : "Mulai Mabar" })] })
+                  : (0, Ht.jsxs)("button", { type: "button", onClick: () => w(!N?.ready), className: `min-h-[42px] px-5 py-2 rounded-xl font-display text-xs sm:text-sm font-bold flex items-center gap-1.5 cursor-pointer ${N?.ready ? "bg-emerald-500/20 border border-emerald-400 text-emerald-200" : "ruins-btn-gold"}`, children: [(0, Ht.jsx)(Ts, { className: "w-4 h-4" }), (0, Ht.jsx)("span", { children: N?.ready ? "Siap! (Batal)" : "Saya Siap" })] })
+              ]
+            })
+          ]
+        }) : (0, Ht.jsxs)("div", {
+          className: "space-y-3",
+          children: [
+            (0, Ht.jsxs)("div", {
+              children: [
+                (0, Ht.jsx)("label", { className: "block text-[11px] font-bold text-slate-300 mb-1", children: "Nama Pemain" }),
+                (0, Ht.jsx)("input", { type: "text", maxLength: 18, value: e, onChange: (O) => a(O.target.value), placeholder: "Petualang", className: "ruins-input" })
+              ]
+            }),
+            (0, Ht.jsxs)("div", {
+              className: "grid grid-cols-2 gap-2",
+              children: [
+                (0, Ht.jsxs)("button", { type: "button", onClick: () => onChangeMatchMode?.("coop3"), className: `min-h-[44px] rounded-xl px-3 py-2 border text-left transition-colors cursor-pointer ${!isDuel ? "bg-cyan-500/18 border-cyan-400 text-cyan-100" : "ruins-surface-inset border-slate-700/80 text-slate-300"}`, children: [(0, Ht.jsxs)("div", { className: "flex items-center gap-1.5 font-display text-xs font-bold", children: [(0, Ht.jsx)(gd, { className: "w-3.5 h-3.5 text-cyan-300" }), (0, Ht.jsx)("span", { children: "Bertarung Bersama" })] }), (0, Ht.jsx)("div", { className: "text-[10px] text-slate-400 mt-0.5", children: "Maks 3 Pemain · Lawan Bos" })] }),
+                (0, Ht.jsxs)("button", { type: "button", onClick: () => onChangeMatchMode?.("duel1v1"), className: `min-h-[44px] rounded-xl px-3 py-2 border text-left transition-colors cursor-pointer ${isDuel ? "bg-rose-500/18 border-rose-400 text-rose-100" : "ruins-surface-inset border-slate-700/80 text-slate-300"}`, children: [(0, Ht.jsxs)("div", { className: "flex items-center gap-1.5 font-display text-xs font-bold", children: [(0, Ht.jsx)(Xi, { className: "w-3.5 h-3.5 text-rose-300" }), (0, Ht.jsx)("span", { children: "Duel 1 vs 1" })] }), (0, Ht.jsx)("div", { className: "text-[10px] text-slate-400 mt-0.5", children: "2 Pemain · Adu Karakter & Pet" })] })
+              ]
+            }),
+            (0, Ht.jsxs)("button", { type: "button", disabled: _ || l === "connecting", onClick: () => f(activeMode), className: "w-full min-h-[44px] rounded-xl ruins-btn-gold disabled:opacity-50 font-display text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 px-3 py-2 cursor-pointer", children: [(0, Ht.jsx)(Xm, { className: "w-4 h-4" }), (0, Ht.jsx)("span", { children: l === "connecting" ? "Menghubungkan..." : isDuel ? "Buat Room Duel 1 vs 1" : "Buat Room Co-op (Maks 3)" })] }),
+            (0, Ht.jsxs)("div", {
+              className: "pt-2.5 border-t border-slate-800/85 flex items-center gap-2",
+              children: [
+                (0, Ht.jsx)("input", { type: "text", value: E, onChange: (O) => C(O.target.value), placeholder: "KODE ROOM / TEMPEL LINK", className: "ruins-input flex-1 font-display tracking-wider uppercase text-xs" }),
+                (0, Ht.jsxs)("button", { type: "button", disabled: _ || l === "connecting" || cleanJoinCode.length < 4, onClick: () => m(cleanJoinCode), className: "min-h-[42px] px-4 py-2 rounded-xl ruins-btn-ghost disabled:opacity-50 text-xs font-bold flex items-center gap-1.5 shrink-0 cursor-pointer", children: [(0, Ht.jsx)(Vm, { className: "w-4 h-4 text-emerald-400" }), (0, Ht.jsx)("span", { children: "Gabung" })] })
+              ]
+            }),
+            onCreatePlaceholder && (0, Ht.jsxs)("div", {
+              className: "rounded-xl bg-emerald-500/10 border border-emerald-500/35 p-2.5 flex items-center justify-between gap-2.5",
+              children: [
+                (0, Ht.jsxs)("div", {
+                  className: "min-w-0",
+                  children: [
+                    (0, Ht.jsx)("div", { className: "font-display text-xs font-bold text-emerald-300", children: "Room Uji Lokal (P2)" }),
+                    (0, Ht.jsx)("div", { className: "text-[11px] text-slate-300 truncate", children: "Latihan cepat 2 pemain tanpa sinyal" })
+                  ]
+                }),
+                (0, Ht.jsx)("button", { type: "button", onClick: onCreatePlaceholder, className: "min-h-[36px] px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-display text-xs font-bold shrink-0 cursor-pointer", children: "Uji P2" })
+              ]
+            })
+          ]
+        })
+      ]
+    })
+  });
 }
 var No = React, ba = jsxRuntime, s1 = 42;
 function n3({ hud: t, uiLayout: e, isEditingUi: a, selectedWidget: n, onWidgetDragStart: i, onMoveInput: o, onAttack: s, onJump: l, onDash: c, onWeaponSkill: u, onSkill: h, onShield: p, onUlti: f }) {
@@ -183,7 +455,9 @@ function n3({ hud: t, uiLayout: e, isEditingUi: a, selectedWidget: n, onWidgetDr
       setActiveBtns({});
     }
   }, [t.status, a, o]), t.status !== "playing" && !a) return null;
-  let te = Sn[t.selectedCharacter], q = Vi[t.equippedWeapon], H = t.comboCount >= 3, se = t.mana >= 25, O = t.mana >= 40, Z = H && t.mana >= 60, z = t.mana >= 40, Y = Z ? 60 : 40, $ = t.ultiCharge >= 100, ie = e.joystick, de = e.combatPad;
+  let te = Sn[t.selectedCharacter] || Sn.ranger, q = Vi[t.equippedWeapon] || Vi.sword, H = t.comboCount >= 3, se = t.mana >= 25, O = t.mana >= 40, Z = H && t.mana >= 60, z = t.mana >= 40, Y = Z ? 60 : 40, ultiCd = Math.ceil(t.ultiCooldownSec || 0), $ = t.ultiCharge >= 100 && ultiCd <= 0;
+  let getCfg = (id) => (e && e[id]) || zl[id] || { offsetX: 0, offsetY: 0, scale: 1, opacity: 1, visible: true };
+  let ie = getCfg("joystick");
   let Se = (ee, Ge) => {
     let nt = ee - w.current.x, rt = Ge - w.current.y, Wt = Math.hypot(nt, rt), Qt = Math.min(Wt, s1), qt = Math.atan2(rt, nt), jt = Math.cos(qt) * Qt, fa = Math.sin(qt) * Qt;
     A({ x: jt, y: fa }), Qt / s1 < 0.08 ? o(0, 0) : o(jt / s1, fa / s1);
@@ -219,32 +493,33 @@ function n3({ hud: t, uiLayout: e, isEditingUi: a, selectedWidget: n, onWidgetDr
       }
     }
   };
-  let Re = (ee, Ge, nt) => {
+  let Re = (widgetId, btnKey, actionFn, ev) => {
     if (a) {
-      i("combatPad", nt);
+      i(widgetId, ev);
       return;
     }
-    nt.preventDefault(), nt.stopPropagation();
-    ptrBtns.current.set(nt.pointerId, ee);
-    setBtnPressed(ee, true);
+    ev.preventDefault(), ev.stopPropagation();
+    ptrBtns.current.set(ev.pointerId, btnKey);
+    setBtnPressed(btnKey, true);
     try {
-      nt.currentTarget.setPointerCapture(nt.pointerId);
+      ev.currentTarget.setPointerCapture(ev.pointerId);
     } catch {
     }
-    Ge();
+    actionFn();
   };
-  let K = (ee, Ge) => {
-    Ge.stopPropagation();
-    if (ptrBtns.current.get(Ge.pointerId) === ee) ptrBtns.current.delete(Ge.pointerId);
-    setBtnPressed(ee, false);
+  let K = (btnKey, ev) => {
+    if (a) return;
+    ev.stopPropagation();
+    if (ptrBtns.current.get(ev.pointerId) === btnKey) ptrBtns.current.delete(ev.pointerId);
+    setBtnPressed(btnKey, false);
     try {
-      Ge.currentTarget.hasPointerCapture(Ge.pointerId) && Ge.currentTarget.releasePointerCapture(Ge.pointerId);
+      ev.currentTarget.hasPointerCapture(ev.pointerId) && ev.currentTarget.releasePointerCapture(ev.pointerId);
     } catch {
     }
   };
   let Pe = (ee) => {
     if (a) {
-      i("combatPad", ee);
+      i("btnAttack", ee);
       return;
     }
     ee.preventDefault(), ee.stopPropagation();
@@ -261,6 +536,7 @@ function n3({ hud: t, uiLayout: e, isEditingUi: a, selectedWidget: n, onWidgetDr
     }, 115);
   };
   let Ue = (ee) => {
+    if (a) return;
     if (ee.stopPropagation(), d.current === ee.pointerId) {
       V();
       try {
@@ -269,145 +545,140 @@ function n3({ hud: t, uiLayout: e, isEditingUi: a, selectedWidget: n, onWidgetDr
       }
     }
   };
-  return (0, ba.jsxs)("div", { className: "fixed inset-0 z-20 pointer-events-none select-none", children: [
-    (0, ba.jsxs)("div", {
-      ref: m,
-      className: `fixed touch-joy-zone pointer-events-auto touch-none ${a ? `rounded-2xl border-2 border-dashed ${n === "joystick" ? "border-amber-400 bg-amber-500/10" : "border-cyan-400/70 bg-cyan-500/5"} cursor-grab active:cursor-grabbing` : ""}`,
-      style: { left: "max(14px, env(safe-area-inset-left))", bottom: "max(16px, env(safe-area-inset-bottom))", transformOrigin: "bottom left", transform: `translate3d(${ie.offsetX}px, ${ie.offsetY}px, 0) scale(${ie.scale})`, opacity: ie.opacity },
-      onPointerDown: W, onPointerMove: pe, onPointerUp: fe, onPointerCancel: fe,
-      role: "application", "aria-label": "Joystick arah gerak karakter",
-      children: [
-        a && (0, ba.jsx)("span", { className: "absolute top-1.5 left-2 px-1.5 py-0.5 rounded bg-slate-950/90 text-[10px] font-bold text-cyan-300 pointer-events-none", children: "Geser: Joystick" }),
-        (0, ba.jsxs)("div", {
-          className: `absolute left-[10px] bottom-[10px] touch-joy-ring rounded-full border-2 transition-colors flex items-center justify-center pointer-events-none ${t.rooted ? "bg-emerald-950/75 border-emerald-400/90" : b ? "bg-[#0f131c]/75 border-amber-400/85" : "bg-[#0f131c]/52 border-amber-500/35"}`,
-          style: { transform: `translate3d(${S.x}px, ${S.y}px, 0)` },
-          children: [
-            (0, ba.jsx)("div", { className: "absolute inset-2.5 rounded-full border border-dashed border-amber-300/30 pointer-events-none", "aria-hidden": "true" }),
-            (0, ba.jsx)("div", { className: `touch-joy-knob rounded-full border-2 shadow-lg pointer-events-none transition-colors ${b ? "bg-amber-400 border-amber-100" : "bg-slate-200/85 border-white/70"}`, style: { transform: `translate3d(${C.x}px, ${C.y}px, 0)` } })
-          ]
-        })
-      ]
-    }),
-    (0, ba.jsxs)("div", {
-      className: `fixed pointer-events-auto touch-none flex flex-col items-end gap-1.5 ${a ? `p-1.5 rounded-2xl border-2 border-dashed ${n === "combatPad" ? "border-amber-400 bg-amber-500/10" : "border-cyan-400/70 bg-cyan-500/5"} cursor-grab active:cursor-grabbing` : ""}`,
-      style: { right: "max(14px, env(safe-area-inset-right))", bottom: "max(16px, env(safe-area-inset-bottom))", transformOrigin: "bottom right", transform: `translate3d(${de.offsetX}px, ${de.offsetY}px, 0) scale(${de.scale})`, opacity: de.opacity },
-      onPointerDown: (ee) => {
-        a ? i("combatPad", ee) : ee.stopPropagation();
+  let wrapIcon = (widgetId, anchorClass, labelText, childNode, alwaysVisible = false) => {
+    let cfg = getCfg(widgetId);
+    if (!cfg.visible && !a && !alwaysVisible) return null;
+    let isSel = a && n === widgetId;
+    return (0, ba.jsxs)("div", {
+      className: `hud-icon-fixed pointer-events-auto ${anchorClass} ${a ? (isSel ? "hud-edit-selected" : "hud-edit-idle") : ""}`,
+      style: {
+        transformOrigin: "center center",
+        transform: `translate3d(${cfg.offsetX}px, ${cfg.offsetY}px, 0) scale(${cfg.scale})`,
+        opacity: cfg.visible ? cfg.opacity : a ? 0.35 : 0
       },
+      onPointerDown: a ? (ev) => i(widgetId, ev) : void 0,
       children: [
-        a && (0, ba.jsx)("span", { className: "px-1.5 py-0.5 rounded bg-slate-950/90 text-[10px] font-bold text-cyan-300 pointer-events-none", children: "Geser: Tombol Tempur" }),
-        (0, ba.jsxs)("div", {
-          className: "touch-pad-wrap",
-          children: [
-            (0, ba.jsxs)("div", {
-              className: "grid grid-cols-3 gap-2",
-              children: [
-                (0, ba.jsxs)("button", {
-                  type: "button",
-                  onPointerDown: (ee) => { $ ? Re("ulti", f, ee) : ee.stopPropagation(); },
-                  onPointerUp: (ee) => K("ulti", ee),
-                  onPointerCancel: (ee) => K("ulti", ee),
-                  "aria-label": `Ulti ${te.ultiName}`,
-                  className: `relative overflow-hidden touch-btn-skill rounded-xl border-2 flex flex-col items-center justify-center gap-0.5 text-[10px] font-bold transition-transform cursor-pointer ${$ ? "bg-amber-500 text-slate-950 border-amber-200 shadow-lg" : "bg-[#0f131c]/82 text-slate-300 border-amber-500/35 opacity-90"} ${activeBtns.ulti ? "touch-btn-pressed" : ""}`,
-                  children: [
-                    !$ && (0, ba.jsx)("span", { className: "absolute inset-x-0 bottom-0 bg-amber-500/30 origin-bottom pointer-events-none", style: { height: `${Math.max(0, Math.min(100, t.ultiCharge))}%` }, "aria-hidden": "true" }),
-                    (0, ba.jsx)(Mo, { className: `w-4 h-4 relative z-10 ${$ ? "text-slate-950 fill-slate-950" : "text-amber-400"}` }),
-                    (0, ba.jsx)("span", { className: "relative z-10 tabular-nums leading-none", children: $ ? "ULTI" : `${Math.floor(t.ultiCharge)}%` })
-                  ]
-                }),
-                (0, ba.jsxs)("button", {
-                  type: "button",
-                  onPointerDown: (ee) => Re("skill", h, ee),
-                  onPointerUp: (ee) => K("skill", ee),
-                  onPointerCancel: (ee) => K("skill", ee),
-                  "aria-label": te.skillName,
-                  className: `relative overflow-hidden touch-btn-skill rounded-xl border-2 bg-[#0f131c]/84 text-slate-100 flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold transition-transform cursor-pointer ${Z && t.skillCooldownRatio <= 0.02 ? "border-emerald-400" : O ? "border-slate-600/80" : "border-rose-500/50 opacity-60"} ${t.skillCooldownRatio > 0.02 ? "opacity-65" : ""} ${activeBtns.skill ? "touch-btn-pressed" : ""}`,
-                  children: [
-                    t.skillCooldownRatio > 0.02 && (0, ba.jsx)("span", { className: "absolute inset-0 origin-bottom opacity-35 pointer-events-none", style: { backgroundColor: te.accentHex, transform: `scaleY(${1 - t.skillCooldownRatio})` }, "aria-hidden": "true" }),
-                    (0, ba.jsx)(qi, { className: "w-4 h-4 relative z-10", style: { color: te.accentHex } }),
-                    (0, ba.jsx)("span", { className: "relative z-10 leading-none", children: Z ? "Combo" : "Skill 2" }),
-                    (0, ba.jsxs)("span", { className: `relative z-10 text-[9px] font-bold leading-none tabular-nums ${O ? Z ? "text-emerald-300" : "text-sky-300" : "text-rose-300"}`, children: [Y, "M"] })
-                  ]
-                }),
-                (0, ba.jsxs)("button", {
-                  type: "button",
-                  onPointerDown: (ee) => Re("weaponSkill", u, ee),
-                  onPointerUp: (ee) => K("weaponSkill", ee),
-                  onPointerCancel: (ee) => K("weaponSkill", ee),
-                  "aria-label": q.weaponSkillName,
-                  className: `relative overflow-hidden touch-btn-skill rounded-xl border-2 bg-[#0f131c]/84 text-slate-100 flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold transition-transform cursor-pointer ${se ? "border-slate-600/80" : "border-rose-500/50 opacity-60"} ${t.weaponSkillCooldownRatio > 0.02 ? "opacity-65" : ""} ${activeBtns.weaponSkill ? "touch-btn-pressed" : ""}`,
-                  children: [
-                    t.weaponSkillCooldownRatio > 0.02 && (0, ba.jsx)("span", { className: "absolute inset-0 origin-bottom opacity-35 pointer-events-none", style: { backgroundColor: q.colorHex, transform: `scaleY(${1 - t.weaponSkillCooldownRatio})` }, "aria-hidden": "true" }),
-                    t.equippedWeapon === "hammer" ? (0, ba.jsx)(Jr, { className: "w-4 h-4 relative z-10", style: { color: q.colorHex } }) : t.equippedWeapon === "staff" ? (0, ba.jsx)(Do, { className: "w-4 h-4 relative z-10", style: { color: q.colorHex } }) : t.equippedWeapon === "bow" ? (0, ba.jsx)(yd, { className: "w-4 h-4 relative z-10", style: { color: q.colorHex } }) : (0, ba.jsx)(Xi, { className: "w-4 h-4 relative z-10", style: { color: q.colorHex } }),
-                    (0, ba.jsx)("span", { className: "relative z-10 leading-none", children: "Skill 1" }),
-                    (0, ba.jsxs)("span", { className: `relative z-10 text-[9px] font-bold leading-none tabular-nums ${se ? "text-sky-300" : "text-rose-300"}`, children: [25, "M"] })
-                  ]
-                }),
-                (0, ba.jsx)("span", { "aria-hidden": "true", className: "touch-btn-skill" }),
-                (0, ba.jsxs)("button", {
-                  type: "button",
-                  onPointerDown: (ee) => Re("jump", l, ee),
-                  onPointerUp: (ee) => K("jump", ee),
-                  onPointerCancel: (ee) => K("jump", ee),
-                  "aria-label": "Lompat",
-                  className: `touch-btn-skill rounded-xl border-2 border-slate-600/80 bg-[#0f131c]/84 text-slate-100 flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold transition-transform cursor-pointer ${activeBtns.jump ? "touch-btn-pressed" : ""}`,
-                  children: [
-                    (0, ba.jsx)(Fl, { className: "w-4 h-4 text-emerald-400" }),
-                    (0, ba.jsx)("span", { className: "leading-none", children: t.dragonFlightActive || t.witchFlightActive ? "Naik" : "Lompat" })
-                  ]
-                }),
-                (0, ba.jsxs)("button", {
-                  type: "button",
-                  onPointerDown: (ee) => Re("dash", c, ee),
-                  onPointerUp: (ee) => K("dash", ee),
-                  onPointerCancel: (ee) => K("dash", ee),
-                  "aria-label": "Dash",
-                  className: `relative overflow-hidden touch-btn-skill rounded-xl border-2 bg-[#0f131c]/84 text-slate-100 flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold transition-transform cursor-pointer ${t.rooted ? "border-emerald-500/75 opacity-60" : "border-slate-600/80"} ${t.dashCooldownRatio > 0.02 ? "opacity-65" : ""} ${activeBtns.dash ? "touch-btn-pressed" : ""}`,
-                  children: [
-                    t.dashCooldownRatio > 0.02 && (0, ba.jsx)("span", { className: "absolute inset-0 bg-cyan-500/25 origin-bottom pointer-events-none", style: { transform: `scaleY(${1 - t.dashCooldownRatio})` }, "aria-hidden": "true" }),
-                    (0, ba.jsx)(Kl, { className: "w-4 h-4 text-cyan-400 relative z-10" }),
-                    (0, ba.jsx)("span", { className: "relative z-10 leading-none", children: "Dash" })
-                  ]
-                })
-              ]
-            }),
-            (0, ba.jsxs)("div", {
-              className: "flex flex-col items-end gap-2",
-              children: [
-                (0, ba.jsxs)("button", {
-                  type: "button",
-                  onPointerDown: (ee) => Re("shield", p, ee),
-                  onPointerUp: (ee) => K("shield", ee),
-                  onPointerCancel: (ee) => K("shield", ee),
-                  "aria-label": "Perisai 10 detik (40 Mana)",
-                  className: `relative overflow-hidden touch-btn-shield rounded-xl border-2 flex flex-col items-center justify-center gap-0.5 text-[10px] font-bold transition-transform cursor-pointer ${t.aegisShieldActive ? "bg-amber-500/95 text-slate-950 border-amber-200" : z ? t.shieldCooldownRatio > 0.02 ? "bg-[#0f131c]/82 text-slate-300 border-amber-500/45 opacity-75" : "bg-[#0f131c]/90 text-amber-200 border-amber-400/80" : "bg-[#0f131c]/82 text-slate-300 border-rose-500/50 opacity-65"} ${activeBtns.shield ? "touch-btn-pressed" : ""}`,
-                  children: [
-                    t.shieldCooldownRatio > 0.02 && !t.aegisShieldActive && (0, ba.jsx)("span", { className: "absolute inset-0 bg-amber-500/25 origin-bottom pointer-events-none", style: { transform: `scaleY(${1 - t.shieldCooldownRatio})` }, "aria-hidden": "true" }),
-                    (0, ba.jsxs)("div", { className: "relative z-10 flex items-center gap-1 leading-none", children: [(0, ba.jsx)(Ts, { className: `w-4 h-4 ${t.aegisShieldActive ? "text-slate-950" : "text-amber-300"}` }), (0, ba.jsx)("span", { className: "tabular-nums whitespace-nowrap", children: t.aegisShieldActive ? `${Math.ceil(t.aegisSecondsLeft)}d` : "Perisai" })] }),
-                    (0, ba.jsx)("span", { className: `relative z-10 text-[9px] font-bold leading-none tabular-nums ${t.aegisShieldActive ? "text-slate-950" : z ? "text-sky-300" : "text-rose-300"}`, children: t.aegisShieldActive ? "AKTIF" : "40M" })
-                  ]
-                }),
-                (0, ba.jsxs)("button", {
-                  type: "button",
-                  onPointerDown: Pe,
-                  onPointerUp: Ue,
-                  onPointerCancel: Ue,
-                  "aria-label": `Serang dengan ${q.name}`,
-                  className: `relative overflow-hidden touch-btn-atk rounded-2xl border-2 bg-[#0f131c]/90 text-slate-50 flex flex-col items-center justify-center gap-1 font-display text-xs font-bold transition-transform cursor-pointer shadow-lg ${!t.dragonFlightActive && t.attackChainStep === 2 ? "border-cyan-300" : "border-amber-400/90"} ${t.attackCooldownRatio > 0.02 ? "opacity-80" : ""} ${activeBtns.attack ? "touch-btn-pressed border-amber-300" : ""}`,
-                  children: [
-                    t.attackCooldownRatio > 0.02 && (0, ba.jsx)("span", { className: "absolute inset-0 bg-amber-500/30 origin-bottom pointer-events-none", style: { transform: `scaleY(${1 - t.attackCooldownRatio})` }, "aria-hidden": "true" }),
-                    t.dragonFlightActive ? (0, ba.jsx)(Xi, { className: "w-6 h-6 relative z-10 text-rose-400" }) : t.equippedWeapon === "hammer" ? (0, ba.jsx)(Jr, { className: "w-6 h-6 relative z-10", style: { color: q.colorHex } }) : t.equippedWeapon === "staff" ? (0, ba.jsx)(Do, { className: "w-6 h-6 relative z-10", style: { color: q.colorHex } }) : t.equippedWeapon === "bow" ? (0, ba.jsx)(yd, { className: "w-6 h-6 relative z-10", style: { color: q.colorHex } }) : (0, ba.jsx)(Xi, { className: "w-6 h-6 relative z-10", style: { color: q.colorHex } }),
-                    (0, ba.jsx)("span", { className: "relative z-10 leading-none whitespace-nowrap", children: t.dragonFlightActive ? "Api Naga" : t.attackChainStep === 2 ? "Finisher!" : t.equippedWeapon === "bow" ? "Panah" : "Serang" }),
-                    !t.dragonFlightActive && (0, ba.jsxs)("span", { className: "relative z-10 text-[9px] font-semibold text-slate-300 leading-none tabular-nums", children: [t.attackChainStep + 1, "/3"] })
-                  ]
-                })
-              ]
-            })
-          ]
-        })
+        a && (0, ba.jsx)("span", { className: "hud-edit-tag", children: labelText }),
+        childNode
       ]
-    })
-  ] });
+    }, widgetId);
+  };
+  return (0, ba.jsxs)("div", {
+    className: "fixed inset-0 z-20 pointer-events-none select-none",
+    children: [
+      (0, ba.jsxs)("div", {
+        ref: m,
+        className: `hud-icon-fixed hud-anchor-joy touch-joy-zone pointer-events-auto ${a ? (n === "joystick" ? "hud-edit-selected bg-amber-500/10" : "hud-edit-idle bg-cyan-500/5") : ""}`,
+        style: { transformOrigin: "bottom left", transform: `translate3d(${ie.offsetX}px, ${ie.offsetY}px, 0) scale(${ie.scale})`, opacity: ie.opacity },
+        onPointerDown: W, onPointerMove: pe, onPointerUp: fe, onPointerCancel: fe,
+        role: "application", "aria-label": "Joystick arah gerak karakter",
+        children: [
+          a && (0, ba.jsx)("span", { className: "hud-edit-tag", children: "Joystick" }),
+          (0, ba.jsxs)("div", {
+            className: `absolute left-[10px] bottom-[10px] touch-joy-ring rounded-full border-2 transition-colors flex items-center justify-center pointer-events-none ${t.rooted ? "bg-emerald-950/75 border-emerald-400/90" : b ? "bg-[#0f131c]/75 border-amber-400/85" : "bg-[#0f131c]/52 border-amber-500/35"}`,
+            style: { transform: `translate3d(${S.x}px, ${S.y}px, 0)` },
+            children: [
+              (0, ba.jsx)("div", { className: "absolute inset-2.5 rounded-full border border-dashed border-amber-300/30 pointer-events-none", "aria-hidden": "true" }),
+              (0, ba.jsx)("div", { className: `touch-joy-knob rounded-full border-2 shadow-lg pointer-events-none transition-colors ${b ? "bg-amber-400 border-amber-100" : "bg-slate-200/85 border-white/70"}`, style: { transform: `translate3d(${C.x}px, ${C.y}px, 0)` } })
+            ]
+          })
+        ]
+      }),
+      wrapIcon("btnAttack", "hud-anchor-atk", "Serang", (0, ba.jsxs)("button", {
+        type: "button",
+        onPointerDown: Pe,
+        onPointerUp: Ue,
+        onPointerCancel: Ue,
+        "aria-label": `Serang dengan ${q.name}`,
+        className: `relative overflow-hidden touch-btn-atk rounded-full border-2 bg-[#0f131c]/90 text-slate-50 flex flex-col items-center justify-center gap-0.5 font-display text-xs font-bold transition-transform cursor-pointer shadow-lg ${!t.dragonFlightActive && t.attackChainStep === 2 ? "border-cyan-300" : "border-amber-400/90"} ${t.attackCooldownRatio > 0.02 ? "opacity-80" : ""} ${activeBtns.attack ? "touch-btn-pressed border-amber-300" : ""}`,
+        children: [
+          t.attackCooldownRatio > 0.02 && (0, ba.jsx)("span", { className: "absolute inset-0 bg-amber-500/30 origin-bottom pointer-events-none", style: { transform: `scaleY(${1 - t.attackCooldownRatio})` }, "aria-hidden": "true" }),
+          t.dragonFlightActive ? (0, ba.jsx)(Xi, { className: "w-6 h-6 relative z-10 text-rose-400" }) : t.equippedWeapon === "hammer" ? (0, ba.jsx)(Jr, { className: "w-6 h-6 relative z-10", style: { color: q.colorHex } }) : t.equippedWeapon === "staff" ? (0, ba.jsx)(Do, { className: "w-6 h-6 relative z-10", style: { color: q.colorHex } }) : t.equippedWeapon === "bow" ? (0, ba.jsx)(yd, { className: "w-6 h-6 relative z-10", style: { color: q.colorHex } }) : (0, ba.jsx)(Xi, { className: "w-6 h-6 relative z-10", style: { color: q.colorHex } }),
+          (0, ba.jsx)("span", { className: "relative z-10 leading-none text-[11px] whitespace-nowrap", children: t.dragonFlightActive ? "Api" : t.attackChainStep === 2 ? "Finisher" : "Serang" }),
+          !t.dragonFlightActive && (0, ba.jsxs)("span", { className: "relative z-10 text-[9px] font-semibold text-slate-300 leading-none tabular-nums", children: [t.attackChainStep + 1, "/3"] })
+        ]
+      }), true),
+      wrapIcon("btnSkill1", "hud-anchor-s1", "Skill 1", (0, ba.jsxs)("button", {
+        type: "button",
+        onPointerDown: (ee) => Re("btnSkill1", "weaponSkill", u, ee),
+        onPointerUp: (ee) => K("weaponSkill", ee),
+        onPointerCancel: (ee) => K("weaponSkill", ee),
+        "aria-label": q.weaponSkillName,
+        className: `relative overflow-hidden hud-btn-round border-2 bg-[#0f131c]/86 text-slate-100 flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold transition-transform cursor-pointer ${se ? "border-slate-500/85" : "border-rose-500/50 opacity-60"} ${t.weaponSkillCooldownRatio > 0.02 ? "opacity-65" : ""} ${activeBtns.weaponSkill ? "touch-btn-pressed" : ""}`,
+        children: [
+          t.weaponSkillCooldownRatio > 0.02 && (0, ba.jsx)("span", { className: "absolute inset-0 origin-bottom opacity-35 pointer-events-none", style: { backgroundColor: q.colorHex, transform: `scaleY(${1 - t.weaponSkillCooldownRatio})` }, "aria-hidden": "true" }),
+          t.equippedWeapon === "hammer" ? (0, ba.jsx)(Jr, { className: "w-4 h-4 relative z-10", style: { color: q.colorHex } }) : t.equippedWeapon === "staff" ? (0, ba.jsx)(Do, { className: "w-4 h-4 relative z-10", style: { color: q.colorHex } }) : t.equippedWeapon === "bow" ? (0, ba.jsx)(yd, { className: "w-4 h-4 relative z-10", style: { color: q.colorHex } }) : (0, ba.jsx)(Xi, { className: "w-4 h-4 relative z-10", style: { color: q.colorHex } }),
+          (0, ba.jsx)("span", { className: "relative z-10 text-[9px] font-bold leading-none", children: "S1" }),
+          (0, ba.jsxs)("span", { className: `relative z-10 text-[8px] font-bold leading-none tabular-nums ${se ? "text-sky-300" : "text-rose-300"}`, children: [25, "M"] })
+        ]
+      })),
+      wrapIcon("btnSkill2", "hud-anchor-s2", "Skill 2", (0, ba.jsxs)("button", {
+        type: "button",
+        onPointerDown: (ee) => Re("btnSkill2", "skill", h, ee),
+        onPointerUp: (ee) => K("skill", ee),
+        onPointerCancel: (ee) => K("skill", ee),
+        "aria-label": te.skillName,
+        className: `relative overflow-hidden hud-btn-round border-2 bg-[#0f131c]/86 text-slate-100 flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold transition-transform cursor-pointer ${Z && t.skillCooldownRatio <= 0.02 ? "border-emerald-400" : O ? "border-slate-500/85" : "border-rose-500/50 opacity-60"} ${t.skillCooldownRatio > 0.02 ? "opacity-65" : ""} ${activeBtns.skill ? "touch-btn-pressed" : ""}`,
+        children: [
+          t.skillCooldownRatio > 0.02 && (0, ba.jsx)("span", { className: "absolute inset-0 origin-bottom opacity-35 pointer-events-none", style: { backgroundColor: te.accentHex, transform: `scaleY(${1 - t.skillCooldownRatio})` }, "aria-hidden": "true" }),
+          (0, ba.jsx)(qi, { className: "w-4 h-4 relative z-10", style: { color: te.accentHex } }),
+          (0, ba.jsx)("span", { className: "relative z-10 text-[9px] font-bold leading-none", children: Z ? "Combo" : "S2" }),
+          (0, ba.jsxs)("span", { className: `relative z-10 text-[8px] font-bold leading-none tabular-nums ${O ? Z ? "text-emerald-300" : "text-sky-300" : "text-rose-300"}`, children: [Y, "M"] })
+        ]
+      })),
+      wrapIcon("btnUlti", "hud-anchor-ulti", "Ulti", (0, ba.jsxs)("button", {
+        type: "button",
+        onPointerDown: (ee) => { a ? i("btnUlti", ee) : $ ? Re("btnUlti", "ulti", f, ee) : ee.stopPropagation(); },
+        onPointerUp: (ee) => K("ulti", ee),
+        onPointerCancel: (ee) => K("ulti", ee),
+        "aria-label": `Ulti ${te.ultiName}`,
+        className: `relative overflow-hidden hud-btn-ulti border-2 flex flex-col items-center justify-center gap-0.5 text-[10px] font-bold transition-transform cursor-pointer ${$ ? "bg-amber-500 text-slate-950 border-amber-200 shadow-lg" : ultiCd > 0 ? "bg-[#0f131c]/86 text-slate-300 border-slate-500/65 opacity-80" : "bg-[#0f131c]/86 text-slate-200 border-amber-500/45"} ${activeBtns.ulti ? "touch-btn-pressed" : ""}`,
+        children: [
+          !$ && (0, ba.jsx)("span", { className: `absolute inset-x-0 bottom-0 origin-bottom pointer-events-none ${ultiCd > 0 ? "bg-sky-500/25" : "bg-amber-500/35"}`, style: { height: `${ultiCd > 0 ? Math.max(0, Math.min(100, (1 - (t.ultiCooldownRatio || 0)) * 100)) : Math.max(0, Math.min(100, t.ultiCharge))}%` }, "aria-hidden": "true" }),
+          (0, ba.jsx)(Mo, { className: `w-4 h-4 relative z-10 ${$ ? "text-slate-950 fill-slate-950" : ultiCd > 0 ? "text-slate-400" : "text-amber-400"}` }),
+          (0, ba.jsx)("span", { className: "relative z-10 tabular-nums leading-none text-[10px]", children: ultiCd > 0 ? `CD ${ultiCd}d` : $ ? "ULTI" : `${Math.floor(t.ultiCharge)}%` })
+        ]
+      })),
+      wrapIcon("btnShield", "hud-anchor-shield", "Perisai", (0, ba.jsxs)("button", {
+        type: "button",
+        onPointerDown: (ee) => Re("btnShield", "shield", p, ee),
+        onPointerUp: (ee) => K("shield", ee),
+        onPointerCancel: (ee) => K("shield", ee),
+        "aria-label": "Perisai 10 detik (40 Mana)",
+        className: `relative overflow-hidden hud-btn-shield-pill border-2 flex flex-col items-center justify-center gap-0.5 text-[10px] font-bold transition-transform cursor-pointer ${t.aegisShieldActive ? "bg-amber-500/95 text-slate-950 border-amber-200" : z ? t.shieldCooldownRatio > 0.02 ? "bg-[#0f131c]/82 text-slate-300 border-amber-500/45 opacity-75" : "bg-[#0f131c]/90 text-amber-200 border-amber-400/80" : "bg-[#0f131c]/82 text-slate-300 border-rose-500/50 opacity-65"} ${activeBtns.shield ? "touch-btn-pressed" : ""}`,
+        children: [
+          t.shieldCooldownRatio > 0.02 && !t.aegisShieldActive && (0, ba.jsx)("span", { className: "absolute inset-0 bg-amber-500/25 origin-bottom pointer-events-none", style: { transform: `scaleY(${1 - t.shieldCooldownRatio})` }, "aria-hidden": "true" }),
+          (0, ba.jsxs)("div", { className: "relative z-10 flex items-center gap-1 leading-none", children: [(0, ba.jsx)(Ts, { className: `w-3.5 h-3.5 ${t.aegisShieldActive ? "text-slate-950" : "text-amber-300"}` }), (0, ba.jsx)("span", { className: "tabular-nums whitespace-nowrap text-[10px]", children: t.aegisShieldActive ? `${Math.ceil(t.aegisSecondsLeft)}d` : "Perisai" })] }),
+          (0, ba.jsx)("span", { className: `relative z-10 text-[8px] font-bold leading-none tabular-nums ${t.aegisShieldActive ? "text-slate-950" : z ? "text-sky-300" : "text-rose-300"}`, children: t.aegisShieldActive ? "AKTIF" : "40M" })
+        ]
+      })),
+      wrapIcon("btnDash", "hud-anchor-dash", "Dash", (0, ba.jsxs)("button", {
+        type: "button",
+        onPointerDown: (ee) => Re("btnDash", "dash", c, ee),
+        onPointerUp: (ee) => K("dash", ee),
+        onPointerCancel: (ee) => K("dash", ee),
+        "aria-label": "Dash",
+        className: `relative overflow-hidden hud-btn-round border-2 bg-[#0f131c]/86 text-slate-100 flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold transition-transform cursor-pointer ${t.rooted ? "border-emerald-500/75 opacity-60" : "border-slate-500/85"} ${t.dashCooldownRatio > 0.02 ? "opacity-65" : ""} ${activeBtns.dash ? "touch-btn-pressed" : ""}`,
+        children: [
+          t.dashCooldownRatio > 0.02 && (0, ba.jsx)("span", { className: "absolute inset-0 bg-cyan-500/25 origin-bottom pointer-events-none", style: { transform: `scaleY(${1 - t.dashCooldownRatio})` }, "aria-hidden": "true" }),
+          (0, ba.jsx)(Kl, { className: "w-4 h-4 text-cyan-400 relative z-10" }),
+          (0, ba.jsx)("span", { className: "relative z-10 text-[9px] font-bold leading-none", children: "Dash" })
+        ]
+      })),
+      wrapIcon("btnJump", "hud-anchor-jump", "Lompat", (0, ba.jsxs)("button", {
+        type: "button",
+        onPointerDown: (ee) => Re("btnJump", "jump", l, ee),
+        onPointerUp: (ee) => K("jump", ee),
+        onPointerCancel: (ee) => K("jump", ee),
+        "aria-label": "Lompat",
+        className: `hud-btn-round border-2 border-slate-500/85 bg-[#0f131c]/86 text-slate-100 flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold transition-transform cursor-pointer ${activeBtns.jump ? "touch-btn-pressed" : ""}`,
+        children: [
+          (0, ba.jsx)(Fl, { className: "w-4 h-4 text-emerald-400" }),
+          (0, ba.jsx)("span", { className: "text-[9px] font-bold leading-none", children: t.dragonFlightActive || t.witchFlightActive ? "Naik" : "Lompat" })
+        ]
+      }))
+    ]
+  });
 }
 var l1 = React, Zs = React, xr = jsxRuntime;
 function r1({ mode: t, characterId: e, weaponId: a, petId: n, graphicsQuality: gq = "medium", heightClass: i = "h-44 sm:h-48", equipmentVisuals: eqVis = null }) {
@@ -577,7 +848,9 @@ function r1({ mode: t, characterId: e, weaponId: a, petId: n, graphicsQuality: g
         let ve = Math.sin(Ft * 9.5) * 0.42;
         He.leftWingPivot.rotation.z = ve, He.rightWingPivot.rotation.z = -ve;
         let xe = Math.sin(Ft * 12.5) * 0.56;
-        He.batLeftWingPivot.rotation.z = xe, He.batRightWingPivot.rotation.z = -xe, He.haloRing.rotation.z += y * 2.2;
+        He.batLeftWingPivot.rotation.z = xe, He.batRightWingPivot.rotation.z = -xe;
+        let dg = Math.sin(Ft * 8.2) * 0.48;
+        He.dragonLeftWingPivot && (He.dragonLeftWingPivot.rotation.z = dg), He.dragonRightWingPivot && (He.dragonRightWingPivot.rotation.z = -dg), He.haloRing.rotation.z += y * 2.2;
       }
       x.render(E, b), d ? lt(aa) : he = requestAnimationFrame(aa);
     };
@@ -597,9 +870,40 @@ function i3(t) {
   let e = Math.max(0, Math.floor(t)), a = Math.floor(e / 60), n = e % 60;
   return `${String(a).padStart(2, "0")}:${String(n).padStart(2, "0")}`;
 }
-var uU = ["ranger", "paladin", "mage", "dragon_tamer"], dU = ["sword", "hammer", "staff", "bow"], fU = ["ember_fox", "frost_owl", "emerald_wisp", "shadow_bat"];
-function o3({ selectedCharacter: t, selectedPet: e, selectedLevel: a, equippedWeapon: n, vaelUltiMode: i, completedLevels: o, bestTimesByLevel: s, progression: l, armory, equipMods, graphicsQuality: c, cameraSensitivity: camSens = 1, muted: u, isFullscreen: h, onSelectCharacter: p, onSelectPet: f, onSelectLevel: m, onSelectWeapon: M, onSelectVaelUltiMode: w, onChangeGraphicsQuality: x, onChangeCameraSensitivity: onCamSens, onOpenCoopLobby: d, onStartGame: g, onOpenEquipmentModal: onOpenEq, onOpenShopModal: onOpenSh, onOpenUpgradeModal: S, onOpenUiEditor: E, onToggleMute: C, onToggleFullscreen: A }) {
-  let [showPrep, setShowPrep] = (0, l1.useState)(false), [b, _] = (0, l1.useState)("level"), [N, k] = (0, l1.useState)(null), [V, te] = (0, l1.useState)(false), q = N !== null ? Yy.find((K) => K.id === N) ?? Yy[0] : null, H = Sn[t], se = l.characters[t], O = bo(t, se), Z = Vi[n], z = di[e], Y = l.pets[e], $ = cd(e, Y), ie = cn[a], de = s[a], Se = o.includes(a), W = Object.values(l.characters).reduce((K, Pe) => K + Pe.points, 0) + Object.values(l.pets).reduce((K, Pe) => K + Pe.points, 0), pe = typeof window < "u" && window.location.protocol === "file:", camSensVal = typeof camSens == "number" && Number.isFinite(camSens) ? camSens : 1, fe = () => {
+var uU = ["ranger", "paladin", "mage", "dragon_tamer", "bulwark", "acrobat"], dU = ["sword", "hammer", "staff", "bow"], fU = ["ember_fox", "frost_owl", "emerald_wisp", "shadow_bat", "baby_dragon"];
+function o3({ selectedCharacter: t, selectedPet: e, selectedLevel: a, equippedWeapon: n, vaelUltiMode: i, completedLevels: o, bestTimesByLevel: s, progression: l, armory, equipMods, graphicsQuality: c, cameraSensitivity: camSens = 1, muted: u, isFullscreen: h, playerName = "Petualang", profileReady = true, selectedMode = "solo", onSavePlayerName, onSelectMode, onSelectCharacter: p, onSelectPet: f, onSelectLevel: m, onSelectWeapon: M, onSelectVaelUltiMode: w, onChangeGraphicsQuality: x, onChangeCameraSensitivity: onCamSens, onOpenCoopLobby: d, onStartGame: g, onOpenEquipmentModal: onOpenEq, onOpenShopModal: onOpenSh, onOpenUpgradeModal: S, onOpenUiEditor: E, onToggleMute: C, onToggleFullscreen: A }) {
+  let [showModePrep, setShowModePrep] = (0, l1.useState)(false);
+  let [showProfileModal, setShowProfileModal] = (0, l1.useState)(false);
+  let [showSettings, setShowSettings] = (0, l1.useState)(false);
+  let [nameDraft, setNameDraft] = (0, l1.useState)(playerName || "");
+  let [activeChapterId, setActiveChapterId] = (0, l1.useState)(() => {
+    let ch = Yy.find((it) => it.levelIds.includes(a));
+    return ch ? ch.id : Yy[0].id;
+  });
+  let [V, te] = (0, l1.useState)(false);
+  (0, l1.useEffect)(() => {
+    setNameDraft(playerName || "");
+  }, [playerName]);
+  let H = Sn[t] || Sn.ranger, se = l.characters[t] || { level: 1, xp: 0, points: 0 }, Z = Vi[n] || Vi.sword, z = di[e] || di.ember_fox, ie = cn[a], de = s[a];
+  let W = Object.values(l.characters).reduce((K, Pe) => K + Pe.points, 0) + Object.values(l.pets).reduce((K, Pe) => K + Pe.points, 0);
+  let pe = typeof window < "u" && window.location.protocol === "file:";
+  let camSensVal = typeof camSens == "number" && Number.isFinite(camSens) ? camSens : 1;
+  let shardCount = armory?.relicShards ?? 0;
+  let activeChapter = Yy.find((it) => it.id === activeChapterId) ?? Yy[0];
+  let submitName = (ev) => {
+    ev && ev.preventDefault();
+    onSavePlayerName && onSavePlayerName(nameDraft);
+    setShowProfileModal(false);
+  };
+  let triggerPrimaryPlay = () => {
+    setShowSettings(false);
+    if (selectedMode === "mabar" && !pe) {
+      d && d();
+      return;
+    }
+    g && g();
+  };
+  let fe = () => {
     if (V) return;
     te(true);
     let doc = document, win = window;
@@ -625,50 +929,486 @@ function o3({ selectedCharacter: t, selectedPet: e, selectedLevel: a, equippedWe
       }
     } catch {
       try {
-        let ee = document.createElement("a");
+        let ee = doc.createElement("a");
         ee.href = window.location.href.split("#")[0], ee.download = "ekspedisi-relik-3d.html", ee.rel = "noopener", ee.style.display = "none", doc.body.appendChild(ee), ee.click(), ee.remove();
       } catch {
       }
     } finally {
       window.setTimeout(() => te(false), 400);
     }
-  }, Re = e === "ember_fox" ? `Aura Bara: Isi Ulti +${Math.round(($.ultiChargeMult - 1) * 100)}% lebih cepat & pulih +${$.manaRegenPerSec.toFixed(1)} Mana/dtk (Ledak ${$.aoeRadius.toFixed(1)}m)` : e === "frost_owl" ? `Aura Angin Es: Gerak +${Math.round(($.heroSpeedBonusMult - 1) * 100)}%, Cooldown Skill/Perisai +${Math.round(($.skillHasteMult - 1) * 100)}% cepat, & beku tiap tembakan ke-3` : e === "emerald_wisp" ? `Aura Zamrud: Combo +${$.comboWindowBonusSec.toFixed(1)} dtk, pulih +${$.healAmount} HP + ${$.manaOnCast} Mana, & bersihkan kutukan bos` : `Aura Malam: Sedot +${$.vampiricHealPerHit} HP & +${$.manaOnCast} Mana tiap taring mengenai musuh, plus Isi Ulti +${Math.round(($.ultiChargeMult - 1) * 100)}%`;
-  let ownedChars = new Set(armory?.ownedCharacters || [STARTER_CHARACTER_ID]);
-  let ownedWeapons = new Set(armory?.ownedWeapons || [STARTER_WEAPON_ID]);
-  let ownedPets = new Set(armory?.ownedPets || [STARTER_PET_ID]);
-  if (!showPrep) {
-    let shardCount = armory?.relicShards ?? 0;
-    return (0, U.jsx)("div", { className: "fixed inset-0 z-20 overflow-y-auto scroll-touch ruins-backdrop", children: (0, U.jsx)("div", { className: "min-h-full w-full flex items-center justify-center p-3 sm:p-4", style: { paddingTop: "max(12px, env(safe-area-inset-top))", paddingBottom: "max(12px, env(safe-area-inset-bottom))", paddingLeft: "max(12px, env(safe-area-inset-left))", paddingRight: "max(12px, env(safe-area-inset-right))" }, children: (0, U.jsxs)("div", { className: "w-full max-w-md rounded-2xl ruins-panel p-4 sm:p-6 space-y-3.5", children: [(0, U.jsxs)("div", { className: "space-y-1.5 text-center", children: [(0, U.jsx)("div", { className: "ruins-divider text-[10px] font-bold uppercase tracking-widest text-amber-300", children: "Reruntuhan Kuno" }), (0, U.jsx)("h1", { className: "font-ruins ruins-title-gold text-2xl font-bold tracking-wider", children: "Ekspedisi Relik 3D" }), (0, U.jsx)("p", { className: "text-xs sm:text-sm text-slate-300 leading-relaxed", children: "Jelajahi reruntuhan dinamis yang berubah tiap ronde, kumpulkan relik kuno, dan buka gerbang keluar." }), (0, U.jsxs)("div", { className: "pt-1 flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 text-[11px] text-slate-300 tabular-nums", children: [(0, U.jsx)("span", { className: "font-semibold text-amber-200", children: ie.chapterLabel }), (0, U.jsx)("span", { className: "text-slate-600", "aria-hidden": "true", children: "\xB7" }), (0, U.jsxs)("span", { style: { color: H.accentHex }, className: "font-semibold", children: [H.name, " Lv.", se.level] }), (0, U.jsx)("span", { className: "text-slate-600", "aria-hidden": "true", children: "\xB7" }), (0, U.jsx)("span", { style: { color: Z.colorHex }, className: "font-medium", children: Z.name }), (0, U.jsx)("span", { className: "text-slate-600", "aria-hidden": "true", children: "\xB7" }), (0, U.jsxs)("span", { className: "inline-flex items-center gap-1 font-semibold text-amber-300", children: [(0, U.jsx)(Vl, { className: "w-3 h-3" }), shardCount, " Shards"] })] })] }), (0, U.jsxs)("button", { type: "button", onClick: g, className: "w-full min-h-[48px] px-5 py-2.5 rounded-xl ruins-btn-gold font-display text-sm sm:text-base font-bold flex items-center justify-center gap-2 cursor-pointer", children: [(0, U.jsx)(Yl, { className: "w-4 h-4 fill-slate-950" }), (0, U.jsx)("span", { children: "Mulai" })] }), (onOpenEq || onOpenSh) && (0, U.jsxs)("div", { className: "grid grid-cols-2 gap-2", children: [onOpenEq && (0, U.jsxs)("button", { type: "button", onClick: onOpenEq, className: "min-h-[42px] px-3 py-2 rounded-xl bg-amber-500/12 hover:bg-amber-500/20 border border-amber-400/40 text-amber-200 font-display text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer", children: [(0, U.jsx)(Ts, { className: "w-4 h-4 text-amber-300 shrink-0" }), (0, U.jsx)("span", { children: "Equipment" })] }), onOpenSh && (0, U.jsxs)("button", { type: "button", onClick: onOpenSh, className: "min-h-[42px] px-3 py-2 rounded-xl bg-slate-800/85 hover:bg-slate-700/90 border border-amber-500/35 text-amber-100 font-display text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer tabular-nums", children: [(0, U.jsx)(Vl, { className: "w-3.5 h-3.5 text-amber-400 shrink-0" }), (0, U.jsxs)("span", { children: ["Shop (", shardCount, ")"] })] })] }), (0, U.jsxs)("div", { className: "rounded-xl ruins-surface-inset p-3 space-y-2.5", children: [onCamSens && (0, U.jsxs)("div", { className: "space-y-1", children: [(0, U.jsxs)("div", { className: "flex items-center justify-between text-[11px]", children: [(0, U.jsx)("span", { className: "text-slate-300 font-medium", children: "Sensitivitas Kamera" }), (0, U.jsxs)("span", { className: "font-bold text-amber-300 tabular-nums", children: [camSensVal.toFixed(2), "x"] })] }), (0, U.jsx)("input", { type: "range", min: 0.5, max: 1.8, step: 0.05, value: camSensVal, "aria-label": "Sensitivitas kamera", onChange: (K) => onCamSens(Number(K.target.value)), className: "w-full ruins-slider" })] }), (0, U.jsxs)("div", { className: "flex items-center justify-between gap-2 text-[11px]", children: [(0, U.jsx)("span", { className: "text-slate-300 font-medium", children: "Grafis" }), (0, U.jsx)("div", { className: "grid grid-cols-3 gap-1", children: ["low", "medium", "high"].map((K) => (0, U.jsx)("button", { type: "button", onClick: () => x(K), className: `px-2.5 py-1 rounded-md text-[11px] font-bold transition-colors cursor-pointer ${c === K ? "bg-amber-400 text-slate-950" : "ruins-btn-ghost"}`, children: K === "low" ? "Rendah" : K === "medium" ? "Sedang" : "Tinggi" }, K)) })] }), (0, U.jsxs)("div", { className: "grid grid-cols-2 gap-1.5 pt-1 border-t border-slate-800/80", children: [!pe ? (0, U.jsxs)("button", { type: "button", onClick: d, className: "min-h-[38px] px-2.5 py-1.5 rounded-lg ruins-btn-ghost text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer", children: [(0, U.jsx)(gd, { className: "w-3.5 h-3.5 text-cyan-300" }), (0, U.jsx)("span", { children: "Mode Co-op" })] }) : (0, U.jsxs)("button", { type: "button", onClick: () => setShowPrep(true), className: "min-h-[38px] px-2.5 py-1.5 rounded-lg ruins-btn-ghost text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer", children: [(0, U.jsx)(su, { className: "w-3.5 h-3.5 text-amber-300" }), (0, U.jsx)("span", { children: "Pilih Level" })] }), (0, U.jsxs)("button", { type: "button", onClick: C, className: "min-h-[38px] px-2.5 py-1.5 rounded-lg ruins-btn-ghost text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer", children: [u ? (0, U.jsx)(lu, { className: "w-3.5 h-3.5 text-slate-400" }) : (0, U.jsx)(ru, { className: "w-3.5 h-3.5 text-amber-300" }), (0, U.jsx)("span", { children: u ? "Suara: Bisu" : "Suara: Aktif" })] })] })] }), (0, U.jsxs)("div", { className: "grid grid-cols-2 sm:grid-cols-4 gap-1.5", children: [(0, U.jsxs)("button", { type: "button", onClick: () => setShowPrep(true), className: "min-h-[38px] px-2 py-1.5 rounded-lg ruins-btn-ghost text-[11px] font-semibold flex items-center justify-center gap-1 cursor-pointer", children: [(0, U.jsx)(su, { className: "w-3.5 h-3.5 text-amber-300 shrink-0" }), (0, U.jsx)("span", { className: "truncate", children: "Bekal & Level" })] }), (0, U.jsxs)("button", { type: "button", onClick: S, className: "min-h-[38px] px-2 py-1.5 rounded-lg ruins-btn-ghost text-[11px] font-semibold flex items-center justify-center gap-1 cursor-pointer", children: [(0, U.jsx)(Zo, { className: "w-3.5 h-3.5 text-amber-400 shrink-0" }), (0, U.jsxs)("span", { className: "truncate", children: ["Upgrade", W > 0 ? ` (${W})` : ""] })] }), (0, U.jsxs)("button", { type: "button", onClick: E, className: "min-h-[38px] px-2 py-1.5 rounded-lg ruins-btn-ghost text-[11px] font-semibold flex items-center justify-center gap-1 cursor-pointer", children: [(0, U.jsx)(md, { className: "w-3.5 h-3.5 text-cyan-300 shrink-0" }), (0, U.jsx)("span", { className: "truncate", children: "Edit UI" })] }), (0, U.jsxs)("button", { type: "button", onClick: A, className: "min-h-[38px] px-2 py-1.5 rounded-lg ruins-btn-ghost text-[11px] font-semibold flex items-center justify-center gap-1 cursor-pointer", children: [h ? (0, U.jsx)(Xl, { className: "w-3.5 h-3.5 text-amber-300 shrink-0" }) : (0, U.jsx)(ql, { className: "w-3.5 h-3.5 text-cyan-300 shrink-0" }), (0, U.jsx)("span", { className: "truncate", children: h ? "Keluar" : "Layar Penuh" })] })] })] }) }) });
-  }
-  return (0, U.jsx)("div", { className: "fixed inset-0 z-20 overflow-y-auto scroll-touch ruins-backdrop", children: (0, U.jsx)("div", { className: "min-h-full w-full flex items-center justify-center p-2 sm:p-4", style: { paddingTop: "max(8px, env(safe-area-inset-top))", paddingBottom: "max(8px, env(safe-area-inset-bottom))", paddingLeft: "max(8px, env(safe-area-inset-left))", paddingRight: "max(8px, env(safe-area-inset-right))" }, children: (0, U.jsxs)("div", { className: "w-full max-w-4xl rounded-2xl ruins-panel p-3 sm:p-4 flex flex-col gap-2.5 sm:gap-3", children: [(0, U.jsxs)("div", { className: "flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-800/80 pb-2.5", children: [(0, U.jsxs)("div", { className: "flex items-center gap-2.5 min-w-0", children: [(0, U.jsxs)("button", { type: "button", onClick: () => setShowPrep(false), className: "min-h-[38px] px-2.5 py-1.5 rounded-lg ruins-btn-ghost text-xs font-semibold flex items-center gap-1 shrink-0 cursor-pointer", children: [(0, U.jsx)(km, { className: "w-3.5 h-3.5" }), (0, U.jsx)("span", { children: "Menu" })] }), (0, U.jsxs)("div", { className: "min-w-0", children: [(0, U.jsx)("h1", { className: "font-ruins ruins-title-gold text-lg sm:text-xl font-bold tracking-tight truncate", children: "Bekal & Level Ekspedisi" }), (0, U.jsxs)("div", { className: "flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-300 tabular-nums", children: [(0, U.jsxs)("span", { style: { color: H.accentHex }, className: "font-semibold", children: [H.name, " Lv.", se.level] }), (0, U.jsx)("span", { className: "text-slate-600", "aria-hidden": "true", children: "\xB7" }), (0, U.jsx)("span", { style: { color: Z.colorHex }, className: "font-semibold", children: Z.name }), (0, U.jsx)("span", { className: "text-slate-600", "aria-hidden": "true", children: "\xB7" }), (0, U.jsxs)("span", { style: { color: z.accentHex }, className: "font-semibold", children: [z.name, " Lv.", Y.level] }), (0, U.jsx)("span", { className: "text-slate-600", "aria-hidden": "true", children: "\xB7" }), (0, U.jsx)("span", { className: "text-amber-200 font-medium", children: ie.chapterLabel })] })] })] }), (0, U.jsxs)("div", { className: "flex items-center gap-1.5 shrink-0 flex-wrap", children: [onOpenEq && (0, U.jsxs)("button", { type: "button", onClick: onOpenEq, className: "min-h-[38px] px-2.5 flex items-center justify-center gap-1.5 rounded-lg ruins-btn-ghost text-amber-200 text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer", children: [(0, U.jsx)(Ts, { className: "w-3.5 h-3.5 text-amber-300" }), (0, U.jsx)("span", { children: "Equipment" })] }), onOpenSh && (0, U.jsxs)("button", { type: "button", onClick: onOpenSh, className: "min-h-[38px] px-2.5 flex items-center justify-center gap-1.5 rounded-lg ruins-btn-ghost text-amber-200 text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer tabular-nums", children: [(0, U.jsx)(Vl, { className: "w-3.5 h-3.5 text-amber-400" }), (0, U.jsxs)("span", { children: ["Shop (", armory?.relicShards ?? 0, ")"] })] }), (0, U.jsxs)("button", { type: "button", onClick: S, className: "min-h-[38px] px-3 flex items-center justify-center gap-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/45 text-amber-200 transition-colors whitespace-nowrap shrink-0 cursor-pointer", title: "Naikkan level Karakter & Pet serta upgrade skill", children: [(0, U.jsx)(Zo, { className: "w-4 h-4 text-amber-400" }), (0, U.jsxs)("span", { className: "text-xs font-bold", children: ["Upgrade", W > 0 ? ` (${W})` : ""] }), (0, U.jsxs)("span", { className: "hidden sm:inline-flex items-center gap-1 pl-1.5 border-l border-amber-500/35 text-[11px] text-cyan-300 tabular-nums", children: [(0, U.jsx)(Vl, { className: "w-3 h-3" }), l.aetherCrystals] })] }), (0, U.jsx)("button", { type: "button", onClick: C, "aria-label": u ? "Aktifkan suara" : "Bisukan suara", className: "min-w-[38px] min-h-[38px] flex items-center justify-center rounded-lg ruins-btn-ghost shrink-0 cursor-pointer", children: u ? (0, U.jsx)(lu, { className: "w-4 h-4 text-slate-400" }) : (0, U.jsx)(ru, { className: "w-4 h-4 text-amber-300" }) })] })] }), (0, U.jsxs)("nav", { "aria-label": "Bagian persiapan ekspedisi", className: "grid grid-cols-2 sm:grid-cols-4 gap-1.5 p-1 rounded-xl ruins-surface-inset", children: [(0, U.jsxs)("button", { type: "button", onClick: () => _("level"), className: `min-h-[42px] px-3 py-2 rounded-lg flex items-center justify-center gap-1.5 font-display text-xs sm:text-sm font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${b === "level" ? "ruins-btn-gold" : "text-slate-300 hover:text-amber-200 hover:bg-slate-800/80"}`, children: [(0, U.jsx)(su, { className: "w-4 h-4 shrink-0" }), (0, U.jsx)("span", { children: "Level" }), (0, U.jsxs)("span", { className: `text-[11px] font-semibold ${b === "level" ? "text-slate-900" : "text-slate-400"}`, children: ["(", a, "/20)"] })] }), (0, U.jsxs)("button", { type: "button", onClick: () => _("character"), className: `min-h-[42px] px-3 py-2 rounded-lg flex items-center justify-center gap-1.5 font-display text-xs sm:text-sm font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${b === "character" ? "ruins-btn-gold" : "text-slate-300 hover:text-amber-200 hover:bg-slate-800/80"}`, children: [(0, U.jsx)(Ts, { className: "w-4 h-4 shrink-0" }), (0, U.jsx)("span", { children: "Karakter" }), (0, U.jsxs)("span", { className: `text-[11px] font-semibold truncate max-w-[70px] ${b === "character" ? "text-slate-900" : "text-slate-400"}`, children: ["\xB7 ", H.name] })] }), (0, U.jsxs)("button", { type: "button", onClick: () => _("weapon"), className: `min-h-[42px] px-3 py-2 rounded-lg flex items-center justify-center gap-1.5 font-display text-xs sm:text-sm font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${b === "weapon" ? "ruins-btn-gold" : "text-slate-300 hover:text-amber-200 hover:bg-slate-800/80"}`, children: [(0, U.jsx)(Xi, { className: "w-4 h-4 shrink-0" }), (0, U.jsx)("span", { children: "Senjata" }), (0, U.jsxs)("span", { className: `text-[11px] font-semibold truncate max-w-[72px] ${b === "weapon" ? "text-slate-900" : "text-slate-400"}`, children: ["\xB7 ", Z.name.split(" ")[0]] })] }), (0, U.jsxs)("button", { type: "button", onClick: () => _("pet"), className: `min-h-[42px] px-3 py-2 rounded-lg flex items-center justify-center gap-1.5 font-display text-xs sm:text-sm font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${b === "pet" ? "ruins-btn-gold" : "text-slate-300 hover:text-amber-200 hover:bg-slate-800/80"}`, children: [(0, U.jsx)(qi, { className: "w-4 h-4 shrink-0" }), (0, U.jsx)("span", { children: "Pet" }), (0, U.jsxs)("span", { className: `text-[11px] font-semibold truncate max-w-[72px] ${b === "pet" ? "text-slate-900" : "text-slate-400"}`, children: ["\xB7 ", z.name.split(" ")[0]] })] })] }), b === "level" && N === null && (0, U.jsxs)("div", { className: "space-y-2.5", children: [(0, U.jsxs)("div", { className: "flex items-center justify-between gap-2 text-xs text-slate-400", children: [(0, U.jsx)("span", { children: "Pilih Chapter untuk membuka daftar Level." }), (0, U.jsxs)("span", { className: "tabular-nums font-semibold text-amber-300", children: [o.length, "/20 Level Tamat"] })] }), (0, U.jsx)("div", { className: "grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3", children: Yy.map((K) => {
-    let Pe = K.levelIds.filter((Ue) => o.includes(Ue)).length;
-    return (0, U.jsxs)("button", { type: "button", disabled: !K.unlocked, onClick: () => {
-      K.unlocked && (k(K.id), K.levelIds.includes(a) || m(K.levelIds[0]));
-    }, className: `text-left rounded-xl p-3 sm:p-4 border transition-colors flex flex-col justify-between gap-2.5 min-h-[124px] sm:min-h-[155px] ${K.unlocked ? "bg-slate-900/85 border-amber-500/55 hover:bg-slate-800/95 hover:border-amber-400 cursor-pointer" : "bg-slate-950/75 border-slate-800/80 opacity-65 cursor-not-allowed"}`, children: [(0, U.jsxs)("div", { className: "space-y-2", children: [(0, U.jsxs)("div", { className: "flex items-center justify-between gap-2", children: [(0, U.jsx)("span", { className: "text-[11px] font-bold uppercase tracking-wider", style: { color: K.accentHex }, children: K.subtitle }), K.unlocked ? (0, U.jsxs)("span", { className: "text-[11px] font-semibold text-emerald-300 tabular-nums", children: [Pe, "/", K.levelIds.length] }) : (0, U.jsx)(hd, { className: "w-4 h-4 text-slate-500 shrink-0" })] }), (0, U.jsx)("h2", { className: "font-display text-base sm:text-lg font-bold text-slate-50 leading-snug", children: K.title }), (0, U.jsx)("p", { className: "text-xs text-slate-300 leading-relaxed", children: K.description })] }), (0, U.jsx)("div", { className: "pt-2 border-t border-slate-800/90 flex items-center justify-between text-xs font-semibold", children: K.unlocked ? (0, U.jsxs)(U.Fragment, { children: [(0, U.jsxs)("span", { className: "text-amber-300", children: ["Aktif: ", ie.chapterLabel] }), (0, U.jsx)("span", { className: "text-amber-400", children: "Buka Level \u2192" })] }) : (0, U.jsxs)("span", { className: "text-slate-500 flex items-center gap-1.5", children: [(0, U.jsx)(hd, { className: "w-3.5 h-3.5" }), (0, U.jsx)("span", { children: "Terkunci" })] }) })] }, K.id);
-  }) })] }), b === "level" && q !== null && (0, U.jsxs)("div", { className: "space-y-3", children: [(0, U.jsxs)("div", { className: "flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-800/90", children: [(0, U.jsxs)("button", { type: "button", onClick: () => k(null), className: "min-h-[36px] px-2.5 py-1 rounded-lg ruins-btn-ghost text-xs font-semibold flex items-center gap-1.5 cursor-pointer", children: [(0, U.jsx)(km, { className: "w-3.5 h-3.5" }), (0, U.jsx)("span", { children: "Daftar Chapter" })] }), (0, U.jsxs)("div", { className: "text-xs sm:text-sm font-display font-bold", style: { color: q.accentHex }, children: [q.subtitle, ": ", q.title] }), (0, U.jsxs)("div", { className: "text-[11px] font-semibold text-slate-400 tabular-nums", children: ["Level ", q.levelIds[0], "\u2013", q.levelIds[q.levelIds.length - 1], " (", q.levelIds.filter((K) => o.includes(K)).length, "/", q.levelIds.length, " Tamat)"] })] }), (0, U.jsx)("div", { className: "grid grid-cols-2 sm:grid-cols-5 gap-2", children: q.levelIds.map((K) => {
-    let Pe = cn[K], Ue = a === K, ee = Ky(K, o), Ge = o.includes(K), nt = s[K];
-    return (0, U.jsxs)("button", { type: "button", disabled: !ee, onClick: () => {
-      ee && m(K);
-    }, className: `min-h-[76px] text-left rounded-xl px-2.5 py-2 border transition-colors flex flex-col justify-between gap-1 ${ee ? Ue ? "bg-slate-800/95 border-amber-400 shadow-[0_0_0_1px_rgba(251,191,36,0.35)] cursor-pointer" : Ge ? "bg-slate-900/80 border-emerald-500/35 hover:border-emerald-400/70 cursor-pointer" : "bg-slate-900/80 border-slate-700/80 hover:border-slate-500 cursor-pointer" : "bg-slate-950/75 border-slate-800/70 opacity-60 cursor-not-allowed"}`, children: [(0, U.jsxs)("div", { className: "flex items-center justify-between gap-1", children: [(0, U.jsxs)("span", { className: "font-display text-xs font-bold tabular-nums", style: { color: ee ? Ue ? "#fcd34d" : "#f1f5f9" : "#64748b" }, children: ["Level ", K] }), ee ? Ge ? (0, U.jsx)(gr, { className: "w-3.5 h-3.5 text-emerald-400 shrink-0", "aria-label": "Level selesai" }) : (0, U.jsx)("span", { className: "w-2 h-2 rounded-full shrink-0", style: { backgroundColor: Pe.accentHex }, "aria-hidden": "true" }) : (0, U.jsx)(hd, { className: "w-3.5 h-3.5 text-slate-500 shrink-0", "aria-label": "Level terkunci" })] }), (0, U.jsx)("div", { className: `text-[11px] font-semibold leading-tight line-clamp-2 ${ee ? "text-slate-200" : "text-slate-500"}`, children: Pe.name }), (0, U.jsx)("div", { className: "flex items-center justify-between gap-1 text-[10px] tabular-nums", children: ee ? Ge ? (0, U.jsxs)(U.Fragment, { children: [(0, U.jsx)("span", { className: "text-emerald-400 font-semibold", children: "Ulangi" }), nt !== void 0 && (0, U.jsx)("span", { className: "text-slate-400", children: i3(nt) })] }) : (0, U.jsx)("span", { className: "text-amber-300 font-semibold", children: Pe.bossName ? "Boss" : "Terbuka" }) : (0, U.jsx)("span", { className: "text-slate-500 font-medium", children: "Terkunci" }) })] }, K);
-  }) }), (0, U.jsxs)("div", { className: "rounded-xl ruins-surface-inset p-3.5 sm:p-4 flex flex-col justify-between gap-3", children: [(0, U.jsxs)("div", { className: "space-y-2", children: [(0, U.jsxs)("div", { className: "flex items-center justify-between gap-2 flex-wrap", children: [(0, U.jsxs)("div", { className: "flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-amber-400", children: [(0, U.jsx)(ud, { className: "w-4 h-4" }), (0, U.jsxs)("span", { children: [ie.chapterLabel, " \xB7 ", ie.difficultyLabel] })] }), Se && (0, U.jsxs)("span", { className: "text-xs font-semibold text-emerald-400 tabular-nums", children: ["Sudah Tamat", de !== void 0 ? ` \xB7 Rekor ${i3(de)}` : ""] })] }), (0, U.jsxs)("div", { className: "flex flex-wrap items-center justify-between gap-2", children: [(0, U.jsx)("h2", { className: "font-display text-lg sm:text-xl font-bold text-slate-50", children: ie.name }), ie.bossName && (0, U.jsxs)("div", { className: "flex items-center gap-2 px-2.5 py-1 rounded-lg bg-rose-950/55 border border-rose-500/40 text-xs text-rose-200", children: [(0, U.jsx)(Km, { className: "w-3.5 h-3.5 text-rose-400 shrink-0" }), (0, U.jsxs)("span", { children: ["Boss: ", (0, U.jsx)("strong", { children: ie.bossName }), ie.bossTarget > 1 ? ` (${ie.bossTarget} Kembar)` : ""] })] })] }), (0, U.jsx)("p", { className: "text-xs sm:text-sm text-slate-300 leading-relaxed", children: ie.storyIntro })] }), (0, U.jsxs)("div", { className: "pt-2.5 border-t border-slate-800/90 space-y-2", children: [(0, U.jsx)("div", { className: "text-[11px] font-semibold uppercase tracking-wider text-slate-400", children: "Target Misi Level Ini" }), (0, U.jsx)("ul", { className: "grid grid-cols-1 sm:grid-cols-3 gap-1.5 text-xs text-slate-200", children: ie.quests.map((K) => (0, U.jsxs)("li", { className: "flex items-center gap-2", children: [(0, U.jsx)(Xi, { className: "w-3.5 h-3.5 shrink-0", style: { color: ie.accentHex } }), (0, U.jsx)("span", { children: K })] }, K)) })] })] })] }), b === "character" && (0, U.jsxs)("div", { className: "grid grid-cols-1 md:grid-cols-12 gap-3.5 items-stretch", children: [(0, U.jsx)("div", { className: "md:col-span-5 grid grid-cols-2 md:grid-cols-1 gap-2", children: uU.map((K) => {
-    let Pe = Sn[K], Ue = l.characters[K], ee = bo(K, Ue), Ge = t === K, isOwned = K === STARTER_CHARACTER_ID || ownedChars.has(K), cost = CHARACTER_SHOP_COSTS[K] || 0;
-    return (0, U.jsxs)("button", { type: "button", onClick: () => isOwned ? p(K) : onOpenSh && onOpenSh("character"), style: Ge && isOwned ? { borderColor: Pe.accentHex, boxShadow: `0 0 0 1px ${Pe.accentHex}55` } : void 0, className: `w-full min-h-[72px] text-left rounded-xl p-2.5 border transition-colors cursor-pointer flex items-center justify-between gap-2.5 ${Ge && isOwned ? "bg-slate-800/95" : isOwned ? "bg-slate-900/75 border-slate-800 hover:border-slate-600" : "bg-slate-950/80 border-slate-800/85 hover:border-amber-500/45 opacity-80"}`, children: [(0, U.jsxs)("div", { className: "flex items-center gap-2.5 min-w-0", children: [(0, U.jsx)("div", { className: `w-12 h-12 rounded-xl overflow-hidden border shrink-0 shadow-sm ${isOwned ? "" : "opacity-60"}`, style: { borderColor: Ge && isOwned ? Pe.accentHex : "rgba(148,163,184,0.22)" }, children: (0, U.jsx)(a1, { id: K, className: "w-full h-full" }) }), (0, U.jsxs)("div", { className: "min-w-0", children: [(0, U.jsx)("div", { className: `font-display text-sm font-bold truncate ${isOwned ? "text-slate-100" : "text-slate-400"}`, children: Pe.name }), (0, U.jsx)("div", { className: "text-[11px] text-slate-400 truncate", children: Pe.title }), (0, U.jsxs)("div", { className: "text-[10px] text-slate-300 tabular-nums mt-0.5", children: [ee.maxHealth, " HP \xB7 ", ee.moveSpeed, " m/d"] })] })] }), isOwned ? (0, U.jsxs)("div", { className: "text-right shrink-0 tabular-nums", children: [(0, U.jsxs)("div", { className: "text-xs font-bold text-amber-300", children: ["Lv.", Ue.level] }), Ue.points > 0 && (0, U.jsxs)("div", { className: "text-[10px] font-semibold text-emerald-300", children: ["+", Ue.points, " Poin"] })] }) : (0, U.jsxs)("div", { className: "text-right shrink-0 flex flex-col items-end gap-0.5 tabular-nums", children: [(0, U.jsxs)("span", { className: "lock-badge", children: [(0, U.jsx)(hd, { className: "w-3 h-3" }), (0, U.jsx)("span", { children: cost })] }), (0, U.jsx)("span", { className: "text-[10px] font-semibold text-amber-300", children: "Di Shop" })] })] }, K);
-  }) }), (0, U.jsxs)("div", { className: "md:col-span-7 rounded-xl ruins-surface-inset p-3.5 sm:p-4 flex flex-col justify-between gap-3", children: [(0, U.jsxs)("div", { className: "space-y-3", children: [(0, U.jsx)(r1, { mode: "character", characterId: t, weaponId: n, petId: e, graphicsQuality: c, heightClass: "h-44 sm:h-48", equipmentVisuals: equipMods?.visuals || null }), (0, U.jsxs)("div", { className: "flex items-start justify-between gap-2", children: [(0, U.jsxs)("div", { children: [(0, U.jsx)("div", { className: "text-xs font-semibold uppercase tracking-wider text-slate-400", children: H.title }), (0, U.jsx)("h2", { className: "font-display text-lg sm:text-xl font-bold text-slate-50", children: H.name })] }), (0, U.jsxs)("div", { className: "text-right text-xs tabular-nums", children: [(0, U.jsxs)("div", { className: "font-bold text-amber-300", children: ["Level ", se.level] }), (0, U.jsxs)("div", { className: "text-slate-400", children: ["Daya Skill ", Math.round(O.skillDamageMult * 100), "%"] })] })] }), (0, U.jsxs)("div", { className: "grid grid-cols-3 gap-2 text-xs tabular-nums border-y border-slate-800/90 py-2.5", children: [(0, U.jsxs)("div", { children: [(0, U.jsx)("div", { className: "text-slate-400", children: "HP Max" }), (0, U.jsxs)("div", { className: "font-display font-bold text-slate-100", children: [O.maxHealth, " HP"] })] }), (0, U.jsxs)("div", { children: [(0, U.jsx)("div", { className: "text-slate-400", children: "Kecepatan" }), (0, U.jsxs)("div", { className: "font-display font-bold text-slate-100", children: [O.moveSpeed, " m/d"] })] }), (0, U.jsxs)("div", { children: [(0, U.jsx)("div", { className: "text-slate-400", children: "Cooldown Skill" }), (0, U.jsxs)("div", { className: "font-display font-bold text-slate-100", children: [O.skillCooldown.toFixed(1), " dtk"] })] })] }), (0, U.jsxs)("div", { className: "space-y-2 text-xs", children: [(0, U.jsxs)("div", { className: "flex items-start gap-2", children: [(0, U.jsx)(qi, { className: "w-4 h-4 shrink-0 mt-0.5", style: { color: H.accentHex } }), (0, U.jsxs)("div", { className: "text-slate-300 leading-relaxed", children: [(0, U.jsxs)("strong", { className: "text-slate-100", children: ["Skill 2 \u2014 ", H.skillName, " (E):"] }), " ", H.skillSummary, " ", (0, U.jsx)("span", { className: "text-amber-300", children: H.comboBonusSummary })] })] }), (0, U.jsxs)("div", { className: "flex items-start gap-2", children: [(0, U.jsx)(Mo, { className: "w-4 h-4 shrink-0 mt-0.5 text-amber-400" }), (0, U.jsxs)("div", { className: "text-slate-300 leading-relaxed", children: [(0, U.jsxs)("strong", { className: "text-amber-300", children: ["Ulti \u2014 ", H.ultiName, " (R):"] }), " ", H.ultiSummary] })] }), t === "dragon_tamer" && (0, U.jsxs)("div", { className: "pt-2 border-t border-slate-800/80 space-y-1.5", children: [(0, U.jsx)("div", { className: "text-[11px] font-bold uppercase tracking-wider text-orange-300", children: "Pilih Mode Ulti Vael" }), (0, U.jsxs)("div", { className: "grid grid-cols-2 gap-2", children: [(0, U.jsxs)("button", { type: "button", onClick: () => w("dragon"), className: `rounded-lg px-2.5 py-2 border text-left transition-colors cursor-pointer ${i === "dragon" ? "bg-orange-500/20 border-orange-400 text-orange-200" : "bg-slate-950/70 border-slate-800 text-slate-300 hover:border-slate-600"}`, children: [(0, U.jsx)("div", { className: "text-xs font-bold", children: "1. Pakai Naga" }), (0, U.jsx)("div", { className: "text-[10px] text-slate-400 mt-0.5", children: "Terbang menunggangi naga" })] }), (0, U.jsxs)("button", { type: "button", onClick: () => w("tornado"), className: `rounded-lg px-2.5 py-2 border text-left transition-colors cursor-pointer ${i === "tornado" ? "bg-amber-500/20 border-amber-400 text-amber-200" : "bg-slate-950/70 border-slate-800 text-slate-300 hover:border-slate-600"}`, children: [(0, U.jsx)("div", { className: "text-xs font-bold", children: "2. Tornado Api" }), (0, U.jsx)("div", { className: "text-[10px] text-slate-400 mt-0.5", children: "Pusaran api menyedot musuh" })] })] })] })] })] }), (0, U.jsxs)("div", { className: "flex items-center justify-between gap-2 pt-2 border-t border-slate-800/90 text-xs text-slate-400", children: [(0, U.jsx)("span", { children: "Bebas pasangkan dengan senjata apa saja." }), (0, U.jsx)("button", { type: "button", onClick: () => _("weapon"), className: "text-amber-300 hover:text-amber-200 font-semibold whitespace-nowrap shrink-0 cursor-pointer", children: "Pilih Senjata \u2192" })] })] })] }), b === "weapon" && (0, U.jsxs)("div", { className: "grid grid-cols-1 md:grid-cols-12 gap-3.5 items-stretch", children: [(0, U.jsxs)("div", { className: "md:col-span-5 space-y-2", children: [dU.map((K) => {
-    let Pe = Vi[K], Ue = n === K, isOwned = K === STARTER_WEAPON_ID || ownedWeapons.has(K), cost = WEAPON_SHOP_COSTS[K] || 0;
-    return (0, U.jsxs)("button", { type: "button", onClick: () => isOwned ? M(K) : onOpenSh && onOpenSh("weapon"), style: Ue && isOwned ? { borderColor: Pe.colorHex, boxShadow: `0 0 0 1px ${Pe.colorHex}55` } : void 0, className: `w-full min-h-[64px] text-left rounded-xl p-2 border transition-colors cursor-pointer flex items-center justify-between gap-2.5 ${Ue && isOwned ? "bg-slate-800/95" : isOwned ? "bg-slate-900/75 border-slate-800 hover:border-slate-600" : "bg-slate-950/80 border-slate-800/85 hover:border-amber-500/45 opacity-80"}`, children: [(0, U.jsxs)("div", { className: "flex items-center gap-2.5 min-w-0", children: [(0, U.jsx)("div", { className: `w-12 h-12 rounded-xl overflow-hidden border shrink-0 shadow-sm ${isOwned ? "" : "opacity-60"}`, style: { borderColor: Ue && isOwned ? Pe.colorHex : "rgba(148,163,184,0.22)" }, children: (0, U.jsx)(n1, { id: K, className: "w-full h-full" }) }), (0, U.jsxs)("div", { className: "min-w-0", children: [(0, U.jsx)("div", { className: `font-display text-sm font-bold truncate ${isOwned ? "text-slate-100" : "text-slate-400"}`, children: Pe.name }), (0, U.jsx)("div", { className: "text-[11px] text-slate-400 truncate", children: Pe.title }), (0, U.jsx)("div", { className: "text-[10px] text-slate-300 truncate mt-0.5", children: Pe.specialTitle })] })] }), isOwned ? (0, U.jsxs)("div", { className: "text-right shrink-0 tabular-nums text-xs", children: [(0, U.jsxs)("div", { className: "font-bold", style: { color: Pe.colorHex }, children: [Pe.damage, " Dmg"] }), (0, U.jsxs)("div", { className: "text-[11px] text-slate-400", children: [Pe.range, "m"] })] }) : (0, U.jsxs)("div", { className: "text-right shrink-0 flex flex-col items-end gap-0.5 tabular-nums", children: [(0, U.jsxs)("span", { className: "lock-badge", children: [(0, U.jsx)(hd, { className: "w-3 h-3" }), (0, U.jsx)("span", { children: cost })] }), (0, U.jsx)("span", { className: "text-[10px] font-semibold text-amber-300", children: "Di Shop" })] })] }, K);
-  })] }), (0, U.jsxs)("div", { className: "md:col-span-7 rounded-xl ruins-surface-inset p-3.5 sm:p-4 flex flex-col justify-between gap-3", children: [(0, U.jsxs)("div", { className: "space-y-3", children: [(0, U.jsx)(r1, { mode: "weapon", characterId: t, weaponId: n, petId: e, graphicsQuality: c, heightClass: "h-44 sm:h-48" }), (0, U.jsxs)("div", { className: "flex items-start justify-between gap-2", children: [(0, U.jsxs)("div", { children: [(0, U.jsx)("div", { className: "text-xs font-semibold uppercase tracking-wider text-slate-400", children: Z.title }), (0, U.jsx)("h2", { className: "font-display text-lg sm:text-xl font-bold text-slate-50", children: Z.name })] }), (0, U.jsxs)("span", { className: "text-xs font-bold whitespace-nowrap shrink-0", style: { color: Z.colorHex }, children: ["Terpasang di ", H.name] })] }), (0, U.jsxs)("div", { className: "grid grid-cols-3 gap-2 text-xs tabular-nums border-y border-slate-800/90 py-2.5", children: [(0, U.jsxs)("div", { children: [(0, U.jsx)("div", { className: "text-slate-400", children: "Damage Dasar" }), (0, U.jsxs)("div", { className: "font-display font-bold text-slate-100", children: [Z.damage + O.weaponDamageBonus, " Dmg"] })] }), (0, U.jsxs)("div", { children: [(0, U.jsx)("div", { className: "text-slate-400", children: "Jangkauan" }), (0, U.jsxs)("div", { className: "font-display font-bold text-slate-100", children: [Z.range, " meter"] })] }), (0, U.jsxs)("div", { children: [(0, U.jsx)("div", { className: "text-slate-400", children: "Kecepatan" }), (0, U.jsxs)("div", { className: "font-display font-bold text-slate-100", children: [(Z.cooldown * O.attackCooldownMult).toFixed(2), " dtk"] })] })] }), (0, U.jsxs)("div", { className: "space-y-2 text-xs", children: [(0, U.jsxs)("div", { className: "flex items-start gap-2", children: [(0, U.jsx)(qi, { className: "w-4 h-4 shrink-0 mt-0.5", style: { color: Z.colorHex } }), (0, U.jsxs)("div", { className: "text-slate-300 leading-relaxed", children: [(0, U.jsxs)("strong", { className: "text-sky-300", children: ["Skill 1 \u2014 ", Z.weaponSkillName, " (Q):"] }), " ", Z.weaponSkillSummary] })] }), (0, U.jsxs)("div", { className: "flex items-start gap-2", children: [(0, U.jsx)(qi, { className: "w-4 h-4 shrink-0 mt-0.5", style: { color: Z.colorHex } }), (0, U.jsxs)("div", { className: "text-slate-300 leading-relaxed", children: [(0, U.jsxs)("strong", { className: "text-slate-100", children: ["Efek Khusus \u2014 ", Z.specialTitle, ":"] }), " ", Z.specialSummary] })] }), (0, U.jsxs)("div", { className: "flex items-start gap-2", children: [(0, U.jsx)(Mo, { className: "w-4 h-4 shrink-0 mt-0.5 text-amber-400" }), (0, U.jsxs)("div", { className: "text-slate-300 leading-relaxed", children: [(0, U.jsx)("strong", { className: "text-amber-300", children: "Kombo 3 Pukulan:" }), " ", Z.finisherSummary] })] })] })] }), (0, U.jsxs)("div", { className: "flex items-center justify-between gap-2 pt-2 border-t border-slate-800/90 text-xs text-slate-400", children: [(0, U.jsx)("span", { children: "Pilih rekan tempur di tab Pet." }), (0, U.jsx)("button", { type: "button", onClick: () => _("pet"), className: "text-amber-300 hover:text-amber-200 font-semibold whitespace-nowrap shrink-0 cursor-pointer", children: "Pilih Pet \u2192" })] })] })] }), b === "pet" && (0, U.jsxs)("div", { className: "grid grid-cols-1 md:grid-cols-12 gap-3.5 items-stretch", children: [(0, U.jsx)("div", { className: "md:col-span-5 space-y-2", children: fU.map((K) => {
-    let Pe = di[K], Ue = l.pets[K], ee = cd(K, Ue), Ge = e === K, isOwned = K === STARTER_PET_ID || ownedPets.has(K), cost = PET_SHOP_COSTS[K] || 0;
-    return (0, U.jsxs)("button", { type: "button", onClick: () => isOwned ? f(K) : onOpenSh && onOpenSh("pet"), style: Ge && isOwned ? { borderColor: Pe.accentHex, boxShadow: `0 0 0 1px ${Pe.accentHex}55` } : void 0, className: `w-full min-h-[72px] text-left rounded-xl p-2.5 border transition-colors cursor-pointer flex items-center justify-between gap-2.5 ${Ge && isOwned ? "bg-slate-800/95" : isOwned ? "bg-slate-900/75 border-slate-800 hover:border-slate-600" : "bg-slate-950/80 border-slate-800/85 hover:border-amber-500/45 opacity-80"}`, children: [(0, U.jsxs)("div", { className: "flex items-center gap-2.5 min-w-0", children: [(0, U.jsx)("div", { className: `w-12 h-12 rounded-xl overflow-hidden border shrink-0 shadow-sm ${isOwned ? "" : "opacity-60"}`, style: { borderColor: Ge && isOwned ? Pe.accentHex : "rgba(148,163,184,0.22)" }, children: (0, U.jsx)(i1, { id: K, className: "w-full h-full" }) }), (0, U.jsxs)("div", { className: "min-w-0", children: [(0, U.jsx)("div", { className: `font-display text-sm font-bold truncate ${isOwned ? "text-slate-100" : "text-slate-400"}`, children: Pe.name }), (0, U.jsx)("div", { className: "text-[11px] text-slate-400 truncate", children: Pe.role }), (0, U.jsx)("div", { className: "text-[10px] text-slate-300 tabular-nums mt-0.5", children: K === "emerald_wisp" ? `+${ee.healAmount} HP \xB7 +${ee.manaOnCast} Mana` : K === "shadow_bat" ? `${ee.multiBoltCount} Taring \xB7 Sedot +${ee.vampiricHealPerHit} HP` : `${ee.multiBoltCount} Peluru \xB7 ${ee.baseBoltDamage} Dmg` })] })] }), isOwned ? (0, U.jsxs)("div", { className: "text-right shrink-0 tabular-nums", children: [(0, U.jsxs)("div", { className: "text-xs font-bold text-emerald-300", children: ["Lv.", Ue.level] }), Ue.points > 0 && (0, U.jsxs)("div", { className: "text-[10px] font-semibold text-amber-300", children: ["+", Ue.points, " Poin"] })] }) : (0, U.jsxs)("div", { className: "text-right shrink-0 flex flex-col items-end gap-0.5 tabular-nums", children: [(0, U.jsxs)("span", { className: "lock-badge", children: [(0, U.jsx)(hd, { className: "w-3 h-3" }), (0, U.jsx)("span", { children: cost })] }), (0, U.jsx)("span", { className: "text-[10px] font-semibold text-amber-300", children: "Di Shop" })] })] }, K);
-  }) }), (0, U.jsxs)("div", { className: "md:col-span-7 rounded-xl ruins-surface-inset p-3.5 sm:p-4 flex flex-col justify-between gap-3", children: [(0, U.jsxs)("div", { className: "space-y-3", children: [(0, U.jsx)(r1, { mode: "pet", characterId: t, weaponId: n, petId: e, graphicsQuality: c, heightClass: "h-44 sm:h-48" }), (0, U.jsxs)("div", { className: "flex items-start justify-between gap-2", children: [(0, U.jsxs)("div", { children: [(0, U.jsx)("div", { className: "text-xs font-semibold uppercase tracking-wider text-slate-400", children: z.role }), (0, U.jsx)("h2", { className: "font-display text-lg sm:text-xl font-bold text-slate-50", children: z.name })] }), (0, U.jsxs)("div", { className: "text-right text-xs tabular-nums", children: [(0, U.jsxs)("div", { className: "font-bold text-emerald-300", children: ["Level ", Y.level] }), (0, U.jsxs)("div", { className: "text-slate-400", children: ["Cooldown ", $.cooldown.toFixed(1), " dtk"] })] })] }), (0, U.jsxs)("div", { className: "grid grid-cols-3 gap-2 text-xs tabular-nums border-y border-slate-800/90 py-2.5", children: [(0, U.jsxs)("div", { children: [(0, U.jsx)("div", { className: "text-slate-400", children: e === "emerald_wisp" ? "Pulih HP & Mana" : e === "shadow_bat" ? "Sedot Darah / Hit" : "Jumlah Peluru" }), (0, U.jsx)("div", { className: "font-display font-bold text-slate-100", children: e === "emerald_wisp" ? `+${$.healAmount} HP` : e === "shadow_bat" ? `+${$.vampiricHealPerHit} HP` : `${$.multiBoltCount} Peluru` })] }), (0, U.jsxs)("div", { children: [(0, U.jsx)("div", { className: "text-slate-400", children: "Damage Dasar" }), (0, U.jsxs)("div", { className: "font-display font-bold text-slate-100", children: [$.baseBoltDamage, " Dmg"] })] }), (0, U.jsxs)("div", { children: [(0, U.jsx)("div", { className: "text-slate-400", children: "Ritme Aksi" }), (0, U.jsxs)("div", { className: "font-display font-bold text-slate-100", children: [$.cooldown.toFixed(2), " dtk"] })] })] }), (0, U.jsxs)("div", { className: "space-y-2 text-xs", children: [(0, U.jsxs)("div", { className: "flex items-start gap-2", children: [(0, U.jsx)(qi, { className: "w-4 h-4 shrink-0 mt-0.5", style: { color: z.accentHex } }), (0, U.jsxs)("div", { className: "text-slate-300 leading-relaxed", children: [(0, U.jsx)("strong", { className: "text-slate-100", children: "Skill Pendamping:" }), " ", z.skillSummary] })] }), (0, U.jsxs)("div", { className: "flex items-start gap-2", children: [(0, U.jsx)(Mo, { className: "w-4 h-4 shrink-0 mt-0.5 text-emerald-400" }), (0, U.jsxs)("div", { className: "text-slate-300 leading-relaxed", children: [(0, U.jsx)("strong", { className: "text-emerald-300", children: "Aura Sinergi:" }), " ", Re] })] })] })] }), (0, U.jsxs)("div", { className: "flex items-center justify-between gap-2 pt-2 border-t border-slate-800/90 text-xs text-slate-400", children: [(0, U.jsx)("span", { children: "Tingkatkan level Pet lewat menu Upgrade." }), (0, U.jsx)("button", { type: "button", onClick: S, className: "text-amber-300 hover:text-amber-200 font-semibold whitespace-nowrap shrink-0 cursor-pointer", children: "Buka Upgrade \u2192" })] })] })] }), (0, U.jsxs)("div", { className: "sticky bottom-0 lg:static -mx-3 px-3 py-2 sm:-mx-4 sm:px-4 lg:mx-0 lg:px-0 lg:py-0 lg:pt-3 bg-[#0f141f]/98 lg:bg-transparent border-t border-slate-800/80 flex flex-col sm:flex-row items-center justify-between gap-2 sm:gap-3 rounded-b-2xl", children: [(0, U.jsx)("div", { className: "hidden lg:block text-xs text-slate-400 text-left", children: "WASD Gerak \xB7 Spasi Lompat \xB7 F Serang \xB7 Q/E Skill \xB7 G Perisai \xB7 R Ulti" }), (0, U.jsxs)("div", { className: "w-full lg:w-auto flex flex-wrap items-center justify-end gap-2 shrink-0", children: [!pe && (0, U.jsxs)("button", { type: "button", onClick: d, className: "min-h-[40px] flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl ruins-btn-ghost text-cyan-200 font-display text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer", children: [(0, U.jsx)(gd, { className: "w-4 h-4 text-cyan-300" }), (0, U.jsx)("span", { children: "Co-op" })] }), !pe && (0, U.jsxs)("button", { type: "button", onClick: fe, disabled: V, title: "Unduh 1 file HTML offline", className: "min-h-[40px] flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl ruins-btn-ghost text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60", children: [(0, U.jsx)(zm, { className: "w-4 h-4 text-cyan-400" }), (0, U.jsx)("span", { children: V ? "Menyiapkan..." : "Simpan HTML" })] }), (0, U.jsxs)("button", { type: "button", onClick: g, className: "flex-1 sm:flex-initial min-h-[42px] flex items-center justify-center gap-2 px-6 py-2 rounded-xl ruins-btn-gold font-display text-xs sm:text-sm font-bold whitespace-nowrap shrink-0 cursor-pointer", children: [(0, U.jsx)(Yl, { className: "w-4 h-4 fill-slate-950" }), (0, U.jsxs)("span", { children: ["Mulai ", ie.chapterLabel] })] })] })] })] }) }) });
+  };
+  let isEntryGate = !profileReady || showProfileModal;
+  return (0, U.jsxs)("div", {
+    className: "lobby-shell",
+    children: [
+      (0, U.jsx)("div", { className: "lobby-vignette", "aria-hidden": "true" }),
+      !isEntryGate && !showModePrep && (0, U.jsxs)(U.Fragment, {
+        children: [
+          (0, U.jsxs)("div", {
+            className: "lobby-tl",
+            children: [
+              (0, U.jsxs)("button", {
+                type: "button",
+                onClick: () => {
+                  setShowSettings(false);
+                  setShowProfileModal(true);
+                },
+                className: "lobby-card lobby-profile-btn",
+                title: "Ubah nama pemain",
+                children: [
+                  (0, U.jsx)("div", {
+                    className: "lobby-avatar",
+                    style: { borderColor: H.accentHex },
+                    children: (0, U.jsx)(a1, { id: t, className: "w-full h-full" })
+                  }),
+                  (0, U.jsxs)("div", {
+                    className: "min-w-0",
+                    children: [
+                      (0, U.jsx)("div", { className: "font-display text-xs sm:text-sm font-bold text-slate-50 truncate", children: playerName || "Petualang" }),
+                      (0, U.jsxs)("div", { className: "text-[10px] text-amber-200/85 truncate tabular-nums", children: [H.name, " Lv.", se.level, " \xB7 ", Z.name.split(" ")[0]] })
+                    ]
+                  })
+                ]
+              }),
+              (0, U.jsx)("div", {
+                className: "hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-950/65 border border-amber-500/20 text-[10px] font-bold uppercase tracking-wider text-amber-300/90",
+                children: (0, U.jsx)("span", { className: "font-ruins", children: "Ekspedisi Relik 3D" })
+              })
+            ]
+          }),
+          (0, U.jsxs)("div", {
+            className: "lobby-tr",
+            children: [
+              (0, U.jsxs)("button", {
+                type: "button",
+                onClick: () => onOpenSh && onOpenSh("character"),
+                className: "lobby-card lobby-currency cursor-pointer",
+                title: "Relic Shards",
+                children: [
+                  (0, U.jsx)(Vl, { className: "w-3.5 h-3.5 text-amber-400 shrink-0" }),
+                  (0, U.jsx)("span", { className: "text-amber-200", children: shardCount })
+                ]
+              }),
+              (0, U.jsxs)("button", {
+                type: "button",
+                onClick: S,
+                className: "lobby-card lobby-currency cursor-pointer",
+                title: "Kristal Aether",
+                children: [
+                  (0, U.jsx)(qi, { className: "w-3.5 h-3.5 text-cyan-300 shrink-0" }),
+                  (0, U.jsx)("span", { className: "text-cyan-200", children: l.aetherCrystals })
+                ]
+              }),
+              (0, U.jsx)("button", {
+                type: "button",
+                onClick: C,
+                "aria-label": u ? "Aktifkan suara" : "Bisukan suara",
+                className: "lobby-icon-btn",
+                children: u ? (0, U.jsx)(lu, { className: "w-4 h-4 text-slate-400" }) : (0, U.jsx)(ru, { className: "w-4 h-4 text-amber-300" })
+              }),
+              (0, U.jsx)("button", {
+                type: "button",
+                onClick: E,
+                "aria-label": "Atur tata letak HUD",
+                title: "Atur HUD",
+                className: "lobby-icon-btn",
+                children: (0, U.jsx)(qm, { className: "w-4 h-4 text-cyan-300" })
+              }),
+              (0, U.jsx)("button", {
+                type: "button",
+                onClick: () => setShowSettings((prev) => !prev),
+                "aria-label": "Pengaturan",
+                title: "Pengaturan",
+                className: `lobby-icon-btn ${showSettings ? "border-amber-400 text-amber-200" : ""}`,
+                children: (0, U.jsx)(md, { className: "w-4 h-4" })
+              })
+            ]
+          }),
+          showSettings && (0, U.jsxs)("div", {
+            className: "fixed z-40 pointer-events-auto w-64 rounded-2xl ruins-panel p-3 space-y-2.5",
+            style: { top: "max(58px, calc(env(safe-area-inset-top) + 52px))", right: "max(12px, env(safe-area-inset-right))" },
+            onPointerDown: (ev) => ev.stopPropagation(),
+            children: [
+              (0, U.jsxs)("div", {
+                className: "flex items-center justify-between border-b border-slate-800/80 pb-1.5",
+                children: [
+                  (0, U.jsx)("span", { className: "font-display text-xs font-bold text-amber-200", children: "Pengaturan" }),
+                  (0, U.jsx)("button", { type: "button", onClick: () => setShowSettings(false), className: "w-7 h-7 flex items-center justify-center rounded-lg ruins-btn-ghost cursor-pointer", children: (0, U.jsx)(xd, { className: "w-3.5 h-3.5 text-slate-300" }) })
+                ]
+              }),
+              onCamSens && (0, U.jsxs)("div", {
+                className: "space-y-1",
+                children: [
+                  (0, U.jsxs)("div", {
+                    className: "flex items-center justify-between text-[11px]",
+                    children: [
+                      (0, U.jsx)("span", { className: "text-slate-300", children: "Kamera" }),
+                      (0, U.jsxs)("span", { className: "font-bold text-amber-300 tabular-nums", children: [camSensVal.toFixed(2), "x"] })
+                    ]
+                  }),
+                  (0, U.jsx)("input", { type: "range", min: 0.5, max: 1.8, step: 0.05, value: camSensVal, "aria-label": "Sensitivitas kamera", onChange: (K) => onCamSens(Number(K.target.value)), className: "w-full ruins-slider" })
+                ]
+              }),
+              (0, U.jsxs)("div", {
+                className: "flex items-center justify-between gap-2 text-[11px]",
+                children: [
+                  (0, U.jsx)("span", { className: "text-slate-300", children: "Grafis" }),
+                  (0, U.jsx)("div", {
+                    className: "grid grid-cols-3 gap-1",
+                    children: ["low", "medium", "high"].map((K) => (0, U.jsx)("button", {
+                      type: "button",
+                      onClick: () => x(K),
+                      className: `px-2 py-1 rounded-md text-[10px] font-bold cursor-pointer ${c === K ? "bg-amber-400 text-slate-950" : "ruins-btn-ghost"}`,
+                      children: K === "low" ? "Rendah" : K === "medium" ? "Sedang" : "Tinggi"
+                    }, K))
+                  })
+                ]
+              }),
+              (0, U.jsxs)("div", {
+                className: "grid grid-cols-2 gap-1.5 pt-1 border-t border-slate-800/80",
+                children: [
+                  (0, U.jsxs)("button", {
+                    type: "button",
+                    onClick: A,
+                    className: "min-h-[34px] px-2 rounded-lg ruins-btn-ghost text-[11px] font-semibold flex items-center justify-center gap-1 cursor-pointer",
+                    children: [h ? (0, U.jsx)(Xl, { className: "w-3.5 h-3.5 text-amber-300" }) : (0, U.jsx)(ql, { className: "w-3.5 h-3.5 text-cyan-300" }), (0, U.jsx)("span", { children: h ? "Normal" : "Penuh" })]
+                  }),
+                  (0, U.jsxs)("button", {
+                    type: "button",
+                    onClick: fe,
+                    className: "min-h-[34px] px-2 rounded-lg ruins-btn-ghost text-[11px] font-semibold flex items-center justify-center gap-1 cursor-pointer",
+                    children: [(0, U.jsx)(zm, { className: "w-3.5 h-3.5 text-amber-300" }), (0, U.jsx)("span", { children: "HTML" })]
+                  })
+                ]
+              })
+            ]
+          }),
+          (0, U.jsxs)("div", {
+            className: "lobby-bl",
+            children: [
+              onOpenSh && (0, U.jsxs)("button", {
+                type: "button",
+                onClick: () => {
+                  setShowSettings(false);
+                  onOpenSh("character");
+                },
+                className: "lobby-card lobby-nav-btn",
+                children: [
+                  (0, U.jsx)(Vl, { className: "w-4 h-4 text-amber-400" }),
+                  (0, U.jsx)("span", { children: "Shop" })
+                ]
+              }),
+              onOpenEq && (0, U.jsxs)("button", {
+                type: "button",
+                onClick: () => {
+                  setShowSettings(false);
+                  onOpenEq();
+                },
+                className: "lobby-card lobby-nav-btn",
+                children: [
+                  (0, U.jsx)(Ts, { className: "w-4 h-4 text-amber-300" }),
+                  (0, U.jsx)("span", { children: "Equipment" })
+                ]
+              }),
+              (0, U.jsxs)("button", {
+                type: "button",
+                onClick: () => {
+                  setShowSettings(false);
+                  S && S();
+                },
+                className: "lobby-card lobby-nav-btn relative",
+                children: [
+                  (0, U.jsx)(Zo, { className: "w-4 h-4 text-cyan-300" }),
+                  (0, U.jsx)("span", { children: "Upgrade" }),
+                  W > 0 && (0, U.jsx)("span", { className: "absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-emerald-400 text-slate-950 text-[10px] font-black flex items-center justify-center tabular-nums", children: W })
+                ]
+              })
+            ]
+          }),
+          (0, U.jsxs)("div", {
+            className: "lobby-br",
+            children: [
+              (0, U.jsxs)("button", {
+                type: "button",
+                onClick: () => {
+                  setShowSettings(false);
+                  setShowModePrep(true);
+                },
+                className: "lobby-card lobby-mode-btn",
+                children: [
+                  (0, U.jsxs)("div", {
+                    className: "flex items-center justify-between gap-2 text-[10px] font-bold uppercase tracking-wider",
+                    children: [
+                      (0, U.jsx)("span", { className: selectedMode === "mabar" ? "text-cyan-300" : "text-amber-300", children: selectedMode === "mabar" ? "Mabar \xB7 3P / 1v1" : `Solo \xB7 Lv.${a}` }),
+                      (0, U.jsx)("span", { className: "text-slate-400", children: "Ubah \u203A" })
+                    ]
+                  }),
+                  (0, U.jsx)("div", { className: "font-display text-xs font-bold text-slate-100 truncate", children: selectedMode === "mabar" ? `Nama: ${playerName || "Petualang"}` : ie.name })
+                ]
+              }),
+              (0, U.jsxs)("button", {
+                type: "button",
+                onClick: triggerPrimaryPlay,
+                className: "lobby-play-btn ruins-btn-gold",
+                children: [
+                  (0, U.jsx)(Yl, { className: "w-5 h-5 fill-slate-950 shrink-0" }),
+                  (0, U.jsx)("span", { children: selectedMode === "mabar" ? "MABAR" : "MULAI" })
+                ]
+              })
+            ]
+          })
+        ]
+      }),
+      isEntryGate && (0, U.jsx)("div", {
+        className: "entry-backdrop pointer-events-auto",
+        onPointerDown: (ev) => ev.stopPropagation(),
+        children: (0, U.jsxs)("form", {
+          onSubmit: submitName,
+          className: "entry-card ruins-panel p-5 space-y-4",
+          children: [
+            (0, U.jsxs)("div", {
+              className: "text-center space-y-1",
+              children: [
+                (0, U.jsx)("div", { className: "ruins-divider text-[10px] font-bold uppercase tracking-widest text-amber-300", children: "Reruntuhan Kuno" }),
+                (0, U.jsx)("h1", { className: "font-ruins ruins-title-gold text-2xl font-bold tracking-wider", children: "Ekspedisi Relik 3D" }),
+                (0, U.jsx)("p", { className: "text-xs text-slate-300", children: "Masukkan nama petualang untuk lobi Solo & Mabar." })
+              ]
+            }),
+            (0, U.jsxs)("div", {
+              className: "space-y-1.5",
+              children: [
+                (0, U.jsx)("label", { htmlFor: "player-name-input", className: "text-[11px] font-bold uppercase tracking-wider text-amber-200/90", children: "Nama Pemain" }),
+                (0, U.jsx)("input", {
+                  id: "player-name-input",
+                  type: "text",
+                  maxLength: 18,
+                  value: nameDraft,
+                  onChange: (ev) => setNameDraft(ev.target.value),
+                  placeholder: "Petualang",
+                  className: "ruins-input",
+                  autoComplete: "nickname"
+                })
+              ]
+            }),
+            (0, U.jsxs)("div", {
+              className: "flex items-center gap-2",
+              children: [
+                profileReady && (0, U.jsx)("button", {
+                  type: "button",
+                  onClick: () => setShowProfileModal(false),
+                  className: "min-h-[44px] px-4 rounded-xl ruins-btn-ghost text-xs font-bold cursor-pointer",
+                  children: "Batal"
+                }),
+                (0, U.jsxs)("button", {
+                  type: "submit",
+                  className: "flex-1 min-h-[46px] px-5 rounded-xl ruins-btn-gold font-display text-sm font-bold flex items-center justify-center gap-2 cursor-pointer",
+                  children: [
+                    (0, U.jsx)(Yl, { className: "w-4 h-4 fill-slate-950" }),
+                    (0, U.jsx)("span", { children: profileReady ? "Simpan Nama" : "Masuk Lobi" })
+                  ]
+                })
+              ]
+            })
+          ]
+        })
+      }),
+      !isEntryGate && showModePrep && (0, U.jsx)("div", {
+        className: "fixed inset-0 z-40 overflow-y-auto scroll-touch ruins-backdrop pointer-events-auto",
+        onPointerDown: (ev) => ev.stopPropagation(),
+        children: (0, U.jsx)("div", {
+          className: "min-h-full w-full flex items-center justify-center p-2.5 sm:p-4",
+          style: {
+            paddingTop: "max(10px, env(safe-area-inset-top))",
+            paddingBottom: "max(10px, env(safe-area-inset-bottom))",
+            paddingLeft: "max(10px, env(safe-area-inset-left))",
+            paddingRight: "max(10px, env(safe-area-inset-right))"
+          },
+          children: (0, U.jsxs)("div", {
+            className: "w-full max-w-2xl rounded-2xl ruins-panel p-3.5 sm:p-5 space-y-3.5",
+            children: [
+              (0, U.jsxs)("div", {
+                className: "flex items-center justify-between gap-2 pb-2.5 border-b border-slate-800/85",
+                children: [
+                  (0, U.jsxs)("div", {
+                    children: [
+                      (0, U.jsx)("div", { className: "text-[10px] font-bold uppercase tracking-widest text-amber-300", children: "Persiapan Ekspedisi" }),
+                      (0, U.jsx)("h2", { className: "font-ruins ruins-title-gold text-lg font-bold", children: "Mode & Level" })
+                    ]
+                  }),
+                  (0, U.jsx)("button", {
+                    type: "button",
+                    onClick: () => setShowModePrep(false),
+                    "aria-label": "Tutup pilihan mode",
+                    className: "min-w-[36px] min-h-[36px] flex items-center justify-center rounded-lg ruins-btn-ghost cursor-pointer",
+                    children: (0, U.jsx)(xd, { className: "w-4 h-4 text-slate-300" })
+                  })
+                ]
+              }),
+              (0, U.jsxs)("div", {
+                className: "mode-grid",
+                children: [
+                  (0, U.jsxs)("button", {
+                    type: "button",
+                    onClick: () => onSelectMode && onSelectMode("solo"),
+                    className: `mode-option ${selectedMode === "solo" ? "mode-option-active" : ""}`,
+                    children: [
+                      (0, U.jsxs)("div", {
+                        className: "flex items-center justify-between gap-2",
+                        children: [
+                          (0, U.jsxs)("span", { className: "font-display text-sm font-bold text-amber-200 flex items-center gap-1.5", children: [(0, U.jsx)(su, { className: "w-4 h-4 text-amber-400" }), "Solo"] }),
+                          (0, U.jsxs)("span", { className: "text-[10px] font-bold text-emerald-300 tabular-nums", children: [o.length, "/20"] })
+                        ]
+                      }),
+                      (0, U.jsx)("span", { className: "text-[11px] text-slate-400", children: "Eksplorasi & Boss" })
+                    ]
+                  }),
+                  (0, U.jsxs)("button", {
+                    type: "button",
+                    disabled: pe,
+                    onClick: () => !pe && onSelectMode && onSelectMode("mabar"),
+                    className: `mode-option ${selectedMode === "mabar" ? "mode-option-coop-active" : ""} ${pe ? "opacity-50 cursor-not-allowed" : ""}`,
+                    children: [
+                      (0, U.jsxs)("div", {
+                        className: "flex items-center justify-between gap-2",
+                        children: [
+                          (0, U.jsxs)("span", { className: "font-display text-sm font-bold text-cyan-200 flex items-center gap-1.5", children: [(0, U.jsx)(gd, { className: "w-4 h-4 text-cyan-300" }), "Mabar"] }),
+                          (0, U.jsx)("span", { className: "text-[10px] font-bold text-cyan-300", children: pe ? "Offline" : "3P / 1v1" })
+                        ]
+                      }),
+                      (0, U.jsx)("span", { className: "text-[11px] text-slate-400", children: "Buat / Gabung Room" })
+                    ]
+                  })
+                ]
+              }),
+              selectedMode === "solo" ? (0, U.jsxs)("div", {
+                className: "space-y-2.5",
+                children: [
+                  (0, U.jsx)("div", {
+                    className: "modal-tabs-row",
+                    children: Yy.map((ch) => (0, U.jsxs)("button", {
+                      type: "button",
+                      disabled: !ch.unlocked,
+                      onClick: () => {
+                        if (!ch.unlocked) return;
+                        setActiveChapterId(ch.id);
+                        ch.levelIds.includes(a) || m(ch.levelIds[0]);
+                      },
+                      className: `modal-tab-btn ${activeChapter.id === ch.id ? "modal-tab-btn-active" : ""} ${!ch.unlocked ? "opacity-50 cursor-not-allowed" : ""}`,
+                      children: [ch.subtitle, " \xB7 ", ch.title]
+                    }, ch.id))
+                  }),
+                  (0, U.jsx)("div", {
+                    className: "grid grid-cols-2 sm:grid-cols-5 gap-1.5",
+                    children: activeChapter.levelIds.map((K) => {
+                      let Pe = cn[K], Ue = a === K, ee = Ky(K, o), Ge = o.includes(K);
+                      return (0, U.jsxs)("button", {
+                        type: "button",
+                        disabled: !ee,
+                        onClick: () => ee && m(K),
+                        className: `min-h-[60px] text-left rounded-xl px-2.5 py-2 border transition-colors flex flex-col justify-between gap-1 ${ee ? Ue ? "bg-slate-800/95 border-amber-400 cursor-pointer" : Ge ? "bg-slate-900/80 border-emerald-500/40 hover:border-emerald-400 cursor-pointer" : "bg-slate-900/80 border-slate-700/80 hover:border-slate-500 cursor-pointer" : "bg-slate-950/75 border-slate-800/70 opacity-55 cursor-not-allowed"}`,
+                        children: [
+                          (0, U.jsxs)("div", {
+                            className: "flex items-center justify-between gap-1",
+                            children: [
+                              (0, U.jsxs)("span", { className: "font-display text-xs font-bold tabular-nums", style: { color: ee ? Ue ? "#fcd34d" : "#f1f5f9" : "#64748b" }, children: ["Lv.", K] }),
+                              ee ? Ge ? (0, U.jsx)(gr, { className: "w-3.5 h-3.5 text-emerald-400 shrink-0" }) : Pe.bossName ? (0, U.jsx)(Km, { className: "w-3 h-3 text-rose-400 shrink-0" }) : (0, U.jsx)("span", { className: "w-2 h-2 rounded-full", style: { backgroundColor: Pe.accentHex } }) : (0, U.jsx)(hd, { className: "w-3 h-3 text-slate-500 shrink-0" })
+                            ]
+                          }),
+                          (0, U.jsx)("div", { className: `text-[10px] font-semibold truncate ${ee ? "text-slate-200" : "text-slate-500"}`, children: Pe.name })
+                        ]
+                      }, K);
+                    })
+                  }),
+                  (0, U.jsxs)("div", {
+                    className: "rounded-xl ruins-surface-inset p-3 flex flex-wrap items-center justify-between gap-2 text-xs",
+                    children: [
+                      (0, U.jsxs)("div", {
+                        className: "min-w-0",
+                        children: [
+                          (0, U.jsxs)("div", { className: "font-display font-bold text-slate-100 truncate", children: ["Lv.", a, " \xB7 ", ie.name] }),
+                          (0, U.jsxs)("div", { className: "text-[11px] text-slate-400 tabular-nums", children: [ie.difficultyLabel, ie.bossName ? ` \xB7 Boss: ${ie.bossName}` : "", de !== void 0 ? ` \xB7 Rekor ${i3(de)}` : ""] })
+                        ]
+                      }),
+                      (0, U.jsxs)("span", { className: "text-[11px] font-semibold text-amber-300 tabular-nums", children: [ie.relicTarget, " Relik \xB7 ", ie.defeatTarget, " Penjaga"] })
+                    ]
+                  })
+                ]
+              }) : (0, U.jsxs)("div", {
+                className: "rounded-xl ruins-surface-inset p-3.5 space-y-2 text-xs",
+                children: [
+                  (0, U.jsxs)("div", {
+                    className: "flex items-center justify-between gap-2",
+                    children: [
+                      (0, U.jsx)("span", { className: "text-slate-400", children: "Nama di Room" }),
+                      (0, U.jsx)("span", { className: "font-display font-bold text-cyan-200", children: playerName || "Petualang" })
+                    ]
+                  }),
+                  (0, U.jsxs)("div", {
+                    className: "flex items-center justify-between gap-2",
+                    children: [
+                      (0, U.jsx)("span", { className: "text-slate-400", children: "Loadout Aktif" }),
+                      (0, U.jsxs)("span", { className: "font-semibold text-amber-200", children: [H.name, " \xB7 ", Z.name.split(" ")[0], " \xB7 ", z.name.split(" ")[0]] })
+                    ]
+                  })
+                ]
+              }),
+              (0, U.jsxs)("div", {
+                className: "flex items-center justify-between gap-2 pt-2 border-t border-slate-800/85",
+                children: [
+                  (0, U.jsx)("button", {
+                    type: "button",
+                    onClick: () => setShowModePrep(false),
+                    className: "min-h-[42px] px-4 rounded-xl ruins-btn-ghost text-xs font-bold cursor-pointer",
+                    children: "Kembali"
+                  }),
+                  (0, U.jsxs)("button", {
+                    type: "button",
+                    onClick: () => {
+                      setShowModePrep(false);
+                      triggerPrimaryPlay();
+                    },
+                    className: "flex-1 sm:flex-initial min-h-[44px] px-6 rounded-xl ruins-btn-gold font-display text-sm font-bold flex items-center justify-center gap-2 cursor-pointer",
+                    children: [
+                      (0, U.jsx)(Yl, { className: "w-4 h-4 fill-slate-950" }),
+                      (0, U.jsx)("span", { children: selectedMode === "mabar" ? "Buka Lobi Mabar" : `Mulai Lv.${a}` })
+                    ]
+                  })
+                ]
+              })
+            ]
+          })
+        })
+      })
+    ]
+  });
 }
-var u1 = React, ca = jsxRuntime, c1 = { statusBar: "Status & Kompas", topActions: "Tombol Atas", joystick: "Joystick Gerak", combatPad: "Tombol Tempur", desktopHeader: "Panel Status & Misi", desktopDock: "Dock Kontrol Bawah" }, hU = ["joystick", "combatPad", "statusBar", "topActions"], pU = ["desktopHeader", "desktopDock"];
+var u1 = React, ca = jsxRuntime, c1 = {
+  joystick: "Joystick",
+  btnAttack: "Serang",
+  btnSkill1: "Skill 1",
+  btnSkill2: "Skill 2",
+  btnUlti: "Ulti",
+  btnShield: "Perisai",
+  btnDash: "Dash",
+  btnJump: "Lompat",
+  statusBar: "Status",
+  topActions: "Menu Atas",
+  desktopHeader: "Panel Status",
+  desktopDock: "Dock Bawah"
+}, hU = ["joystick", "btnAttack", "btnSkill1", "btnSkill2", "btnUlti", "btnShield", "btnDash", "btnJump", "statusBar", "topActions"], pU = ["desktopHeader", "desktopDock"];
 function s3({ layout: t, touchMode: e, selectedWidget: a, onSelectWidget: n, onChangeWidget: i, onApplyPreset: o, onResetAll: s, onToggleTouchPreview: l, onClose: c, dragStateRef: u }) {
+  let [collapsed, setCollapsed] = (0, u1.useState)(false);
   let h = (0, u1.useRef)(i);
-  h.current = i, (0, u1.useEffect)(() => {
+  h.current = i;
+  (0, u1.useEffect)(() => {
     let w = (d) => {
       let g = u.current;
       if (!g.widgetId) return;
-      let S = d.clientX - g.startX, E = d.clientY - g.startY, C = Math.max(120, Math.round(window.innerWidth * 0.45)), A = Math.max(100, Math.round(window.innerHeight * 0.45)), b = Math.max(-C, Math.min(C, Math.round(g.origOffsetX + S))), _ = Math.max(-A, Math.min(A, Math.round(g.origOffsetY + E)));
+      let S = d.clientX - g.startX, E = d.clientY - g.startY;
+      let C = Math.max(180, Math.round(window.innerWidth * 0.85));
+      let A = Math.max(160, Math.round(window.innerHeight * 0.85));
+      let b = Math.max(-C, Math.min(C, Math.round(g.origOffsetX + S)));
+      let _ = Math.max(-A, Math.min(A, Math.round(g.origOffsetY + E)));
       h.current(g.widgetId, { offsetX: b, offsetY: _ });
     }, x = () => {
       u.current.widgetId = null;
@@ -677,24 +1417,150 @@ function s3({ layout: t, touchMode: e, selectedWidget: a, onSelectWidget: n, onC
       window.removeEventListener("pointermove", w), window.removeEventListener("pointerup", x), window.removeEventListener("pointercancel", x);
     };
   }, [u]);
-  let p = e ? hU : pU, f = p.includes(a) ? a : p[0], m = t[f] ?? zl[f], M = f === "joystick" || f === "combatPad";
-  return (0, ca.jsx)("div", { className: "fixed inset-0 z-40 pointer-events-none flex items-center justify-center p-2 sm:p-4", "aria-label": "Editor tata letak antarmuka", children: (0, ca.jsxs)("div", { className: "pointer-events-auto w-full max-w-md max-h-[calc(var(--app-height,100dvh)-16px)] overflow-y-auto scroll-touch rounded-2xl bg-[#0f141f]/96 border border-cyan-500/60 p-3 sm:p-4 shadow-2xl space-y-2.5", onPointerDown: (w) => w.stopPropagation(), children: [(0, ca.jsxs)("div", { className: "flex items-center justify-between gap-2 border-b border-slate-800 pb-2.5", children: [(0, ca.jsxs)("div", { className: "flex items-center gap-2", children: [(0, ca.jsx)(qm, { className: "w-4 h-4 text-cyan-400 shrink-0" }), (0, ca.jsxs)("div", { children: [(0, ca.jsx)("h2", { className: "font-display text-sm font-bold text-slate-50 leading-tight", children: "Edit Tata Letak UI" }), (0, ca.jsx)("p", { className: "text-[11px] text-slate-400", children: "Geser tombol langsung di layar atau atur ukuran di bawah" })] })] }), (0, ca.jsx)("button", { type: "button", onClick: l, className: "h-9 px-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-semibold text-slate-200 flex items-center gap-1.5 shrink-0 cursor-pointer", title: "Ganti tata letak HP atau PC", children: e ? (0, ca.jsxs)(ca.Fragment, { children: [(0, ca.jsx)(fd, { className: "w-3.5 h-3.5 text-amber-400" }), (0, ca.jsx)("span", { children: "UI HP" })] }) : (0, ca.jsxs)(ca.Fragment, { children: [(0, ca.jsx)(pd, { className: "w-3.5 h-3.5 text-cyan-400" }), (0, ca.jsx)("span", { children: "UI PC" })] }) })] }), (0, ca.jsx)("div", { className: "grid grid-cols-2 gap-1.5", children: p.map((w) => {
-    let x = f === w, d = t[w];
-    return (0, ca.jsxs)("button", { type: "button", onClick: () => n(w), className: `min-h-[38px] px-2.5 py-1.5 rounded-lg border text-xs font-semibold flex items-center justify-between gap-1.5 transition-colors cursor-pointer ${x ? "bg-cyan-500/15 border-cyan-400 text-cyan-200" : "bg-slate-900/80 border-slate-800 text-slate-300 hover:border-slate-600"}`, children: [(0, ca.jsx)("span", { className: "truncate", children: c1[w] }), !d.visible && (0, ca.jsx)(mh, { className: "w-3.5 h-3.5 text-rose-400 shrink-0" })] }, w);
-  }) }), (0, ca.jsxs)("div", { className: "rounded-xl bg-slate-900/90 border border-slate-800 p-3 space-y-2.5", children: [(0, ca.jsxs)("div", { className: "flex items-center justify-between gap-2", children: [(0, ca.jsx)("span", { className: "text-xs font-bold text-amber-300", children: c1[f] }), (0, ca.jsxs)("div", { className: "flex items-center gap-2 text-[11px] text-slate-400 tabular-nums", children: [(0, ca.jsxs)("span", { children: ["Posisi (", m.offsetX >= 0 ? `+${m.offsetX}` : m.offsetX, ",", " ", m.offsetY >= 0 ? `+${m.offsetY}` : m.offsetY, ")"] }), (0, ca.jsx)("button", { type: "button", onClick: () => i(f, { offsetX: 0, offsetY: 0 }), className: "px-2 py-0.5 rounded bg-slate-800 text-slate-200 hover:bg-slate-700 cursor-pointer", children: "Pusatkan" })] })] }), (0, ca.jsxs)("div", { className: "space-y-1", children: [(0, ca.jsxs)("div", { className: "flex items-center justify-between text-xs", children: [(0, ca.jsx)("span", { className: "text-slate-300", children: "Ukuran Tombol" }), (0, ca.jsxs)("span", { className: "font-semibold text-slate-100 tabular-nums", children: [Math.round(m.scale * 100), "%"] })] }), (0, ca.jsx)("input", { type: "range", min: 0.75, max: 1.35, step: 0.05, value: m.scale, onChange: (w) => i(f, { scale: Number(w.target.value) }), className: "w-full accent-cyan-400 cursor-pointer", "aria-label": `Ukuran ${c1[f]}` })] }), (0, ca.jsxs)("div", { className: "space-y-1", children: [(0, ca.jsxs)("div", { className: "flex items-center justify-between text-xs", children: [(0, ca.jsx)("span", { className: "text-slate-300", children: "Transparansi" }), (0, ca.jsxs)("span", { className: "font-semibold text-slate-100 tabular-nums", children: [Math.round(m.opacity * 100), "%"] })] }), (0, ca.jsx)("input", { type: "range", min: 0.4, max: 1, step: 0.05, value: m.opacity, onChange: (w) => i(f, { opacity: Number(w.target.value) }), className: "w-full accent-amber-400 cursor-pointer", "aria-label": `Transparansi ${c1[f]}` })] }), !M && (0, ca.jsxs)("div", { className: "flex items-center justify-between pt-1", children: [(0, ca.jsx)("span", { className: "text-xs text-slate-300", children: "Tampilkan di Layar" }), (0, ca.jsx)("button", { type: "button", onClick: () => i(f, { visible: !m.visible }), className: `min-h-[34px] px-3 rounded-lg border text-xs font-semibold flex items-center gap-1.5 cursor-pointer ${m.visible ? "bg-emerald-500/15 border-emerald-500/60 text-emerald-300" : "bg-slate-800 border-slate-700 text-slate-300"}`, children: m.visible ? (0, ca.jsxs)(ca.Fragment, { children: [(0, ca.jsx)(Om, { className: "w-3.5 h-3.5" }), (0, ca.jsx)("span", { children: "Terlihat" })] }) : (0, ca.jsxs)(ca.Fragment, { children: [(0, ca.jsx)(mh, { className: "w-3.5 h-3.5 text-rose-400" }), (0, ca.jsx)("span", { children: "Disembunyikan" })] }) })] })] }), (0, ca.jsxs)("div", { className: "flex items-center justify-between gap-1.5", children: [(0, ca.jsx)("span", { className: "text-[11px] font-semibold uppercase tracking-wider text-slate-400", children: "Preset:" }), (0, ca.jsxs)("div", { className: "flex items-center gap-1.5", children: [(0, ca.jsx)("button", { type: "button", onClick: () => o("default"), className: "px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 cursor-pointer", children: "Standar" }), (0, ca.jsx)("button", { type: "button", onClick: () => o("compact"), className: "px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 cursor-pointer", children: "Ringkas" }), (0, ca.jsx)("button", { type: "button", onClick: () => o("large"), className: "px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 cursor-pointer", children: "Besar" })] })] }), (0, ca.jsxs)("div", { className: "sticky bottom-0 -mx-3 px-3 sm:-mx-4 sm:px-4 pt-2 pb-1 bg-[#0f141f]/98 border-t border-slate-800 flex items-center justify-between gap-2", children: [(0, ca.jsxs)("button", { type: "button", onClick: s, className: "min-h-[40px] px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 flex items-center gap-1.5 cursor-pointer", children: [(0, ca.jsx)(Qr, { className: "w-3.5 h-3.5 text-amber-300" }), (0, ca.jsx)("span", { children: "Reset Semua" })] }), (0, ca.jsxs)("button", { type: "button", onClick: c, className: "flex-1 min-h-[40px] px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-xs sm:text-sm font-display font-bold text-slate-950 flex items-center justify-center gap-1.5 cursor-pointer", children: [(0, ca.jsx)(dd, { className: "w-4 h-4" }), (0, ca.jsx)("span", { children: "Simpan & Tutup" })] })] })] }) });
+  let p = e ? hU : pU, f = p.includes(a) ? a : p[0], m = t[f] ?? zl[f], M = f === "joystick" || f === "btnAttack";
+  return (0, ca.jsx)("div", {
+    className: "hud-editor-dock",
+    "aria-label": "Editor tata letak HUD",
+    children: (0, ca.jsxs)("div", {
+      className: "pointer-events-auto rounded-2xl ruins-panel p-2.5 sm:p-3 space-y-2",
+      onPointerDown: (w) => w.stopPropagation(),
+      children: [
+        (0, ca.jsxs)("div", {
+          className: "flex items-center justify-between gap-2",
+          children: [
+            (0, ca.jsxs)("div", {
+              className: "flex items-center gap-1.5 min-w-0",
+              children: [
+                (0, ca.jsx)(qm, { className: "w-4 h-4 text-cyan-400 shrink-0" }),
+                (0, ca.jsx)("span", { className: "font-display text-xs sm:text-sm font-bold text-amber-200 truncate", children: "Atur HUD" }),
+                (0, ca.jsx)("span", { className: "text-[10px] text-slate-400 hidden sm:inline", children: "\xB7 Geser ikon langsung" })
+              ]
+            }),
+            (0, ca.jsxs)("div", {
+              className: "flex items-center gap-1.5 shrink-0",
+              children: [
+                (0, ca.jsx)("button", {
+                  type: "button",
+                  onClick: l,
+                  className: "h-7 px-2 rounded-lg ruins-btn-ghost text-[10px] font-bold flex items-center gap-1 cursor-pointer",
+                  children: e ? [(0, ca.jsx)(fd, { className: "w-3 h-3 text-amber-400" }, "ic"), (0, ca.jsx)("span", { children: "HP" }, "lb")] : [(0, ca.jsx)(pd, { className: "w-3 h-3 text-cyan-400" }, "ic"), (0, ca.jsx)("span", { children: "PC" }, "lb")]
+                }),
+                (0, ca.jsx)("button", {
+                  type: "button",
+                  onClick: () => setCollapsed((v) => !v),
+                  "aria-label": collapsed ? "Buka panel HUD" : "Kecilkan panel HUD",
+                  className: "w-7 h-7 rounded-lg ruins-btn-ghost flex items-center justify-center cursor-pointer",
+                  children: collapsed ? (0, ca.jsx)(Dm, { className: "w-3.5 h-3.5" }) : (0, ca.jsx)(Nm, { className: "w-3.5 h-3.5" })
+                }),
+                (0, ca.jsx)("button", {
+                  type: "button",
+                  onClick: s,
+                  title: "Reset HUD",
+                  className: "h-7 px-2 rounded-lg ruins-btn-ghost text-[10px] font-bold text-amber-200 flex items-center gap-1 cursor-pointer",
+                  children: [(0, ca.jsx)(Qr, { className: "w-3 h-3 text-amber-300" }, "ic"), (0, ca.jsx)("span", { children: "Reset" }, "lb")]
+                }),
+                (0, ca.jsx)("button", {
+                  type: "button",
+                  onClick: c,
+                  className: "h-7 px-2.5 rounded-lg ruins-btn-gold text-[10px] font-display font-bold flex items-center gap-1 cursor-pointer",
+                  children: [(0, ca.jsx)(dd, { className: "w-3 h-3" }, "ic"), (0, ca.jsx)("span", { children: "Simpan" }, "lb")]
+                })
+              ]
+            })
+          ]
+        }),
+        !collapsed && (0, ca.jsxs)(ca.Fragment, {
+          children: [
+            (0, ca.jsx)("div", {
+              className: "modal-tabs-row",
+              children: p.map((w) => {
+                let x = f === w, d = t[w] ?? zl[w];
+                return (0, ca.jsxs)("button", {
+                  type: "button",
+                  onClick: () => n(w),
+                  className: `modal-tab-btn !min-h-[30px] !px-2.5 !text-[11px] flex items-center gap-1 ${x ? "modal-tab-btn-active" : ""}`,
+                  children: [
+                    (0, ca.jsx)("span", { children: c1[w] }),
+                    !d.visible && (0, ca.jsx)(mh, { className: "w-3 h-3 text-rose-400" })
+                  ]
+                }, w);
+              })
+            }),
+            (0, ca.jsxs)("div", {
+              className: "rounded-xl ruins-surface-inset p-2.5 space-y-2",
+              children: [
+                (0, ca.jsxs)("div", {
+                  className: "flex items-center justify-between gap-2 text-[11px]",
+                  children: [
+                    (0, ca.jsx)("span", { className: "font-bold text-amber-300", children: c1[f] }),
+                    (0, ca.jsxs)("div", {
+                      className: "flex items-center gap-1.5 tabular-nums text-slate-400",
+                      children: [
+                        (0, ca.jsxs)("span", { children: ["(", m.offsetX, ",", m.offsetY, ")"] }),
+                        (0, ca.jsx)("button", { type: "button", onClick: () => i(f, { offsetX: 0, offsetY: 0 }), className: "px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold cursor-pointer", children: "Pusat" }),
+                        !M && (0, ca.jsx)("button", {
+                          type: "button",
+                          onClick: () => i(f, { visible: !m.visible }),
+                          className: `px-2 py-0.5 rounded font-semibold cursor-pointer ${m.visible ? "bg-emerald-500/20 text-emerald-300" : "bg-rose-500/20 text-rose-300"}`,
+                          children: m.visible ? "Tampil" : "Sembunyi"
+                        })
+                      ]
+                    })
+                  ]
+                }),
+                (0, ca.jsxs)("div", {
+                  className: "grid grid-cols-2 gap-3",
+                  children: [
+                    (0, ca.jsxs)("div", {
+                      className: "space-y-0.5",
+                      children: [
+                        (0, ca.jsxs)("div", { className: "flex justify-between text-[10px]", children: [(0, ca.jsx)("span", { className: "text-slate-400", children: "Skala" }), (0, ca.jsxs)("span", { className: "font-bold text-slate-200 tabular-nums", children: [Math.round(m.scale * 100), "%"] })] }),
+                        (0, ca.jsx)("input", { type: "range", min: 0.7, max: 1.4, step: 0.05, value: m.scale, onChange: (w) => i(f, { scale: Number(w.target.value) }), className: "w-full ruins-slider", "aria-label": `Skala ${c1[f]}` })
+                      ]
+                    }),
+                    (0, ca.jsxs)("div", {
+                      className: "space-y-0.5",
+                      children: [
+                        (0, ca.jsxs)("div", { className: "flex justify-between text-[10px]", children: [(0, ca.jsx)("span", { className: "text-slate-400", children: "Opasitas" }), (0, ca.jsxs)("span", { className: "font-bold text-slate-200 tabular-nums", children: [Math.round(m.opacity * 100), "%"] })] }),
+                        (0, ca.jsx)("input", { type: "range", min: 0.35, max: 1, step: 0.05, value: m.opacity, onChange: (w) => i(f, { opacity: Number(w.target.value) }), className: "w-full ruins-slider", "aria-label": `Opasitas ${c1[f]}` })
+                      ]
+                    })
+                  ]
+                }),
+                (0, ca.jsxs)("div", {
+                  className: "flex items-center justify-between gap-1.5 pt-1 border-t border-slate-800/80 text-[10px]",
+                  children: [
+                    (0, ca.jsx)("span", { className: "font-bold uppercase tracking-wider text-slate-400", children: "Preset" }),
+                    (0, ca.jsxs)("div", {
+                      className: "flex items-center gap-1",
+                      children: [
+                        (0, ca.jsx)("button", { type: "button", onClick: () => o("default"), className: "px-2 py-1 rounded-md ruins-btn-ghost font-semibold cursor-pointer", children: "Standar" }),
+                        (0, ca.jsx)("button", { type: "button", onClick: () => o("compact"), className: "px-2 py-1 rounded-md ruins-btn-ghost font-semibold cursor-pointer", children: "Ringkas" }),
+                        (0, ca.jsx)("button", { type: "button", onClick: () => o("large"), className: "px-2 py-1 rounded-md ruins-btn-ghost font-semibold cursor-pointer", children: "Besar" })
+                      ]
+                    })
+                  ]
+                })
+              ]
+            })
+          ]
+        })
+      ]
+    })
+  });
 }
-var r3 = React, ut = jsxRuntime, mU = ["ranger", "paladin", "mage", "dragon_tamer"], gU = ["ember_fox", "frost_owl", "emerald_wisp", "shadow_bat"];
+var r3 = React, ut = jsxRuntime, mU = ["ranger", "paladin", "mage", "dragon_tamer", "bulwark", "acrobat"], gU = ["ember_fox", "frost_owl", "emerald_wisp", "shadow_bat", "baby_dragon"];
 function l3({ progression: t, armory, selectedCharacter: e, selectedPet: a, onSelectCharacter: n, onSelectPet: i, onOpenShopTab, onTrainCharacter: o, onUpgradeCharacter: s, onResetCharacterUpgrades: l, onTrainPet: c, onUpgradePet: u, onResetPetUpgrades: h, onClose: p }) {
-  let [f, m] = (0, r3.useState)("character"), ownedChars = new Set(armory?.ownedCharacters || [STARTER_CHARACTER_ID]), ownedPets = new Set(armory?.ownedPets || [STARTER_PET_ID]), M = Sn[e], w = t.characters[e], x = bo(e, w), d = nu(w.level), g = uh(w.level), S = w.upgrades.skillPower + w.upgrades.vitality + w.upgrades.swiftness, E = di[a], C = t.pets[a], A = cd(a, C), b = nu(C.level), _ = uh(C.level), N = C.upgrades.potency + C.upgrades.haste + C.upgrades.aura, k = [{ key: "skillPower", title: `Kekuatan Skill 2 (${M.skillName}) & Ulti`, desc: "+16% damage Skill 2 (E), +18% damage Ulti (R) & -4.2% cooldown Skill 2 per tingkat.", effect: `Daya Skill ${Math.round(x.skillDamageMult * 100)}% \xB7 CD ${x.skillCooldown.toFixed(1)}d`, accent: M.accentHex }, { key: "vitality", title: "Ketahanan & Health Maksimal", desc: "+120 HP Maksimal per tingkat (+110 HP tiap naik level) & jarak tarik aura lebih jauh.", effect: `HP Max ${x.maxHealth} \xB7 Magnet ${x.orbMagnetRadius.toFixed(1)}m`, accent: "#38bdf8" }, { key: "swiftness", title: "Serangan Senjata & Kelincahan", desc: "Tingkatkan damage senjata, kecepatan tebas/tembak, kecepatan lari, & Dash lebih cepat.", effect: `Bonus Dmg +${x.weaponDamageBonus} \xB7 Gerak ${x.moveSpeed} m/d`, accent: "#f59e0b" }], V = a === "ember_fox" ? "Aura Bara: Pengisian Ulti +14% lebih cepat & regen Mana pasif +0.65/dtk per tingkat." : a === "frost_owl" ? "Aura Angin Es: Hero +2.8% lebih cepat, pemulihan Cooldown Skill/Perisai +7.5% lebih cepat & beku +0.55 dtk." : a === "emerald_wisp" ? "Aura Zamrud: Jendela Combo +0.5 dtk lebih lama & tambah +3 Mana saat menyembuhkan/memurnikan." : "Aura Malam: Pulihkan +2 Mana tambahan per taring mengenai lawan & Isi Ulti +8% lebih cepat per tingkat.", te = [{ key: "potency", title: `Daya Skill ${E.name}`, desc: a === "emerald_wisp" ? "Perkuat pemulihan HP (+38 HP/tingkat), pulihkan Mana, bersihkan kutukan & perkuat Orb Stun." : a === "shadow_bat" ? "Tambah damage taring sonik, hisapan HP (+11 HP/tingkat), ledakan gema & gandakan taring (Lv.2 & Lv.4)." : "Tambah damage serangan, radius ledakan/beku & gandakan proyektil Pet (2 di Lv.2, 3 di Lv.4).", effect: a === "emerald_wisp" ? `Pulih +${A.healAmount} HP \xB7 ${A.baseBoltDamage} Dmg` : a === "shadow_bat" ? `${A.multiBoltCount} Taring \xB7 Sedot +${A.vampiricHealPerHit} HP` : `${A.multiBoltCount} Peluru \xB7 ${A.baseBoltDamage} Dmg`, accent: E.accentHex }, { key: "haste", title: "Kecepatan Cooldown Pet", desc: "Pet menyerang atau menyembuhkan 8.5% lebih sering setiap tingkat.", effect: `Cooldown ${A.cooldown.toFixed(2)} dtk`, accent: "#22d3ee" }, { key: "aura", title: "Aura Berkah Pendamping", desc: V, effect: a === "ember_fox" ? `Ulti ${Math.round(A.ultiChargeMult * 100)}% \xB7 +${A.manaRegenPerSec.toFixed(1)} Mana/d` : a === "frost_owl" ? `Haste Skill +${Math.round((A.skillHasteMult - 1) * 100)}% \xB7 Gerak +${Math.round((A.heroSpeedBonusMult - 1) * 100)}%` : a === "emerald_wisp" ? `+${A.manaOnCast} Mana \xB7 Combo +${A.comboWindowBonusSec.toFixed(1)}d` : `+${A.manaOnCast} Mana/Hit \xB7 Ulti ${Math.round(A.ultiChargeMult * 100)}%`, accent: "#34d399" }];
-  return (0, ut.jsx)("div", { className: "fixed inset-0 z-40 overflow-y-auto scroll-touch bg-[#0b0e14]/88", onPointerDown: (q) => q.stopPropagation(), children: (0, ut.jsx)("div", { className: "min-h-full w-full flex items-center justify-center p-2.5 sm:p-4", style: { paddingTop: "max(8px, env(safe-area-inset-top))", paddingBottom: "max(8px, env(safe-area-inset-bottom))", paddingLeft: "max(8px, env(safe-area-inset-left))", paddingRight: "max(8px, env(safe-area-inset-right))" }, children: (0, ut.jsxs)("div", { className: "w-full max-w-3xl rounded-2xl bg-[#0f141f]/98 border border-slate-700/70 p-3.5 sm:p-5 shadow-2xl space-y-3", children: [(0, ut.jsxs)("div", { className: "sticky top-0 z-10 -mx-3.5 px-3.5 sm:-mx-5 sm:px-5 pt-0.5 pb-2.5 bg-[#0f141f]/98 flex items-center justify-between gap-3 border-b border-slate-800", children: [(0, ut.jsxs)("div", { children: [(0, ut.jsx)("h2", { className: "font-display text-lg sm:text-2xl font-bold text-slate-50", children: "Level & Upgrade Skill" }), (0, ut.jsx)("p", { className: "text-xs text-slate-400", children: "Naikkan level Karakter & Pet lewat pertempuran atau Kristal Aether untuk membuka kekuatan penuh." })] }), (0, ut.jsxs)("div", { className: "flex items-center gap-2 shrink-0", children: [(0, ut.jsxs)("div", { className: "px-3 py-1.5 rounded-lg bg-cyan-500/12 border border-cyan-500/40 flex items-center gap-1.5 text-xs font-bold text-cyan-200 tabular-nums", children: [(0, ut.jsx)(Vl, { className: "w-4 h-4 text-cyan-400" }), (0, ut.jsxs)("span", { children: [t.aetherCrystals, " Kristal"] })] }), (0, ut.jsx)("button", { type: "button", onClick: p, "aria-label": "Tutup panel upgrade", className: "min-w-[42px] min-h-[42px] flex items-center justify-center rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 cursor-pointer", children: (0, ut.jsx)(xd, { className: "w-4 h-4" }) })] })] }), (0, ut.jsxs)("div", { className: "grid grid-cols-2 gap-2", children: [(0, ut.jsxs)("button", { type: "button", onClick: () => m("character"), className: `min-h-[42px] rounded-xl border text-xs sm:text-sm font-display font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer ${f === "character" ? "bg-amber-500 text-slate-950 border-amber-400" : "bg-slate-900/90 text-slate-300 border-slate-800 hover:border-slate-600"}`, children: [(0, ut.jsx)(Xi, { className: "w-4 h-4" }), (0, ut.jsx)("span", { children: "Upgrade Karakter" })] }), (0, ut.jsxs)("button", { type: "button", onClick: () => m("pet"), className: `min-h-[42px] rounded-xl border text-xs sm:text-sm font-display font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer ${f === "pet" ? "bg-amber-500 text-slate-950 border-amber-400" : "bg-slate-900/90 text-slate-300 border-slate-800 hover:border-slate-600"}`, children: [(0, ut.jsx)(qi, { className: "w-4 h-4" }), (0, ut.jsx)("span", { children: "Upgrade Pet" })] })] }), f === "character" ? (0, ut.jsxs)("div", { className: "space-y-3.5", children: [(0, ut.jsx)("div", { className: "grid grid-cols-2 sm:grid-cols-4 gap-2", children: mU.map((q) => {
-    let H = Sn[q], se = t.characters[q], isOwned = q === STARTER_CHARACTER_ID || ownedChars.has(q), cost = CHARACTER_SHOP_COSTS[q] || 0;
-    return (0, ut.jsxs)("button", { type: "button", onClick: () => isOwned ? n(q) : onOpenShopTab ? (p(), onOpenShopTab("character")) : void 0, className: `p-2.5 rounded-xl border text-left transition-colors cursor-pointer ${q === e && isOwned ? "bg-slate-800 border-amber-400" : isOwned ? "bg-slate-900/80 border-slate-800 hover:border-slate-600" : "bg-slate-950/80 border-slate-800/80 hover:border-amber-500/45 opacity-75"}`, children: [(0, ut.jsxs)("div", { className: "flex items-center justify-between gap-1", children: [(0, ut.jsxs)("span", { className: `flex items-center gap-1.5 font-display text-xs font-bold ${isOwned ? "text-slate-100" : "text-slate-400"}`, children: [q === "ranger" && (0, ut.jsx)(Kl, { className: "w-3.5 h-3.5", style: { color: H.accentHex } }), q === "paladin" && (0, ut.jsx)(Ts, { className: "w-3.5 h-3.5", style: { color: H.accentHex } }), q === "mage" && (0, ut.jsx)(Do, { className: "w-3.5 h-3.5", style: { color: H.accentHex } }), q === "dragon_tamer" && (0, ut.jsx)(gh, { className: "w-3.5 h-3.5", style: { color: H.accentHex } }), (0, ut.jsx)("span", { children: H.name })] }), isOwned ? (0, ut.jsxs)("span", { className: "text-[11px] font-bold text-amber-300 tabular-nums", children: ["Lv.", se.level] }) : (0, ut.jsx)(hd, { className: "w-3.5 h-3.5 text-amber-300 shrink-0" })] }), isOwned ? se.points > 0 && (0, ut.jsxs)("div", { className: "mt-1 text-[10px] font-semibold text-emerald-300 tabular-nums", children: ["+", se.points, " Poin Tersedia"] }) : (0, ut.jsxs)("div", { className: "mt-1 text-[10px] font-semibold text-amber-300 tabular-nums", children: ["Buka ", cost, " Shards"] })] }, q);
+  let [f, m] = (0, r3.useState)("character"), ownedChars = new Set(armory?.ownedCharacters || [STARTER_CHARACTER_ID]), ownedPets = new Set(armory?.ownedPets || [STARTER_PET_ID]), dragonEggState = armory?.dragonEggState || "none", M = Sn[e] || Sn.ranger, w = t.characters[e] || { level: 1, xp: 0, points: 0, upgrades: { skillPower: 0, vitality: 0, swiftness: 0 } }, x = bo(e, w), d = nu(w.level), g = uh(w.level), S = w.upgrades.skillPower + w.upgrades.vitality + w.upgrades.swiftness, E = di[a] || di.ember_fox, C = t.pets[a] || { level: 1, xp: 0, points: 0, upgrades: { potency: 0, haste: 0, aura: 0 } }, A = cd(a, C), b = nu(C.level), _ = uh(C.level), N = C.upgrades.potency + C.upgrades.haste + C.upgrades.aura, k = [{ key: "skillPower", title: `Kekuatan Skill 2 (${M.skillName}) & Ulti`, desc: "+16% damage Skill 2 (E), +18% damage Ulti (R) & -4.2% cooldown Skill 2 per tingkat.", effect: `Daya Skill ${Math.round(x.skillDamageMult * 100)}% \xB7 CD ${x.skillCooldown.toFixed(1)}d`, accent: M.accentHex }, { key: "vitality", title: "Ketahanan & Health Maksimal", desc: "+120 HP Maksimal per tingkat (+110 HP tiap naik level) & jarak tarik aura lebih jauh.", effect: `HP Max ${x.maxHealth} \xB7 Magnet ${x.orbMagnetRadius.toFixed(1)}m`, accent: "#38bdf8" }, { key: "swiftness", title: "Serangan Senjata & Kelincahan", desc: "Tingkatkan damage senjata, kecepatan tebas/tembak, kecepatan lari, & Dash lebih cepat.", effect: `Bonus Dmg +${x.weaponDamageBonus} \xB7 Gerak ${x.moveSpeed} m/d`, accent: "#f59e0b" }], V = a === "ember_fox" ? "Aura Bara: Pengisian Ulti +8% lebih cepat & regen Mana pasif +0.6/dtk per tingkat." : a === "frost_owl" ? "Aura Angin Es: Hero +2.8% lebih cepat, pemulihan Cooldown Skill/Perisai +7.5% lebih cepat & beku +0.55 dtk." : a === "emerald_wisp" ? "Aura Zamrud: Jendela Combo +0.5 dtk lebih lama & tambah +3 Mana saat menyembuhkan/memurnikan." : a === "baby_dragon" ? "Aura Naga Kecil: Pengisian Ulti +8% lebih cepat, gerak Hero +1.8% & regen Mana +0.6/dtk per tingkat." : "Aura Malam: Pulihkan +2 Mana tambahan per taring mengenai lawan & Isi Ulti +5% lebih cepat per tingkat.", te = [{ key: "potency", title: `Daya Skill ${E.name}`, desc: a === "emerald_wisp" ? "Perkuat pemulihan HP (+38 HP/tingkat), pulihkan Mana, bersihkan kutukan & perkuat Orb Stun." : a === "shadow_bat" ? "Tambah damage taring sonik, hisapan HP (+11 HP/tingkat), ledakan gema & gandakan taring (Lv.2 & Lv.4)." : a === "baby_dragon" ? "Perkuat semburan api pelacak Naga Kecil, perluas ledakan bara & gandakan semburan (Lv.2 & Lv.4)." : "Tambah damage serangan, radius ledakan/beku & gandakan proyektil Pet (2 di Lv.2, 3 di Lv.4).", effect: a === "emerald_wisp" ? `Pulih +${A.healAmount} HP \xB7 ${A.baseBoltDamage} Dmg` : a === "shadow_bat" ? `${A.multiBoltCount} Taring \xB7 Sedot +${A.vampiricHealPerHit} HP` : a === "baby_dragon" ? `${A.multiBoltCount} Api \xB7 ${A.baseBoltDamage} Dmg` : `${A.multiBoltCount} Peluru \xB7 ${A.baseBoltDamage} Dmg`, accent: E.accentHex }, { key: "haste", title: "Kecepatan Cooldown Pet", desc: "Pet menyerang atau menyembuhkan 8.5% lebih sering setiap tingkat.", effect: `Cooldown ${A.cooldown.toFixed(2)} dtk`, accent: "#22d3ee" }, { key: "aura", title: "Aura Berkah Pendamping", desc: V, effect: a === "ember_fox" ? `Ulti ${Math.round(A.ultiChargeMult * 100)}% \xB7 +${A.manaRegenPerSec.toFixed(1)} Mana/d` : a === "frost_owl" ? `Haste Skill +${Math.round((A.skillHasteMult - 1) * 100)}% \xB7 Gerak +${Math.round((A.heroSpeedBonusMult - 1) * 100)}%` : a === "emerald_wisp" ? `+${A.manaOnCast} Mana \xB7 Combo +${A.comboWindowBonusSec.toFixed(1)}d` : a === "baby_dragon" ? `Ulti ${Math.round(A.ultiChargeMult * 100)}% \xB7 Gerak +${Math.round((A.heroSpeedBonusMult - 1) * 100)}%` : `+${A.manaOnCast} Mana/Hit \xB7 Ulti ${Math.round(A.ultiChargeMult * 100)}%`, accent: "#34d399" }];
+  return (0, ut.jsx)("div", { className: "fixed inset-0 z-40 overflow-y-auto scroll-touch bg-[#0b0e14]/88", onPointerDown: (q) => q.stopPropagation(), children: (0, ut.jsx)("div", { className: "min-h-full w-full flex items-center justify-center p-2.5 sm:p-4", style: { paddingTop: "max(8px, env(safe-area-inset-top))", paddingBottom: "max(8px, env(safe-area-inset-bottom))", paddingLeft: "max(8px, env(safe-area-inset-left))", paddingRight: "max(8px, env(safe-area-inset-right))" }, children: (0, ut.jsxs)("div", { className: "w-full max-w-3xl rounded-2xl bg-[#0f141f]/98 border border-slate-700/70 p-3.5 sm:p-5 shadow-2xl space-y-3", children: [(0, ut.jsxs)("div", { className: "sticky top-0 z-10 -mx-3.5 px-3.5 sm:-mx-5 sm:px-5 pt-0.5 pb-2.5 bg-[#0f141f]/98 flex items-center justify-between gap-3 border-b border-slate-800", children: [(0, ut.jsxs)("div", { children: [(0, ut.jsx)("h2", { className: "font-display text-lg sm:text-2xl font-bold text-slate-50", children: "Level & Upgrade Skill" }), (0, ut.jsx)("p", { className: "text-xs text-slate-400", children: "Naikkan level Karakter & Pet lewat pertempuran atau Kristal Aether untuk membuka kekuatan penuh." })] }), (0, ut.jsxs)("div", { className: "flex items-center gap-2 shrink-0", children: [(0, ut.jsxs)("div", { className: "px-3 py-1.5 rounded-lg bg-cyan-500/12 border border-cyan-500/40 flex items-center gap-1.5 text-xs font-bold text-cyan-200 tabular-nums", children: [(0, ut.jsx)(Vl, { className: "w-4 h-4 text-cyan-400" }), (0, ut.jsxs)("span", { children: [t.aetherCrystals, " Kristal"] })] }), (0, ut.jsx)("button", { type: "button", onClick: p, "aria-label": "Tutup panel upgrade", className: "min-w-[42px] min-h-[42px] flex items-center justify-center rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 cursor-pointer", children: (0, ut.jsx)(xd, { className: "w-4 h-4" }) })] })] }), (0, ut.jsxs)("div", { className: "grid grid-cols-2 gap-2", children: [(0, ut.jsxs)("button", { type: "button", onClick: () => m("character"), className: `min-h-[42px] rounded-xl border text-xs sm:text-sm font-display font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer ${f === "character" ? "bg-amber-500 text-slate-950 border-amber-400" : "bg-slate-900/90 text-slate-300 border-slate-800 hover:border-slate-600"}`, children: [(0, ut.jsx)(Xi, { className: "w-4 h-4" }), (0, ut.jsx)("span", { children: "Upgrade Karakter" })] }), (0, ut.jsxs)("button", { type: "button", onClick: () => m("pet"), className: `min-h-[42px] rounded-xl border text-xs sm:text-sm font-display font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer ${f === "pet" ? "bg-emerald-500 text-slate-950 border-emerald-400" : "bg-slate-900/90 text-slate-300 border-slate-800 hover:border-slate-600"}`, children: [(0, ut.jsx)(qi, { className: "w-4 h-4" }), (0, ut.jsx)("span", { children: "Upgrade Pet" })] })] }), f === "character" ? (0, ut.jsxs)("div", { className: "space-y-3.5", children: [(0, ut.jsx)("div", { className: "grid grid-cols-2 sm:grid-cols-3 gap-2", children: mU.map((q) => {
+    let H = Sn[q], se = t.characters[q] || { level: 1, xp: 0, points: 0, upgrades: { skillPower: 0, vitality: 0, swiftness: 0 } }, isOwned = q === STARTER_CHARACTER_ID || ownedChars.has(q), cost = CHARACTER_SHOP_COSTS[q] || 0;
+    return (0, ut.jsxs)("button", { type: "button", onClick: () => isOwned ? n(q) : onOpenShopTab ? (p(), onOpenShopTab("character")) : void 0, className: `p-2.5 rounded-xl border text-left transition-colors cursor-pointer ${q === e && isOwned ? "bg-slate-800 border-amber-400" : isOwned ? "bg-slate-900/80 border-slate-800 hover:border-slate-600" : "bg-slate-950/80 border-slate-800/80 hover:border-amber-500/45 opacity-75"}`, children: [(0, ut.jsxs)("div", { className: "flex items-center justify-between gap-1", children: [(0, ut.jsxs)("span", { className: `flex items-center gap-1.5 font-display text-xs font-bold ${isOwned ? "text-slate-100" : "text-slate-400"}`, children: [q === "ranger" && (0, ut.jsx)(Kl, { className: "w-3.5 h-3.5", style: { color: H.accentHex } }), q === "paladin" && (0, ut.jsx)(Ts, { className: "w-3.5 h-3.5", style: { color: H.accentHex } }), q === "mage" && (0, ut.jsx)(Do, { className: "w-3.5 h-3.5", style: { color: H.accentHex } }), q === "dragon_tamer" && (0, ut.jsx)(gh, { className: "w-3.5 h-3.5", style: { color: H.accentHex } }), q === "bulwark" && (0, ut.jsx)(Ts, { className: "w-3.5 h-3.5", style: { color: H.accentHex } }), q === "acrobat" && (0, ut.jsx)(Kl, { className: "w-3.5 h-3.5", style: { color: H.accentHex } }), (0, ut.jsx)("span", { children: H.name })] }), isOwned ? (0, ut.jsxs)("span", { className: "text-[11px] font-bold text-amber-300 tabular-nums", children: ["Lv.", se.level] }) : (0, ut.jsx)(hd, { className: "w-3.5 h-3.5 text-amber-300 shrink-0" })] }), isOwned ? se.points > 0 && (0, ut.jsxs)("div", { className: "mt-1 text-[10px] font-semibold text-emerald-300 tabular-nums", children: ["+", se.points, " Poin Tersedia"] }) : (0, ut.jsxs)("div", { className: "mt-1 text-[10px] font-semibold text-amber-300 tabular-nums", children: ["Buka ", cost, " Shards"] })] }, q);
   }) }), (0, ut.jsxs)("div", { className: "rounded-xl bg-slate-900/95 border border-slate-800 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3", children: [(0, ut.jsxs)("div", { className: "space-y-1.5 flex-1", children: [(0, ut.jsxs)("div", { className: "flex items-center gap-2 flex-wrap", children: [(0, ut.jsxs)("span", { className: "font-display text-base font-bold text-slate-50", children: [M.name, " \xB7 ", M.title] }), (0, ut.jsxs)("span", { className: "px-2 py-0.5 rounded bg-amber-500/15 border border-amber-500/40 text-xs font-bold text-amber-300 tabular-nums", children: ["Level ", w.level, "/", Ti] }), (0, ut.jsxs)("span", { className: "px-2 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/40 text-xs font-bold text-emerald-300 tabular-nums", children: [w.points, " Poin Upgrade"] })] }), (0, ut.jsxs)("div", { className: "space-y-1", children: [(0, ut.jsxs)("div", { className: "flex items-center justify-between text-[11px] text-slate-400 tabular-nums", children: [(0, ut.jsx)("span", { children: "Pengalaman (XP)" }), (0, ut.jsx)("span", { children: w.level >= Ti ? "LEVEL MAKSIMAL" : `${w.xp} / ${d} XP` })] }), (0, ut.jsx)("div", { className: "h-2 w-full rounded bg-slate-800 overflow-hidden", children: (0, ut.jsx)("div", { className: "h-full bg-amber-400 transition-all", style: { width: w.level >= Ti ? "100%" : `${Math.min(100, Math.round(w.xp / d * 100))}%` } }) })] })] }), (0, ut.jsxs)("button", { type: "button", onClick: () => o(e), disabled: w.level >= Ti || t.aetherCrystals < g, className: "min-h-[44px] px-4 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 disabled:bg-slate-800 disabled:text-slate-500 text-slate-950 font-display text-xs font-bold flex items-center justify-center gap-1.5 shrink-0 transition-colors cursor-pointer disabled:cursor-not-allowed tabular-nums", children: [(0, ut.jsx)(Zo, { className: "w-4 h-4" }), (0, ut.jsx)("span", { children: w.level >= Ti ? "Level Maks" : `Latih +1 Lv (${g} Kristal)` })] })] }), (0, ut.jsx)("div", { className: "space-y-2", children: k.map((q) => {
     let H = w.upgrades[q.key], se = w.points > 0 && H < Wi;
     return (0, ut.jsxs)("div", { className: "rounded-xl bg-slate-900/85 border border-slate-800 p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5", children: [(0, ut.jsxs)("div", { className: "space-y-1 flex-1 min-w-0", children: [(0, ut.jsxs)("div", { className: "flex items-center justify-between gap-2", children: [(0, ut.jsx)("span", { className: "font-display text-sm font-bold text-slate-100 truncate", children: q.title }), (0, ut.jsxs)("span", { className: "text-xs font-bold tabular-nums shrink-0", style: { color: q.accent }, children: ["Tingkat ", H, "/", Wi] })] }), (0, ut.jsx)("p", { className: "text-xs text-slate-300 leading-snug", children: q.desc }), (0, ut.jsxs)("div", { className: "flex items-center gap-2 pt-0.5", children: [(0, ut.jsx)("div", { className: "flex items-center gap-1", children: Array.from({ length: Wi }).map((O, Z) => (0, ut.jsx)("span", { className: `w-5 h-1.5 rounded-sm ${Z < H ? "" : "bg-slate-800"}`, style: Z < H ? { backgroundColor: q.accent } : void 0 }, Z)) }), (0, ut.jsx)("span", { className: "text-[11px] font-semibold text-amber-300 tabular-nums", children: q.effect })] })] }), (0, ut.jsxs)("button", { type: "button", onClick: () => s(e, q.key), disabled: !se, className: "min-h-[40px] px-3.5 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 disabled:bg-slate-800 disabled:text-slate-500 text-slate-950 text-xs font-bold flex items-center justify-center gap-1 shrink-0 cursor-pointer disabled:cursor-not-allowed", children: [(0, ut.jsx)(Mo, { className: "w-3.5 h-3.5" }), (0, ut.jsx)("span", { children: H >= Wi ? "Penuh" : "Upgrade" })] })] }, q.key);
-  }) }), S > 0 && (0, ut.jsx)("div", { className: "flex justify-end", children: (0, ut.jsxs)("button", { type: "button", onClick: () => l(e), className: "px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300 flex items-center gap-1.5 cursor-pointer", children: [(0, ut.jsx)(Qr, { className: "w-3.5 h-3.5 text-amber-300" }), (0, ut.jsxs)("span", { children: ["Reset Poin ", M.name] })] }) })] }) : (0, ut.jsxs)("div", { className: "space-y-3.5", children: [(0, ut.jsx)("div", { className: "grid grid-cols-2 sm:grid-cols-4 gap-2", children: gU.map((q) => {
-    let H = di[q], se = t.pets[q], isOwned = q === STARTER_PET_ID || ownedPets.has(q), cost = PET_SHOP_COSTS[q] || 0;
-    return (0, ut.jsxs)("button", { type: "button", onClick: () => isOwned ? i(q) : onOpenShopTab ? (p(), onOpenShopTab("pet")) : void 0, className: `p-2.5 rounded-xl border text-left transition-colors cursor-pointer ${q === a && isOwned ? "bg-slate-800 border-amber-400" : isOwned ? "bg-slate-900/80 border-slate-800 hover:border-slate-600" : "bg-slate-950/80 border-slate-800/80 hover:border-amber-500/45 opacity-75"}`, children: [(0, ut.jsxs)("div", { className: "flex items-center justify-between gap-1", children: [(0, ut.jsxs)("span", { className: `flex items-center gap-1.5 font-display text-xs font-bold ${isOwned ? "text-slate-100" : "text-slate-400"}`, children: [q === "ember_fox" && (0, ut.jsx)(gh, { className: "w-3.5 h-3.5", style: { color: H.accentHex } }), q === "frost_owl" && (0, ut.jsx)(Zm, { className: "w-3.5 h-3.5", style: { color: H.accentHex } }), q === "emerald_wisp" && (0, ut.jsx)(Gm, { className: "w-3.5 h-3.5", style: { color: H.accentHex } }), q === "shadow_bat" && (0, ut.jsx)(Wm, { className: "w-3.5 h-3.5", style: { color: H.accentHex } }), (0, ut.jsx)("span", { className: "truncate", children: H.name })] }), isOwned ? (0, ut.jsxs)("span", { className: "text-[11px] font-bold text-amber-300 tabular-nums", children: ["Lv.", se.level] }) : (0, ut.jsx)(hd, { className: "w-3.5 h-3.5 text-amber-300 shrink-0" })] }), isOwned ? se.points > 0 && (0, ut.jsxs)("div", { className: "mt-1 text-[10px] font-semibold text-emerald-300 tabular-nums", children: ["+", se.points, " Poin Tersedia"] }) : (0, ut.jsxs)("div", { className: "mt-1 text-[10px] font-semibold text-amber-300 tabular-nums", children: ["Buka ", cost, " Shards"] })] }, q);
+  }) }), S > 0 && (0, ut.jsx)("div", { className: "flex justify-end", children: (0, ut.jsxs)("button", { type: "button", onClick: () => l(e), className: "px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300 flex items-center gap-1.5 cursor-pointer", children: [(0, ut.jsx)(Qr, { className: "w-3.5 h-3.5 text-amber-300" }), (0, ut.jsxs)("span", { children: ["Reset Poin ", M.name] })] }) })] }) : (0, ut.jsxs)("div", { className: "space-y-3.5", children: [(0, ut.jsx)("div", { className: "grid grid-cols-2 sm:grid-cols-3 gap-2", children: gU.map((q) => {
+    let H = di[q], se = t.pets[q] || { level: 1, xp: 0, points: 0, upgrades: { potency: 0, haste: 0, aura: 0 } }, isOwned = q === STARTER_PET_ID || ownedPets.has(q), cost = PET_SHOP_COSTS[q] || 0, isEggPet = H.unlockSource === "dragon_egg";
+    return (0, ut.jsxs)("button", { type: "button", onClick: () => isOwned ? i(q) : onOpenShopTab ? (p(), onOpenShopTab("pet")) : void 0, className: `p-2.5 rounded-xl border text-left transition-colors cursor-pointer ${q === a && isOwned ? "bg-slate-800 border-amber-400" : isOwned ? "bg-slate-900/80 border-slate-800 hover:border-slate-600" : "bg-slate-950/80 border-slate-800/80 hover:border-amber-500/45 opacity-75"}`, children: [(0, ut.jsxs)("div", { className: "flex items-center justify-between gap-1", children: [(0, ut.jsxs)("span", { className: `flex items-center gap-1.5 font-display text-xs font-bold ${isOwned ? "text-slate-100" : "text-slate-400"}`, children: [q === "ember_fox" && (0, ut.jsx)(gh, { className: "w-3.5 h-3.5", style: { color: H.accentHex } }), q === "frost_owl" && (0, ut.jsx)(Zm, { className: "w-3.5 h-3.5", style: { color: H.accentHex } }), q === "emerald_wisp" && (0, ut.jsx)(Gm, { className: "w-3.5 h-3.5", style: { color: H.accentHex } }), q === "shadow_bat" && (0, ut.jsx)(Wm, { className: "w-3.5 h-3.5", style: { color: H.accentHex } }), q === "baby_dragon" && (0, ut.jsx)(gh, { className: "w-3.5 h-3.5", style: { color: H.accentHex } }), (0, ut.jsx)("span", { className: "truncate", children: H.name })] }), isOwned ? (0, ut.jsxs)("span", { className: "text-[11px] font-bold text-amber-300 tabular-nums", children: ["Lv.", se.level] }) : (0, ut.jsx)(hd, { className: "w-3.5 h-3.5 text-amber-300 shrink-0" })] }), isOwned ? se.points > 0 && (0, ut.jsxs)("div", { className: "mt-1 text-[10px] font-semibold text-emerald-300 tabular-nums", children: ["+", se.points, " Poin Tersedia"] }) : (0, ut.jsx)("div", { className: "mt-1 text-[10px] font-semibold text-amber-300 tabular-nums", children: isEggPet ? dragonEggState === "egg" ? "Siap Menetas!" : "Segel Naga Lv.10" : `Buka ${cost} Shards` })] }, q);
   }) }), (0, ut.jsxs)("div", { className: "rounded-xl bg-slate-900/95 border border-slate-800 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3", children: [(0, ut.jsxs)("div", { className: "space-y-1.5 flex-1", children: [(0, ut.jsxs)("div", { className: "flex items-center gap-2 flex-wrap", children: [(0, ut.jsxs)("span", { className: "font-display text-base font-bold text-slate-50", children: [E.name, " \xB7 ", E.role] }), (0, ut.jsxs)("span", { className: "px-2 py-0.5 rounded bg-amber-500/15 border border-amber-500/40 text-xs font-bold text-amber-300 tabular-nums", children: ["Level ", C.level, "/", Ti] }), (0, ut.jsxs)("span", { className: "px-2 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/40 text-xs font-bold text-emerald-300 tabular-nums", children: [C.points, " Poin Upgrade"] })] }), (0, ut.jsxs)("div", { className: "space-y-1", children: [(0, ut.jsxs)("div", { className: "flex items-center justify-between text-[11px] text-slate-400 tabular-nums", children: [(0, ut.jsx)("span", { children: "Pengalaman Pet (XP)" }), (0, ut.jsx)("span", { children: C.level >= Ti ? "LEVEL MAKSIMAL" : `${C.xp} / ${b} XP` })] }), (0, ut.jsx)("div", { className: "h-2 w-full rounded bg-slate-800 overflow-hidden", children: (0, ut.jsx)("div", { className: "h-full bg-emerald-400 transition-all", style: { width: C.level >= Ti ? "100%" : `${Math.min(100, Math.round(C.xp / b * 100))}%` } }) })] })] }), (0, ut.jsxs)("button", { type: "button", onClick: () => c(a), disabled: C.level >= Ti || t.aetherCrystals < _, className: "min-h-[44px] px-4 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 disabled:bg-slate-800 disabled:text-slate-500 text-slate-950 font-display text-xs font-bold flex items-center justify-center gap-1.5 shrink-0 transition-colors cursor-pointer disabled:cursor-not-allowed tabular-nums", children: [(0, ut.jsx)(Zo, { className: "w-4 h-4" }), (0, ut.jsx)("span", { children: C.level >= Ti ? "Level Maks" : `Latih +1 Lv (${_} Kristal)` })] })] }), (0, ut.jsx)("div", { className: "space-y-2", children: te.map((q) => {
     let H = C.upgrades[q.key], se = C.points > 0 && H < Wi;
     return (0, ut.jsxs)("div", { className: "rounded-xl bg-slate-900/85 border border-slate-800 p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5", children: [(0, ut.jsxs)("div", { className: "space-y-1 flex-1 min-w-0", children: [(0, ut.jsxs)("div", { className: "flex items-center justify-between gap-2", children: [(0, ut.jsx)("span", { className: "font-display text-sm font-bold text-slate-100 truncate", children: q.title }), (0, ut.jsxs)("span", { className: "text-xs font-bold tabular-nums shrink-0", style: { color: q.accent }, children: ["Tingkat ", H, "/", Wi] })] }), (0, ut.jsx)("p", { className: "text-xs text-slate-300 leading-snug", children: q.desc }), (0, ut.jsxs)("div", { className: "flex items-center gap-2 pt-0.5", children: [(0, ut.jsx)("div", { className: "flex items-center gap-1", children: Array.from({ length: Wi }).map((O, Z) => (0, ut.jsx)("span", { className: `w-5 h-1.5 rounded-sm ${Z < H ? "" : "bg-slate-800"}`, style: Z < H ? { backgroundColor: q.accent } : void 0 }, Z)) }), (0, ut.jsx)("span", { className: "text-[11px] font-semibold text-amber-300 tabular-nums", children: q.effect })] })] }), (0, ut.jsxs)("button", { type: "button", onClick: () => u(a, q.key), disabled: !se, className: "min-h-[40px] px-3.5 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 disabled:bg-slate-800 disabled:text-slate-500 text-slate-950 text-xs font-bold flex items-center justify-center gap-1 shrink-0 cursor-pointer disabled:cursor-not-allowed", children: [(0, ut.jsx)(Mo, { className: "w-3.5 h-3.5" }), (0, ut.jsx)("span", { children: H >= Wi ? "Penuh" : "Upgrade" })] })] }, q.key);
@@ -706,9 +1572,14 @@ function getSlotIcon(slotId, className, style) {
   if (slotId === "cloak") return (0, eqJsx.jsx)(Ts, { className, style });
   return (0, eqJsx.jsx)(qi, { className, style });
 }
-function EquipmentModal({ armory, equipMods, selectedCharacter, equippedWeapon, selectedPet, graphicsQuality, gameStatus, onEquipItem, onBuyItem, onOpenShop, onStartExpedition, onClose }) {
+function EquipmentModal({ armory, equipMods, selectedCharacter, equippedWeapon, selectedPet, vaelUltiMode = "dragon", graphicsQuality, gameStatus, onSelectCharacter, onSelectWeapon, onSelectPet, onSelectVaelUltiMode, onEquipItem, onBuyItem, onHatchDragonEgg, onOpenShop, onStartExpedition, onClose }) {
+  let [tab, setTab] = (0, React.useState)("equipment");
   let shards = armory?.relicShards ?? 0;
   let ownedSet = new Set(armory?.ownedItems || []);
+  let ownedChars = new Set(armory?.ownedCharacters || [STARTER_CHARACTER_ID]);
+  let ownedWeapons = new Set(armory?.ownedWeapons || [STARTER_WEAPON_ID]);
+  let ownedPets = new Set(armory?.ownedPets || [STARTER_PET_ID]);
+  let dragonEggState = armory?.dragonEggState || "none";
   let equipped = armory?.equipped || {};
   let movePct = Math.round(((equipMods?.moveSpeedMult || 1) - 1) * 100);
   let cdPct = Math.round((1 - (equipMods?.skillCooldownMult || 1)) * 100);
@@ -717,11 +1588,16 @@ function EquipmentModal({ armory, equipMods, selectedCharacter, equippedWeapon, 
   let ultiPct = Math.round(((equipMods?.ultiChargeMult || 1) - 1) * 100);
   let wDmg = equipMods?.weaponDamageBonus || 0;
   let hpBonus = equipMods?.maxHealthBonus || 0;
-  let interactBonus = equipMods?.interactRangeBonus || 0;
-  let activeWeapon = equipMods?.weaponItem || EQUIPMENT_ITEMS.tool_relic_blade;
-  let activeCloak = equipMods?.cloakItem || EQUIPMENT_ITEMS.cloak_slate_wanderer;
-  let activeArtifact = equipMods?.artifactItem || EQUIPMENT_ITEMS.core_amber_prism;
-
+  let previewMode = tab === "weapon" ? "weapon" : tab === "pet" ? "pet" : "character";
+  let tabs = [
+    { id: "equipment", label: "Equipment" },
+    { id: "character", label: "Karakter" },
+    { id: "weapon", label: "Senjata" },
+    { id: "pet", label: "Pet" }
+  ];
+  let openShopFor = (targetTab) => {
+    onOpenShop && onOpenShop(targetTab || (tab === "equipment" ? "equipment" : tab));
+  };
   return (0, eqJsx.jsx)("div", {
     className: "fixed inset-0 z-40 overflow-y-auto scroll-touch ruins-backdrop",
     children: (0, eqJsx.jsx)("div", {
@@ -733,7 +1609,7 @@ function EquipmentModal({ armory, equipMods, selectedCharacter, equippedWeapon, 
         paddingRight: "max(10px, env(safe-area-inset-right))"
       },
       children: (0, eqJsx.jsxs)("div", {
-        className: "w-full max-w-4xl rounded-2xl ruins-panel p-3.5 sm:p-5 flex flex-col gap-3.5",
+        className: "w-full max-w-4xl rounded-2xl ruins-panel p-3.5 sm:p-5 flex flex-col gap-3",
         children: [
           (0, eqJsx.jsxs)("div", {
             className: "flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-800/85",
@@ -741,8 +1617,8 @@ function EquipmentModal({ armory, equipMods, selectedCharacter, equippedWeapon, 
               (0, eqJsx.jsxs)("div", {
                 className: "min-w-0",
                 children: [
-                  (0, eqJsx.jsx)("div", { className: "text-[10px] font-bold uppercase tracking-widest text-amber-300", children: "Persiapan Reruntuhan" }),
-                  (0, eqJsx.jsx)("h2", { className: "font-ruins ruins-title-gold text-lg sm:text-xl font-bold tracking-wide", children: "Perlengkapan Ekspedisi" })
+                  (0, eqJsx.jsx)("div", { className: "text-[10px] font-bold uppercase tracking-widest text-amber-300", children: "Loadout" }),
+                  (0, eqJsx.jsx)("h2", { className: "font-ruins ruins-title-gold text-lg sm:text-xl font-bold tracking-wide", children: "Equipment" })
                 ]
               }),
               (0, eqJsx.jsxs)("div", {
@@ -752,22 +1628,22 @@ function EquipmentModal({ armory, equipMods, selectedCharacter, equippedWeapon, 
                     className: "flex items-center gap-1.5 text-xs font-bold text-amber-300 tabular-nums px-2.5 py-1.5 rounded-lg ruins-surface-inset",
                     children: [
                       (0, eqJsx.jsx)(Vl, { className: "w-3.5 h-3.5 text-amber-400" }),
-                      (0, eqJsx.jsxs)("span", { children: [shards, " Relic Shards"] })
+                      (0, eqJsx.jsx)("span", { children: shards })
                     ]
                   }),
                   onOpenShop && (0, eqJsx.jsxs)("button", {
                     type: "button",
-                    onClick: onOpenShop,
+                    onClick: () => openShopFor(tab),
                     className: "min-h-[36px] px-3 py-1.5 rounded-lg ruins-btn-ghost text-amber-200 text-xs font-bold flex items-center gap-1.5 cursor-pointer",
                     children: [
                       (0, eqJsx.jsx)(Vl, { className: "w-3.5 h-3.5 text-amber-400" }),
-                      (0, eqJsx.jsx)("span", { children: "Toko Relik" })
+                      (0, eqJsx.jsx)("span", { children: "Shop" })
                     ]
                   }),
                   (0, eqJsx.jsx)("button", {
                     type: "button",
                     onClick: onClose,
-                    "aria-label": "Tutup menu perlengkapan",
+                    "aria-label": "Tutup Equipment",
                     className: "min-w-[36px] min-h-[36px] flex items-center justify-center rounded-lg ruins-btn-ghost cursor-pointer",
                     children: (0, eqJsx.jsx)(xd, { className: "w-4 h-4 text-slate-300" })
                   })
@@ -775,159 +1651,273 @@ function EquipmentModal({ armory, equipMods, selectedCharacter, equippedWeapon, 
               })
             ]
           }),
+          (0, eqJsx.jsx)("nav", {
+            "aria-label": "Kategori Equipment",
+            className: "modal-tabs-row",
+            children: tabs.map((item) => (0, eqJsx.jsx)("button", {
+              type: "button",
+              onClick: () => setTab(item.id),
+              className: `modal-tab-btn ${tab === item.id ? "modal-tab-btn-active" : ""}`,
+              children: item.label
+            }, item.id))
+          }),
           (0, eqJsx.jsxs)("div", {
-            className: "grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-start",
+            className: "grid grid-cols-1 lg:grid-cols-12 gap-3 items-start",
             children: [
               (0, eqJsx.jsxs)("div", {
-                className: "lg:col-span-5 rounded-xl ruins-surface-inset p-3 sm:p-3.5 space-y-3",
+                className: "lg:col-span-5 rounded-xl ruins-surface-inset p-3 space-y-2.5",
                 children: [
                   (0, eqJsx.jsx)(r1, {
-                    mode: "character",
+                    mode: previewMode,
                     characterId: selectedCharacter,
                     weaponId: equippedWeapon,
                     petId: selectedPet,
                     graphicsQuality,
-                    heightClass: "h-44 sm:h-52",
+                    heightClass: "h-40 sm:h-48",
                     equipmentVisuals: equipMods?.visuals || null
                   }),
                   (0, eqJsx.jsxs)("div", {
-                    className: "space-y-1.5 pt-2 border-t border-slate-800/85 text-xs",
+                    className: "grid grid-cols-2 gap-x-3 gap-y-1 pt-2 border-t border-slate-800/85 text-[11px] tabular-nums text-slate-200",
                     children: [
-                      (0, eqJsx.jsx)("div", { className: "text-[10px] font-bold uppercase tracking-wider text-slate-400", children: "Perlengkapan Aktif" }),
-                      [
-                        { label: "Alat", item: activeWeapon },
-                        { label: "Jubah", item: activeCloak },
-                        { label: "Artefak", item: activeArtifact }
-                      ].map((row) => (0, eqJsx.jsxs)("div", {
-                        className: "flex items-center justify-between gap-2",
-                        children: [
-                          (0, eqJsx.jsx)("span", { className: "text-slate-400", children: row.label }),
-                          (0, eqJsx.jsxs)("span", {
-                            className: "font-semibold truncate flex items-center gap-1.5",
-                            style: { color: row.item.accentHex },
-                            children: [
-                              (0, eqJsx.jsx)("span", { className: "w-2 h-2 rounded-full shrink-0", style: { backgroundColor: row.item.accentHex } }),
-                              row.item.name
-                            ]
-                          })
-                        ]
-                      }, row.label))
-                    ]
-                  }),
-                  (0, eqJsx.jsxs)("div", {
-                    className: "pt-2 border-t border-slate-800/85 space-y-1.5",
-                    children: [
-                      (0, eqJsx.jsx)("div", { className: "text-[10px] font-bold uppercase tracking-wider text-slate-400", children: "Total Bonus Aktif" }),
-                      (0, eqJsx.jsxs)("div", {
-                        className: "grid grid-cols-2 gap-x-3 gap-y-1 text-[11px] tabular-nums text-slate-200",
-                        children: [
-                          (0, eqJsx.jsxs)("div", { className: "flex justify-between", children: [(0, eqJsx.jsx)("span", { className: "text-slate-400", children: "Gerak" }), (0, eqJsx.jsxs)("span", { className: "font-bold text-emerald-300", children: ["+", movePct, "%"] })] }),
-                          (0, eqJsx.jsxs)("div", { className: "flex justify-between", children: [(0, eqJsx.jsx)("span", { className: "text-slate-400", children: "CD Skill" }), (0, eqJsx.jsxs)("span", { className: "font-bold text-sky-300", children: ["-", cdPct, "%"] })] }),
-                          (0, eqJsx.jsxs)("div", { className: "flex justify-between", children: [(0, eqJsx.jsx)("span", { className: "text-slate-400", children: "Radius Skill" }), (0, eqJsx.jsxs)("span", { className: "font-bold text-amber-300", children: ["+", radPct, "%"] })] }),
-                          (0, eqJsx.jsxs)("div", { className: "flex justify-between", children: [(0, eqJsx.jsx)("span", { className: "text-slate-400", children: "Daya Skill" }), (0, eqJsx.jsxs)("span", { className: "font-bold text-rose-300", children: ["+", skillDmgPct, "%"] })] }),
-                          (0, eqJsx.jsxs)("div", { className: "flex justify-between", children: [(0, eqJsx.jsx)("span", { className: "text-slate-400", children: "Serang / HP" }), (0, eqJsx.jsxs)("span", { className: "font-bold text-amber-200", children: ["+", wDmg, " / +", hpBonus] })] }),
-                          (0, eqJsx.jsxs)("div", { className: "flex justify-between", children: [(0, eqJsx.jsx)("span", { className: "text-slate-400", children: "Ulti / Jangkau" }), (0, eqJsx.jsxs)("span", { className: "font-bold text-cyan-300", children: ["+", ultiPct, "% / +", interactBonus.toFixed(1), "m"] })] })
-                        ]
-                      })
+                      (0, eqJsx.jsxs)("div", { className: "flex justify-between", children: [(0, eqJsx.jsx)("span", { className: "text-slate-400", children: "Gerak" }), (0, eqJsx.jsxs)("span", { className: "font-bold text-emerald-300", children: ["+", movePct, "%"] })] }),
+                      (0, eqJsx.jsxs)("div", { className: "flex justify-between", children: [(0, eqJsx.jsx)("span", { className: "text-slate-400", children: "CD Skill" }), (0, eqJsx.jsxs)("span", { className: "font-bold text-sky-300", children: ["-", cdPct, "%"] })] }),
+                      (0, eqJsx.jsxs)("div", { className: "flex justify-between", children: [(0, eqJsx.jsx)("span", { className: "text-slate-400", children: "Radius" }), (0, eqJsx.jsxs)("span", { className: "font-bold text-amber-300", children: ["+", radPct, "%"] })] }),
+                      (0, eqJsx.jsxs)("div", { className: "flex justify-between", children: [(0, eqJsx.jsx)("span", { className: "text-slate-400", children: "Skill" }), (0, eqJsx.jsxs)("span", { className: "font-bold text-rose-300", children: ["+", skillDmgPct, "%"] })] }),
+                      (0, eqJsx.jsxs)("div", { className: "flex justify-between", children: [(0, eqJsx.jsx)("span", { className: "text-slate-400", children: "Serang/HP" }), (0, eqJsx.jsxs)("span", { className: "font-bold text-amber-200", children: ["+", wDmg, "/+", hpBonus] })] }),
+                      (0, eqJsx.jsxs)("div", { className: "flex justify-between", children: [(0, eqJsx.jsx)("span", { className: "text-slate-400", children: "Ulti" }), (0, eqJsx.jsxs)("span", { className: "font-bold text-cyan-300", children: ["+", ultiPct, "%"] })] })
                     ]
                   })
                 ]
               }),
-              (0, eqJsx.jsx)("div", {
-                className: "lg:col-span-7 space-y-3",
-                children: EQUIPMENT_SLOTS.map((slot) => {
-                  let itemIds = EQUIPMENT_ITEMS_BY_SLOT[slot.id] || [];
-                  return (0, eqJsx.jsxs)("section", {
-                    className: "rounded-xl ruins-surface-inset p-3 space-y-2",
+              (0, eqJsx.jsxs)("div", {
+                className: "lg:col-span-7 space-y-2.5",
+                children: [
+                  tab === "equipment" && EQUIPMENT_SLOTS.map((slot) => {
+                    let itemIds = EQUIPMENT_ITEMS_BY_SLOT[slot.id] || [];
+                    return (0, eqJsx.jsxs)("section", {
+                      className: "rounded-xl ruins-surface-inset p-2.5 space-y-2",
+                      children: [
+                        (0, eqJsx.jsxs)("div", {
+                          className: "flex items-center gap-1.5 text-xs font-display font-bold text-amber-200",
+                          children: [
+                            getSlotIcon(slot.id, "w-3.5 h-3.5 text-amber-400"),
+                            (0, eqJsx.jsx)("span", { children: slot.label })
+                          ]
+                        }),
+                        (0, eqJsx.jsx)("div", {
+                          className: "grid grid-cols-1 sm:grid-cols-3 gap-2",
+                          children: itemIds.map((itemId) => {
+                            let item = EQUIPMENT_ITEMS[itemId];
+                            if (!item) return null;
+                            let isOwned = item.starter || ownedSet.has(item.id);
+                            let isEquipped = equipped[slot.id] === item.id;
+                            let canAfford = shards >= item.cost;
+                            return (0, eqJsx.jsxs)("div", {
+                              style: isEquipped ? { borderColor: item.accentHex, boxShadow: `0 0 0 1px ${item.accentHex}55` } : void 0,
+                              className: `rounded-xl p-2 border flex flex-col justify-between gap-2 ${isEquipped ? "bg-slate-800/95" : isOwned ? "bg-slate-900/80 border-slate-700/80" : "bg-slate-950/75 border-slate-800/85"}`,
+                              children: [
+                                (0, eqJsx.jsxs)("div", {
+                                  className: "space-y-1",
+                                  children: [
+                                    (0, eqJsx.jsxs)("div", {
+                                      className: "flex items-center justify-between gap-1",
+                                      children: [
+                                        (0, eqJsx.jsx)("span", { className: "font-display text-xs font-bold text-slate-100 leading-tight", children: item.name }),
+                                        (0, eqJsx.jsx)("span", { className: "w-2 h-2 rounded-full shrink-0", style: { backgroundColor: item.accentHex } })
+                                      ]
+                                    }),
+                                    (0, eqJsx.jsx)("p", { className: "text-[11px] text-slate-300 leading-snug", children: item.effectText })
+                                  ]
+                                }),
+                                isEquipped ? (0, eqJsx.jsxs)("div", {
+                                  className: "min-h-[30px] px-2 py-1 rounded-lg bg-amber-500/18 border border-amber-400/50 text-amber-200 text-[11px] font-bold flex items-center justify-center gap-1",
+                                  children: [(0, eqJsx.jsx)(dd, { className: "w-3 h-3 text-amber-300" }), (0, eqJsx.jsx)("span", { children: "Aktif" })]
+                                }) : isOwned ? (0, eqJsx.jsx)("button", {
+                                  type: "button",
+                                  onClick: () => onEquipItem(slot.id, item.id),
+                                  className: "min-h-[30px] px-2 py-1 rounded-lg ruins-btn-ghost text-slate-100 text-[11px] font-bold cursor-pointer",
+                                  children: "Pasang"
+                                }) : (0, eqJsx.jsxs)("button", {
+                                  type: "button",
+                                  onClick: () => canAfford ? onBuyItem(item.id) : openShopFor("equipment"),
+                                  className: `min-h-[30px] px-2 py-1 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1 tabular-nums cursor-pointer ${canAfford ? "ruins-btn-gold" : "bg-slate-900 border border-slate-700/80 text-slate-400"}`,
+                                  children: [
+                                    canAfford ? (0, eqJsx.jsx)(Vl, { className: "w-3 h-3" }) : (0, eqJsx.jsx)(hd, { className: "w-3 h-3 text-amber-300" }),
+                                    (0, eqJsx.jsxs)("span", { children: [canAfford ? "Beli " : "Shop ", item.cost] })
+                                  ]
+                                })
+                              ]
+                            }, item.id);
+                          })
+                        })
+                      ]
+                    }, slot.id);
+                  }),
+                  tab === "character" && (0, eqJsx.jsxs)("div", {
+                    className: "space-y-2",
                     children: [
-                      (0, eqJsx.jsxs)("div", {
-                        className: "flex items-center justify-between gap-2",
-                        children: [
-                          (0, eqJsx.jsxs)("div", {
-                            className: "flex items-center gap-1.5 text-xs font-display font-bold text-amber-200",
-                            children: [
-                              getSlotIcon(slot.id, "w-3.5 h-3.5 text-amber-400"),
-                              (0, eqJsx.jsx)("span", { children: slot.label })
-                            ]
-                          }),
-                          (0, eqJsx.jsx)("span", { className: "text-[11px] text-slate-400", children: "Pilih 1 perlengkapan" })
-                        ]
-                      }),
                       (0, eqJsx.jsx)("div", {
-                        className: "grid grid-cols-1 sm:grid-cols-3 gap-2",
-                        children: itemIds.map((itemId) => {
-                          let item = EQUIPMENT_ITEMS[itemId];
-                          if (!item) return null;
-                          let isOwned = item.starter || ownedSet.has(item.id);
-                          let isEquipped = equipped[slot.id] === item.id;
-                          let canAfford = shards >= item.cost;
-                          return (0, eqJsx.jsxs)("div", {
-                            style: isEquipped ? { borderColor: item.accentHex, boxShadow: `0 0 0 1px ${item.accentHex}55` } : void 0,
-                            className: `rounded-xl p-2.5 border flex flex-col justify-between gap-2 transition-colors ${isEquipped ? "bg-slate-800/95" : isOwned ? "bg-slate-900/80 border-slate-700/80" : "bg-slate-950/75 border-slate-800/85"}`,
+                        className: "grid grid-cols-1 sm:grid-cols-2 gap-2",
+                        children: uU.map((id) => {
+                          let ch = Sn[id];
+                          let isOwned = id === STARTER_CHARACTER_ID || ownedChars.has(id);
+                          let isActive = selectedCharacter === id;
+                          let cost = CHARACTER_SHOP_COSTS[id] || 0;
+                          return (0, eqJsx.jsxs)("button", {
+                            type: "button",
+                            onClick: () => isOwned ? onSelectCharacter && onSelectCharacter(id) : openShopFor("character"),
+                            style: isActive ? { borderColor: ch.accentHex, boxShadow: `0 0 0 1px ${ch.accentHex}55` } : void 0,
+                            className: `text-left rounded-xl p-2.5 border flex items-center justify-between gap-2 cursor-pointer ${isActive ? "bg-slate-800/95" : isOwned ? "ruins-surface-inset hover:border-slate-500" : "bg-slate-950/80 border-slate-800/85 opacity-80"}`,
                             children: [
                               (0, eqJsx.jsxs)("div", {
-                                className: "space-y-1",
+                                className: "flex items-center gap-2.5 min-w-0",
                                 children: [
+                                  (0, eqJsx.jsx)("div", { className: "w-11 h-11 rounded-lg overflow-hidden border shrink-0", style: { borderColor: isOwned ? ch.accentHex : "rgba(148,163,184,0.25)" }, children: (0, eqJsx.jsx)(a1, { id, className: "w-full h-full" }) }),
                                   (0, eqJsx.jsxs)("div", {
-                                    className: "flex items-center justify-between gap-1.5",
+                                    className: "min-w-0",
                                     children: [
-                                      (0, eqJsx.jsx)("span", { className: "font-display text-xs font-bold text-slate-100 leading-tight", children: item.name }),
-                                      (0, eqJsx.jsx)("span", { className: "w-2 h-2 rounded-full shrink-0", style: { backgroundColor: item.accentHex } })
+                                      (0, eqJsx.jsx)("div", { className: "font-display text-xs font-bold text-slate-100 truncate", children: ch.name }),
+                                      (0, eqJsx.jsxs)("div", { className: "text-[10px] text-slate-400 tabular-nums", children: [ch.maxHealth, " HP \xB7 ", ch.moveSpeed, " m/d"] })
                                     ]
-                                  }),
-                                  (0, eqJsx.jsx)("p", { className: "text-[11px] text-slate-300 leading-snug", children: item.effectText })
+                                  })
                                 ]
                               }),
-                              isEquipped ? (0, eqJsx.jsxs)("div", {
-                                className: "min-h-[32px] px-2.5 py-1 rounded-lg bg-amber-500/18 border border-amber-400/50 text-amber-200 text-[11px] font-bold flex items-center justify-center gap-1",
+                              isActive ? (0, eqJsx.jsx)("span", { className: "text-[10px] font-bold text-amber-300 shrink-0", children: "Aktif" }) : isOwned ? (0, eqJsx.jsx)("span", { className: "text-[10px] font-bold text-slate-300 shrink-0", children: "Pilih" }) : (0, eqJsx.jsxs)("span", { className: "lock-badge shrink-0", children: [(0, eqJsx.jsx)(hd, { className: "w-3 h-3" }), cost] })
+                            ]
+                          }, id);
+                        })
+                      }),
+                      selectedCharacter === "dragon_tamer" && onSelectVaelUltiMode && (0, eqJsx.jsxs)("div", {
+                        className: "rounded-xl ruins-surface-inset p-2.5 space-y-1.5",
+                        children: [
+                          (0, eqJsx.jsx)("div", { className: "text-[10px] font-bold uppercase tracking-wider text-orange-300", children: "Mode Ulti Vael" }),
+                          (0, eqJsx.jsxs)("div", {
+                            className: "grid grid-cols-2 gap-2",
+                            children: [
+                              (0, eqJsx.jsx)("button", { type: "button", onClick: () => onSelectVaelUltiMode("dragon"), className: `py-1.5 px-2.5 rounded-lg border text-xs font-bold cursor-pointer ${vaelUltiMode === "dragon" ? "bg-orange-500/20 border-orange-400 text-orange-200" : "ruins-btn-ghost"}`, children: "Naga Api" }),
+                              (0, eqJsx.jsx)("button", { type: "button", onClick: () => onSelectVaelUltiMode("tornado"), className: `py-1.5 px-2.5 rounded-lg border text-xs font-bold cursor-pointer ${vaelUltiMode === "tornado" ? "bg-amber-500/20 border-amber-400 text-amber-200" : "ruins-btn-ghost"}`, children: "Tornado Api" })
+                            ]
+                          })
+                        ]
+                      })
+                    ]
+                  }),
+                  tab === "weapon" && (0, eqJsx.jsx)("div", {
+                    className: "grid grid-cols-1 sm:grid-cols-2 gap-2",
+                    children: dU.map((id) => {
+                      let wp = Vi[id];
+                      let isOwned = id === STARTER_WEAPON_ID || ownedWeapons.has(id);
+                      let isActive = equippedWeapon === id;
+                      let cost = WEAPON_SHOP_COSTS[id] || 0;
+                      return (0, eqJsx.jsxs)("button", {
+                        type: "button",
+                        onClick: () => isOwned ? onSelectWeapon && onSelectWeapon(id) : openShopFor("weapon"),
+                        style: isActive ? { borderColor: wp.colorHex, boxShadow: `0 0 0 1px ${wp.colorHex}55` } : void 0,
+                        className: `text-left rounded-xl p-2.5 border flex items-center justify-between gap-2 cursor-pointer ${isActive ? "bg-slate-800/95" : isOwned ? "ruins-surface-inset hover:border-slate-500" : "bg-slate-950/80 border-slate-800/85 opacity-80"}`,
+                        children: [
+                          (0, eqJsx.jsxs)("div", {
+                            className: "flex items-center gap-2.5 min-w-0",
+                            children: [
+                              (0, eqJsx.jsx)("div", { className: "w-11 h-11 rounded-lg overflow-hidden border shrink-0", style: { borderColor: isOwned ? wp.colorHex : "rgba(148,163,184,0.25)" }, children: (0, eqJsx.jsx)(n1, { id, className: "w-full h-full" }) }),
+                              (0, eqJsx.jsxs)("div", {
+                                className: "min-w-0",
                                 children: [
-                                  (0, eqJsx.jsx)(dd, { className: "w-3.5 h-3.5 text-amber-300" }),
-                                  (0, eqJsx.jsx)("span", { children: "Terpasang" })
-                                ]
-                              }) : isOwned ? (0, eqJsx.jsx)("button", {
-                                type: "button",
-                                onClick: () => onEquipItem(slot.id, item.id),
-                                className: "min-h-[32px] px-2.5 py-1 rounded-lg ruins-btn-ghost hover:border-amber-400/60 text-slate-100 text-[11px] font-bold cursor-pointer",
-                                children: "Pasang"
-                              }) : (0, eqJsx.jsxs)("button", {
-                                type: "button",
-                                disabled: !canAfford,
-                                onClick: () => onBuyItem(item.id),
-                                className: `min-h-[32px] px-2.5 py-1 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1 tabular-nums transition-colors ${canAfford ? "ruins-btn-gold cursor-pointer" : "bg-slate-900 border border-slate-800 text-slate-500 cursor-not-allowed"}`,
-                                children: [
-                                  canAfford ? (0, eqJsx.jsx)(Vl, { className: "w-3 h-3" }) : (0, eqJsx.jsx)(hd, { className: "w-3 h-3" }),
-                                  (0, eqJsx.jsxs)("span", { children: ["Beli \xB7 ", item.cost] })
+                                  (0, eqJsx.jsx)("div", { className: "font-display text-xs font-bold text-slate-100 truncate", children: wp.name }),
+                                  (0, eqJsx.jsxs)("div", { className: "text-[10px] text-slate-400 tabular-nums", children: [wp.damage, " Dmg \xB7 ", wp.range, "m"] })
                                 ]
                               })
                             ]
-                          }, item.id);
+                          }),
+                          isActive ? (0, eqJsx.jsx)("span", { className: "text-[10px] font-bold text-amber-300 shrink-0", children: "Aktif" }) : isOwned ? (0, eqJsx.jsx)("span", { className: "text-[10px] font-bold text-slate-300 shrink-0", children: "Pasang" }) : (0, eqJsx.jsxs)("span", { className: "lock-badge shrink-0", children: [(0, eqJsx.jsx)(hd, { className: "w-3 h-3" }), cost] })
+                        ]
+                      }, id);
+                    })
+                  }),
+                  tab === "pet" && (0, eqJsx.jsxs)("div", {
+                    className: "space-y-2.5",
+                    children: [
+                      dragonEggState === "egg" && (0, eqJsx.jsxs)("div", {
+                        className: "dragon-egg-card",
+                        children: [
+                          (0, eqJsx.jsxs)("div", {
+                            className: "flex items-center gap-2.5 min-w-0",
+                            children: [
+                              (0, eqJsx.jsx)("div", { className: "w-11 h-11 rounded-xl overflow-hidden border border-amber-400/70 shrink-0", children: (0, eqJsx.jsx)(i1, { id: "baby_dragon", className: "w-full h-full" }) }),
+                              (0, eqJsx.jsxs)("div", {
+                                className: "min-w-0",
+                                children: [
+                                  (0, eqJsx.jsx)("div", { className: "font-display text-xs font-bold text-amber-200 truncate", children: "Telur Naga Siap Menetas!" }),
+                                  (0, eqJsx.jsx)("div", { className: "text-[11px] text-amber-100/80 leading-snug", children: "Tetaskan menjadi pet Naga Kecil untuk bertarung bersamamu." })
+                                ]
+                              })
+                            ]
+                          }),
+                          (0, eqJsx.jsxs)("button", {
+                            type: "button",
+                            onClick: () => onHatchDragonEgg && onHatchDragonEgg(),
+                            className: "dragon-egg-btn",
+                            children: [
+                              (0, eqJsx.jsx)(qi, { className: "w-3.5 h-3.5" }),
+                              (0, eqJsx.jsx)("span", { children: "Tetaskan Telur Naga" })
+                            ]
+                          })
+                        ]
+                      }),
+                      (0, eqJsx.jsx)("div", {
+                        className: "grid grid-cols-1 sm:grid-cols-2 gap-2",
+                        children: fU.map((id) => {
+                          let pt = di[id];
+                          let isOwned = id === STARTER_PET_ID || ownedPets.has(id);
+                          let isActive = selectedPet === id;
+                          let cost = PET_SHOP_COSTS[id] || 0;
+                          let isEggPet = pt.unlockSource === "dragon_egg";
+                          let canHatch = isEggPet && !isOwned && dragonEggState === "egg";
+                          return (0, eqJsx.jsxs)("button", {
+                            type: "button",
+                            onClick: () => isOwned ? onSelectPet && onSelectPet(id) : canHatch ? onHatchDragonEgg && onHatchDragonEgg() : openShopFor("pet"),
+                            style: isActive ? { borderColor: pt.accentHex, boxShadow: `0 0 0 1px ${pt.accentHex}55` } : void 0,
+                            className: `text-left rounded-xl p-2.5 border flex items-center justify-between gap-2 cursor-pointer ${isActive ? "bg-slate-800/95" : isOwned ? "ruins-surface-inset hover:border-slate-500" : canHatch ? "bg-amber-950/35 border-amber-400/65 hover:border-amber-300" : "bg-slate-950/80 border-slate-800/85 opacity-80"}`,
+                            children: [
+                              (0, eqJsx.jsxs)("div", {
+                                className: "flex items-center gap-2.5 min-w-0",
+                                children: [
+                                  (0, eqJsx.jsx)("div", { className: "w-11 h-11 rounded-lg overflow-hidden border shrink-0", style: { borderColor: isOwned || canHatch ? pt.accentHex : "rgba(148,163,184,0.25)" }, children: (0, eqJsx.jsx)(i1, { id, className: "w-full h-full" }) }),
+                                  (0, eqJsx.jsxs)("div", {
+                                    className: "min-w-0",
+                                    children: [
+                                      (0, eqJsx.jsx)("div", { className: "font-display text-xs font-bold text-slate-100 truncate", children: pt.name }),
+                                      (0, eqJsx.jsx)("div", { className: "text-[10px] text-slate-400 truncate", children: pt.role })
+                                    ]
+                                  })
+                                ]
+                              }),
+                              isActive ? (0, eqJsx.jsx)("span", { className: "text-[10px] font-bold text-amber-300 shrink-0", children: "Aktif" }) : isOwned ? (0, eqJsx.jsx)("span", { className: "text-[10px] font-bold text-slate-300 shrink-0", children: "Pilih" }) : canHatch ? (0, eqJsx.jsx)("span", { className: "text-[10px] font-bold text-amber-300 shrink-0", children: "Tetaskan" }) : isEggPet ? (0, eqJsx.jsxs)("span", { className: "lock-badge shrink-0", children: [(0, eqJsx.jsx)(hd, { className: "w-3 h-3" }), "Lv.10"] }) : (0, eqJsx.jsxs)("span", { className: "lock-badge shrink-0", children: [(0, eqJsx.jsx)(hd, { className: "w-3 h-3" }), cost] })
+                            ]
+                          }, id);
                         })
                       })
                     ]
-                  }, slot.id);
-                })
+                  })
+                ]
               })
             ]
           }),
           (0, eqJsx.jsxs)("div", {
-            className: "flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 pt-2.5 border-t border-slate-800/85",
+            className: "flex items-center justify-between gap-2 pt-2 border-t border-slate-800/85",
             children: [
-              (0, eqJsx.jsxs)("button", {
+              (0, eqJsx.jsx)("button", {
                 type: "button",
-                onClick: onOpenShop,
-                className: "min-h-[42px] px-4 py-2 rounded-xl ruins-btn-ghost text-amber-200 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer",
-                children: [
-                  (0, eqJsx.jsx)(Vl, { className: "w-3.5 h-3.5 text-amber-400" }),
-                  (0, eqJsx.jsx)("span", { children: "Buka Toko Relik & Upgrade Pasif" })
-                ]
+                onClick: onClose,
+                className: "min-h-[40px] px-4 rounded-xl ruins-btn-ghost text-xs font-bold cursor-pointer",
+                children: "Tutup"
               }),
               (0, eqJsx.jsxs)("button", {
                 type: "button",
                 onClick: onStartExpedition,
-                className: "min-h-[44px] px-6 py-2 rounded-xl ruins-btn-gold font-display text-xs sm:text-sm font-bold flex items-center justify-center gap-2 cursor-pointer",
+                className: "min-h-[42px] px-6 rounded-xl ruins-btn-gold font-display text-xs sm:text-sm font-bold flex items-center justify-center gap-2 cursor-pointer",
                 children: [
                   (0, eqJsx.jsx)(Yl, { className: "w-4 h-4 fill-slate-950" }),
-                  (0, eqJsx.jsx)("span", { children: gameStatus === "playing" ? "Lanjut Ekspedisi" : "Mulai Ekspedisi" })
+                  (0, eqJsx.jsx)("span", { children: gameStatus === "playing" ? "Lanjut" : "Mulai" })
                 ]
               })
             ]
@@ -937,7 +1927,7 @@ function EquipmentModal({ armory, equipMods, selectedCharacter, equippedWeapon, 
     })
   });
 }
-function ShopModal({ armory, initialTab = "character", selectedCharacter, selectedPet, equippedWeapon, feedback, onBuyUnlock, onBuyItem, onEquipItem, onBuyPassive, onOpenEquipment, onClose }) {
+function ShopModal({ armory, initialTab = "character", selectedCharacter, selectedPet, equippedWeapon, feedback, onBuyUnlock, onBuyItem, onEquipItem, onBuyPassive, onHatchDragonEgg, onOpenEquipment, onClose }) {
   let [tab, setTab] = (0, React.useState)(initialTab || "character");
   (0, React.useEffect)(() => {
     if (initialTab) setTab(initialTab);
@@ -947,12 +1937,13 @@ function ShopModal({ armory, initialTab = "character", selectedCharacter, select
   let ownedChars = new Set(armory?.ownedCharacters || [STARTER_CHARACTER_ID]);
   let ownedPets = new Set(armory?.ownedPets || [STARTER_PET_ID]);
   let ownedWeapons = new Set(armory?.ownedWeapons || [STARTER_WEAPON_ID]);
+  let dragonEggState = armory?.dragonEggState || "none";
   let equipped = armory?.equipped || {};
   let passives = armory?.passives || {};
   let tabs = [
     { id: "character", label: "Karakter" },
-    { id: "pet", label: "Pet" },
     { id: "weapon", label: "Senjata" },
+    { id: "pet", label: "Pet" },
     { id: "equipment", label: "Equipment" },
     { id: "passives", label: "Pasif" }
   ];
@@ -975,7 +1966,7 @@ function ShopModal({ armory, initialTab = "character", selectedCharacter, select
             children: [
               (0, eqJsx.jsxs)("div", {
                 children: [
-                  (0, eqJsx.jsx)("div", { className: "text-[10px] font-bold uppercase tracking-widest text-amber-300", children: "Bursa Reruntuhan" }),
+                  (0, eqJsx.jsx)("div", { className: "text-[10px] font-bold uppercase tracking-widest text-amber-300", children: "Toko" }),
                   (0, eqJsx.jsx)("h2", { className: "font-ruins ruins-title-gold text-lg sm:text-xl font-bold tracking-wide", children: "Toko Relik" })
                 ]
               }),
@@ -986,7 +1977,7 @@ function ShopModal({ armory, initialTab = "character", selectedCharacter, select
                     className: "flex items-center gap-1.5 text-xs font-bold text-amber-300 tabular-nums px-2.5 py-1.5 rounded-lg ruins-surface-inset",
                     children: [
                       (0, eqJsx.jsx)(Vl, { className: "w-3.5 h-3.5 text-amber-400" }),
-                      (0, eqJsx.jsxs)("span", { children: [shards, " Relic Shards"] })
+                      (0, eqJsx.jsx)("span", { children: shards })
                     ]
                   }),
                   onOpenEquipment && (0, eqJsx.jsxs)("button", {
@@ -1019,11 +2010,11 @@ function ShopModal({ armory, initialTab = "character", selectedCharacter, select
           }),
           (0, eqJsx.jsx)("nav", {
             "aria-label": "Kategori Toko Relik",
-            className: "shop-tabs-5 p-1 rounded-xl ruins-surface-inset",
+            className: "modal-tabs-row",
             children: tabs.map((item) => (0, eqJsx.jsx)("button", {
               type: "button",
               onClick: () => setTab(item.id),
-              className: `min-h-[38px] px-2 py-1.5 rounded-lg font-display text-xs font-bold transition-colors cursor-pointer ${tab === item.id ? "ruins-btn-gold" : "text-slate-300 hover:text-amber-200 hover:bg-slate-800/80"}`,
+              className: `modal-tab-btn ${tab === item.id ? "modal-tab-btn-active" : ""}`,
               children: item.label
             }, item.id))
           }),
@@ -1038,105 +2029,46 @@ function ShopModal({ armory, initialTab = "character", selectedCharacter, select
               let canAfford = shards >= cost;
               return (0, eqJsx.jsxs)("div", {
                 style: isActive ? { borderColor: ch.accentHex, boxShadow: `0 0 0 1px ${ch.accentHex}55` } : void 0,
-                className: `rounded-xl p-3 border flex flex-col justify-between gap-2.5 ${isActive ? "bg-slate-800/95" : isOwned ? "ruins-surface-inset" : "bg-slate-950/85 border-slate-800/90"}`,
+                className: `rounded-xl p-2.5 border flex flex-col justify-between gap-2 ${isActive ? "bg-slate-800/95" : isOwned ? "ruins-surface-inset" : "bg-slate-950/85 border-slate-800/90"}`,
                 children: [
                   (0, eqJsx.jsxs)("div", {
-                    className: "flex items-start gap-2.5",
+                    className: "flex items-center gap-2.5",
                     children: [
                       (0, eqJsx.jsx)("div", {
-                        className: `w-12 h-12 rounded-xl overflow-hidden border shrink-0 ${isOwned ? "" : "opacity-65"}`,
+                        className: `w-11 h-11 rounded-xl overflow-hidden border shrink-0 ${isOwned ? "" : "opacity-65"}`,
                         style: { borderColor: isOwned ? ch.accentHex : "rgba(148,163,184,0.25)" },
                         children: (0, eqJsx.jsx)(a1, { id, className: "w-full h-full" })
                       }),
                       (0, eqJsx.jsxs)("div", {
-                        className: "min-w-0 flex-1 space-y-1",
+                        className: "min-w-0 flex-1 space-y-0.5",
                         children: [
                           (0, eqJsx.jsxs)("div", {
                             className: "flex items-center justify-between gap-1.5",
                             children: [
                               (0, eqJsx.jsx)("h3", { className: "font-display text-sm font-bold text-slate-50 truncate", children: ch.name }),
-                              isOwned ? (0, eqJsx.jsx)("span", { className: "text-[10px] font-bold uppercase tracking-wider text-emerald-300 shrink-0", children: id === STARTER_CHARACTER_ID ? "Starter" : "Terbuka" }) : (0, eqJsx.jsxs)("span", { className: "lock-badge shrink-0", children: [(0, eqJsx.jsx)(hd, { className: "w-3 h-3" }), (0, eqJsx.jsx)("span", { children: `${cost}` })] })
+                              isOwned ? (0, eqJsx.jsx)("span", { className: "text-[10px] font-bold uppercase text-emerald-300 shrink-0", children: id === STARTER_CHARACTER_ID ? "Starter" : "Terbuka" }) : (0, eqJsx.jsxs)("span", { className: "lock-badge shrink-0", children: [(0, eqJsx.jsx)(hd, { className: "w-3 h-3" }), cost] })
                             ]
                           }),
-                          (0, eqJsx.jsxs)("div", { className: "text-[11px] text-slate-400 tabular-nums", children: [ch.title, " \xB7 ", ch.maxHealth, " HP \xB7 ", ch.moveSpeed, " m/d"] }),
-                          (0, eqJsx.jsxs)("p", { className: "text-[11px] text-slate-300 leading-snug", children: [(0, eqJsx.jsx)("strong", { style: { color: ch.accentHex }, children: `${ch.skillName}: ` }), ch.skillSummary] })
+                          (0, eqJsx.jsxs)("div", { className: "text-[11px] text-slate-400 tabular-nums truncate", children: [ch.maxHealth, " HP \xB7 ", ch.moveSpeed, " m/d \xB7 ", ch.skillName] })
                         ]
                       })
                     ]
                   }),
                   isActive ? (0, eqJsx.jsxs)("div", {
-                    className: "min-h-[36px] px-3 py-1.5 rounded-lg bg-amber-500/18 border border-amber-400/50 text-amber-200 text-xs font-bold flex items-center justify-center gap-1.5",
-                    children: [(0, eqJsx.jsx)(dd, { className: "w-3.5 h-3.5 text-amber-300" }), (0, eqJsx.jsx)("span", { children: "Karakter Aktif" })]
+                    className: "min-h-[34px] px-3 py-1 rounded-lg bg-amber-500/18 border border-amber-400/50 text-amber-200 text-xs font-bold flex items-center justify-center gap-1.5",
+                    children: [(0, eqJsx.jsx)(dd, { className: "w-3.5 h-3.5 text-amber-300" }), (0, eqJsx.jsx)("span", { children: "Aktif" })]
                   }) : isOwned ? (0, eqJsx.jsx)("button", {
                     type: "button",
                     onClick: () => onBuyUnlock && onBuyUnlock("character", id),
-                    className: "min-h-[36px] px-3 py-1.5 rounded-lg ruins-btn-ghost hover:border-amber-400/60 text-slate-100 text-xs font-bold cursor-pointer",
-                    children: "Pakai Karakter"
+                    className: "min-h-[34px] px-3 py-1 rounded-lg ruins-btn-ghost text-slate-100 text-xs font-bold cursor-pointer",
+                    children: "Pakai"
                   }) : (0, eqJsx.jsxs)("button", {
                     type: "button",
                     onClick: () => onBuyUnlock && onBuyUnlock("character", id),
-                    className: `min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 tabular-nums transition-colors cursor-pointer ${canAfford ? "ruins-btn-gold" : "bg-slate-900 border border-slate-700/80 text-slate-400 hover:border-amber-500/45"}`,
+                    className: `min-h-[34px] px-3 py-1 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 tabular-nums cursor-pointer ${canAfford ? "ruins-btn-gold" : "bg-slate-900 border border-slate-700/80 text-slate-400"}`,
                     children: [
                       canAfford ? (0, eqJsx.jsx)(Vl, { className: "w-3.5 h-3.5" }) : (0, eqJsx.jsx)(hd, { className: "w-3.5 h-3.5 text-amber-300" }),
-                      (0, eqJsx.jsxs)("span", { children: ["Beli & Pakai \xB7 ", cost, " Shards"] })
-                    ]
-                  })
-                ]
-              }, id);
-            })
-          }),
-          tab === "pet" && (0, eqJsx.jsx)("div", {
-            className: "grid grid-cols-1 sm:grid-cols-2 gap-2.5",
-            children: fU.map((id) => {
-              let pt = di[id];
-              if (!pt) return null;
-              let isOwned = id === STARTER_PET_ID || ownedPets.has(id);
-              let isActive = selectedPet === id;
-              let cost = PET_SHOP_COSTS[id] || 0;
-              let canAfford = shards >= cost;
-              return (0, eqJsx.jsxs)("div", {
-                style: isActive ? { borderColor: pt.accentHex, boxShadow: `0 0 0 1px ${pt.accentHex}55` } : void 0,
-                className: `rounded-xl p-3 border flex flex-col justify-between gap-2.5 ${isActive ? "bg-slate-800/95" : isOwned ? "ruins-surface-inset" : "bg-slate-950/85 border-slate-800/90"}`,
-                children: [
-                  (0, eqJsx.jsxs)("div", {
-                    className: "flex items-start gap-2.5",
-                    children: [
-                      (0, eqJsx.jsx)("div", {
-                        className: `w-12 h-12 rounded-xl overflow-hidden border shrink-0 ${isOwned ? "" : "opacity-65"}`,
-                        style: { borderColor: isOwned ? pt.accentHex : "rgba(148,163,184,0.25)" },
-                        children: (0, eqJsx.jsx)(i1, { id, className: "w-full h-full" })
-                      }),
-                      (0, eqJsx.jsxs)("div", {
-                        className: "min-w-0 flex-1 space-y-1",
-                        children: [
-                          (0, eqJsx.jsxs)("div", {
-                            className: "flex items-center justify-between gap-1.5",
-                            children: [
-                              (0, eqJsx.jsx)("h3", { className: "font-display text-sm font-bold text-slate-50 truncate", children: pt.name }),
-                              isOwned ? (0, eqJsx.jsx)("span", { className: "text-[10px] font-bold uppercase tracking-wider text-emerald-300 shrink-0", children: id === STARTER_PET_ID ? "Starter" : "Terbuka" }) : (0, eqJsx.jsxs)("span", { className: "lock-badge shrink-0", children: [(0, eqJsx.jsx)(hd, { className: "w-3 h-3" }), (0, eqJsx.jsx)("span", { children: `${cost}` })] })
-                            ]
-                          }),
-                          (0, eqJsx.jsx)("div", { className: "text-[11px] text-slate-400", children: pt.role }),
-                          (0, eqJsx.jsx)("p", { className: "text-[11px] text-slate-300 leading-snug", children: pt.skillSummary })
-                        ]
-                      })
-                    ]
-                  }),
-                  isActive ? (0, eqJsx.jsxs)("div", {
-                    className: "min-h-[36px] px-3 py-1.5 rounded-lg bg-amber-500/18 border border-amber-400/50 text-amber-200 text-xs font-bold flex items-center justify-center gap-1.5",
-                    children: [(0, eqJsx.jsx)(dd, { className: "w-3.5 h-3.5 text-amber-300" }), (0, eqJsx.jsx)("span", { children: "Pet Aktif" })]
-                  }) : isOwned ? (0, eqJsx.jsx)("button", {
-                    type: "button",
-                    onClick: () => onBuyUnlock && onBuyUnlock("pet", id),
-                    className: "min-h-[36px] px-3 py-1.5 rounded-lg ruins-btn-ghost hover:border-amber-400/60 text-slate-100 text-xs font-bold cursor-pointer",
-                    children: "Pakai Pet"
-                  }) : (0, eqJsx.jsxs)("button", {
-                    type: "button",
-                    onClick: () => onBuyUnlock && onBuyUnlock("pet", id),
-                    className: `min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 tabular-nums transition-colors cursor-pointer ${canAfford ? "ruins-btn-gold" : "bg-slate-900 border border-slate-700/80 text-slate-400 hover:border-amber-500/45"}`,
-                    children: [
-                      canAfford ? (0, eqJsx.jsx)(Vl, { className: "w-3.5 h-3.5" }) : (0, eqJsx.jsx)(hd, { className: "w-3.5 h-3.5 text-amber-300" }),
-                      (0, eqJsx.jsxs)("span", { children: ["Beli & Pakai \xB7 ", cost, " Shards"] })
+                      (0, eqJsx.jsxs)("span", { children: ["Beli \xB7 ", cost] })
                     ]
                   })
                 ]
@@ -1154,55 +2086,159 @@ function ShopModal({ armory, initialTab = "character", selectedCharacter, select
               let canAfford = shards >= cost;
               return (0, eqJsx.jsxs)("div", {
                 style: isActive ? { borderColor: wp.colorHex, boxShadow: `0 0 0 1px ${wp.colorHex}55` } : void 0,
-                className: `rounded-xl p-3 border flex flex-col justify-between gap-2.5 ${isActive ? "bg-slate-800/95" : isOwned ? "ruins-surface-inset" : "bg-slate-950/85 border-slate-800/90"}`,
+                className: `rounded-xl p-2.5 border flex flex-col justify-between gap-2 ${isActive ? "bg-slate-800/95" : isOwned ? "ruins-surface-inset" : "bg-slate-950/85 border-slate-800/90"}`,
                 children: [
                   (0, eqJsx.jsxs)("div", {
-                    className: "flex items-start gap-2.5",
+                    className: "flex items-center gap-2.5",
                     children: [
                       (0, eqJsx.jsx)("div", {
-                        className: `w-12 h-12 rounded-xl overflow-hidden border shrink-0 ${isOwned ? "" : "opacity-65"}`,
+                        className: `w-11 h-11 rounded-xl overflow-hidden border shrink-0 ${isOwned ? "" : "opacity-65"}`,
                         style: { borderColor: isOwned ? wp.colorHex : "rgba(148,163,184,0.25)" },
                         children: (0, eqJsx.jsx)(n1, { id, className: "w-full h-full" })
                       }),
                       (0, eqJsx.jsxs)("div", {
-                        className: "min-w-0 flex-1 space-y-1",
+                        className: "min-w-0 flex-1 space-y-0.5",
                         children: [
                           (0, eqJsx.jsxs)("div", {
                             className: "flex items-center justify-between gap-1.5",
                             children: [
                               (0, eqJsx.jsx)("h3", { className: "font-display text-sm font-bold text-slate-50 truncate", children: wp.name }),
-                              isOwned ? (0, eqJsx.jsx)("span", { className: "text-[10px] font-bold uppercase tracking-wider text-emerald-300 shrink-0", children: id === STARTER_WEAPON_ID ? "Starter" : "Terbuka" }) : (0, eqJsx.jsxs)("span", { className: "lock-badge shrink-0", children: [(0, eqJsx.jsx)(hd, { className: "w-3 h-3" }), (0, eqJsx.jsx)("span", { children: `${cost}` })] })
+                              isOwned ? (0, eqJsx.jsx)("span", { className: "text-[10px] font-bold uppercase text-emerald-300 shrink-0", children: id === STARTER_WEAPON_ID ? "Starter" : "Terbuka" }) : (0, eqJsx.jsxs)("span", { className: "lock-badge shrink-0", children: [(0, eqJsx.jsx)(hd, { className: "w-3 h-3" }), cost] })
                             ]
                           }),
-                          (0, eqJsx.jsxs)("div", { className: "text-[11px] text-slate-400 tabular-nums", children: [wp.damage, " Dmg \xB7 ", wp.range, "m \xB7 ", wp.specialTitle] }),
-                          (0, eqJsx.jsxs)("p", { className: "text-[11px] text-slate-300 leading-snug", children: [(0, eqJsx.jsx)("strong", { style: { color: wp.colorHex }, children: `${wp.weaponSkillName}: ` }), wp.weaponSkillSummary] })
+                          (0, eqJsx.jsxs)("div", { className: "text-[11px] text-slate-400 tabular-nums truncate", children: [wp.damage, " Dmg \xB7 ", wp.range, "m \xB7 ", wp.weaponSkillName] })
                         ]
                       })
                     ]
                   }),
                   isActive ? (0, eqJsx.jsxs)("div", {
-                    className: "min-h-[36px] px-3 py-1.5 rounded-lg bg-amber-500/18 border border-amber-400/50 text-amber-200 text-xs font-bold flex items-center justify-center gap-1.5",
-                    children: [(0, eqJsx.jsx)(dd, { className: "w-3.5 h-3.5 text-amber-300" }), (0, eqJsx.jsx)("span", { children: "Senjata Aktif" })]
+                    className: "min-h-[34px] px-3 py-1 rounded-lg bg-amber-500/18 border border-amber-400/50 text-amber-200 text-xs font-bold flex items-center justify-center gap-1.5",
+                    children: [(0, eqJsx.jsx)(dd, { className: "w-3.5 h-3.5 text-amber-300" }), (0, eqJsx.jsx)("span", { children: "Aktif" })]
                   }) : isOwned ? (0, eqJsx.jsx)("button", {
                     type: "button",
                     onClick: () => onBuyUnlock && onBuyUnlock("weapon", id),
-                    className: "min-h-[36px] px-3 py-1.5 rounded-lg ruins-btn-ghost hover:border-amber-400/60 text-slate-100 text-xs font-bold cursor-pointer",
-                    children: "Pakai Senjata"
+                    className: "min-h-[34px] px-3 py-1 rounded-lg ruins-btn-ghost text-slate-100 text-xs font-bold cursor-pointer",
+                    children: "Pasang"
                   }) : (0, eqJsx.jsxs)("button", {
                     type: "button",
                     onClick: () => onBuyUnlock && onBuyUnlock("weapon", id),
-                    className: `min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 tabular-nums transition-colors cursor-pointer ${canAfford ? "ruins-btn-gold" : "bg-slate-900 border border-slate-700/80 text-slate-400 hover:border-amber-500/45"}`,
+                    className: `min-h-[34px] px-3 py-1 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 tabular-nums cursor-pointer ${canAfford ? "ruins-btn-gold" : "bg-slate-900 border border-slate-700/80 text-slate-400"}`,
                     children: [
                       canAfford ? (0, eqJsx.jsx)(Vl, { className: "w-3.5 h-3.5" }) : (0, eqJsx.jsx)(hd, { className: "w-3.5 h-3.5 text-amber-300" }),
-                      (0, eqJsx.jsxs)("span", { children: ["Beli & Pakai \xB7 ", cost, " Shards"] })
+                      (0, eqJsx.jsxs)("span", { children: ["Beli \xB7 ", cost] })
                     ]
                   })
                 ]
               }, id);
             })
           }),
+          tab === "pet" && (0, eqJsx.jsxs)("div", {
+            className: "space-y-2.5",
+            children: [
+              dragonEggState === "egg" && (0, eqJsx.jsxs)("div", {
+                className: "dragon-egg-card",
+                children: [
+                  (0, eqJsx.jsxs)("div", {
+                    className: "flex items-center gap-2.5 min-w-0",
+                    children: [
+                      (0, eqJsx.jsx)("div", { className: "w-11 h-11 rounded-xl overflow-hidden border border-amber-400/70 shrink-0", children: (0, eqJsx.jsx)(i1, { id: "baby_dragon", className: "w-full h-full" }) }),
+                      (0, eqJsx.jsxs)("div", {
+                        className: "min-w-0",
+                        children: [
+                          (0, eqJsx.jsx)("div", { className: "font-display text-xs font-bold text-amber-200 truncate", children: "Telur Naga Siap Menetas!" }),
+                          (0, eqJsx.jsx)("div", { className: "text-[11px] text-amber-100/80 leading-snug", children: "Hadiah menyegel Naga Iblis Lv.10. Tetaskan untuk membuka Naga Kecil." })
+                        ]
+                      })
+                    ]
+                  }),
+                  (0, eqJsx.jsxs)("button", {
+                    type: "button",
+                    onClick: () => onHatchDragonEgg && onHatchDragonEgg(),
+                    className: "dragon-egg-btn",
+                    children: [
+                      (0, eqJsx.jsx)(qi, { className: "w-3.5 h-3.5" }),
+                      (0, eqJsx.jsx)("span", { children: "Tetaskan Telur Naga" })
+                    ]
+                  })
+                ]
+              }),
+              (0, eqJsx.jsx)("div", {
+                className: "grid grid-cols-1 sm:grid-cols-2 gap-2.5",
+                children: fU.map((id) => {
+                  let pt = di[id];
+                  if (!pt) return null;
+                  let isOwned = id === STARTER_PET_ID || ownedPets.has(id);
+                  let isActive = selectedPet === id;
+                  let cost = PET_SHOP_COSTS[id] || 0;
+                  let canAfford = shards >= cost;
+                  let isEggPet = pt.unlockSource === "dragon_egg";
+                  let canHatch = isEggPet && !isOwned && dragonEggState === "egg";
+                  return (0, eqJsx.jsxs)("div", {
+                    style: isActive ? { borderColor: pt.accentHex, boxShadow: `0 0 0 1px ${pt.accentHex}55` } : void 0,
+                    className: `rounded-xl p-2.5 border flex flex-col justify-between gap-2 ${isActive ? "bg-slate-800/95" : isOwned ? "ruins-surface-inset" : canHatch ? "bg-amber-950/30 border-amber-400/65" : "bg-slate-950/85 border-slate-800/90"}`,
+                    children: [
+                      (0, eqJsx.jsxs)("div", {
+                        className: "flex items-center gap-2.5",
+                        children: [
+                          (0, eqJsx.jsx)("div", {
+                            className: `w-11 h-11 rounded-xl overflow-hidden border shrink-0 ${isOwned || canHatch ? "" : "opacity-65"}`,
+                            style: { borderColor: isOwned || canHatch ? pt.accentHex : "rgba(148,163,184,0.25)" },
+                            children: (0, eqJsx.jsx)(i1, { id, className: "w-full h-full" })
+                          }),
+                          (0, eqJsx.jsxs)("div", {
+                            className: "min-w-0 flex-1 space-y-0.5",
+                            children: [
+                              (0, eqJsx.jsxs)("div", {
+                                className: "flex items-center justify-between gap-1.5",
+                                children: [
+                                  (0, eqJsx.jsx)("h3", { className: "font-display text-sm font-bold text-slate-50 truncate", children: pt.name }),
+                                  isOwned ? (0, eqJsx.jsx)("span", { className: "text-[10px] font-bold uppercase text-emerald-300 shrink-0", children: id === STARTER_PET_ID ? "Starter" : "Terbuka" }) : canHatch ? (0, eqJsx.jsx)("span", { className: "text-[10px] font-bold uppercase text-amber-300 shrink-0", children: "Telur Siap" }) : isEggPet ? (0, eqJsx.jsxs)("span", { className: "lock-badge shrink-0", children: [(0, eqJsx.jsx)(hd, { className: "w-3 h-3" }), "Lv.10"] }) : (0, eqJsx.jsxs)("span", { className: "lock-badge shrink-0", children: [(0, eqJsx.jsx)(hd, { className: "w-3 h-3" }), cost] })
+                                ]
+                              }),
+                              (0, eqJsx.jsx)("div", { className: "text-[11px] text-slate-400 truncate", children: pt.role })
+                            ]
+                          })
+                        ]
+                      }),
+                      isActive ? (0, eqJsx.jsxs)("div", {
+                        className: "min-h-[34px] px-3 py-1 rounded-lg bg-amber-500/18 border border-amber-400/50 text-amber-200 text-xs font-bold flex items-center justify-center gap-1.5",
+                        children: [(0, eqJsx.jsx)(dd, { className: "w-3.5 h-3.5 text-amber-300" }), (0, eqJsx.jsx)("span", { children: "Aktif" })]
+                      }) : isOwned ? (0, eqJsx.jsx)("button", {
+                        type: "button",
+                        onClick: () => onBuyUnlock && onBuyUnlock("pet", id),
+                        className: "min-h-[34px] px-3 py-1 rounded-lg ruins-btn-ghost text-slate-100 text-xs font-bold cursor-pointer",
+                        children: "Pakai"
+                      }) : canHatch ? (0, eqJsx.jsxs)("button", {
+                        type: "button",
+                        onClick: () => onHatchDragonEgg && onHatchDragonEgg(),
+                        className: "min-h-[34px] px-3 py-1 rounded-lg ruins-btn-gold text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer",
+                        children: [
+                          (0, eqJsx.jsx)(qi, { className: "w-3.5 h-3.5" }),
+                          (0, eqJsx.jsx)("span", { children: "Tetaskan Telur Naga" })
+                        ]
+                      }) : isEggPet ? (0, eqJsx.jsxs)("div", {
+                        className: "min-h-[34px] px-3 py-1 rounded-lg bg-slate-900 border border-slate-800 text-slate-400 text-xs font-bold flex items-center justify-center gap-1.5",
+                        children: [
+                          (0, eqJsx.jsx)(hd, { className: "w-3.5 h-3.5 text-amber-300" }),
+                          (0, eqJsx.jsx)("span", { children: "Segel Naga Lv.10" })
+                        ]
+                      }) : (0, eqJsx.jsxs)("button", {
+                        type: "button",
+                        onClick: () => onBuyUnlock && onBuyUnlock("pet", id),
+                        className: `min-h-[34px] px-3 py-1 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 tabular-nums cursor-pointer ${canAfford ? "ruins-btn-gold" : "bg-slate-900 border border-slate-700/80 text-slate-400"}`,
+                        children: [
+                          canAfford ? (0, eqJsx.jsx)(Vl, { className: "w-3.5 h-3.5" }) : (0, eqJsx.jsx)(hd, { className: "w-3.5 h-3.5 text-amber-300" }),
+                          (0, eqJsx.jsxs)("span", { children: ["Beli \xB7 ", cost] })
+                        ]
+                      })
+                    ]
+                  }, id);
+                })
+              })
+            ]
+          }),
           tab === "equipment" && (0, eqJsx.jsx)("div", {
-            className: "space-y-3",
+            className: "space-y-2.5",
             children: EQUIPMENT_SLOTS.map((slot) => {
               let items = (EQUIPMENT_ITEMS_BY_SLOT[slot.id] || []).map((id) => EQUIPMENT_ITEMS[id]).filter(Boolean);
               return (0, eqJsx.jsxs)("div", {
@@ -1223,33 +2259,33 @@ function ShopModal({ armory, initialTab = "character", selectedCharacter, select
                       let canAfford = shards >= item.cost;
                       return (0, eqJsx.jsxs)("div", {
                         style: isEquipped ? { borderColor: item.accentHex, boxShadow: `0 0 0 1px ${item.accentHex}55` } : void 0,
-                        className: `rounded-xl p-2.5 border flex flex-col justify-between gap-2.5 ${isEquipped ? "bg-slate-800/95" : isOwned ? "ruins-surface-inset" : "bg-slate-950/85 border-slate-800/90"}`,
+                        className: `rounded-xl p-2.5 border flex flex-col justify-between gap-2 ${isEquipped ? "bg-slate-800/95" : isOwned ? "ruins-surface-inset" : "bg-slate-950/85 border-slate-800/90"}`,
                         children: [
                           (0, eqJsx.jsxs)("div", {
-                            className: "space-y-1.5",
+                            className: "space-y-1",
                             children: [
                               (0, eqJsx.jsxs)("div", {
-                                className: "flex items-center justify-between gap-1.5",
+                                className: "flex items-center justify-between gap-1",
                                 children: [
                                   (0, eqJsx.jsx)("span", { className: "font-display text-xs font-bold text-slate-50 leading-snug", children: item.name }),
-                                  isOwned ? (0, eqJsx.jsx)("span", { className: "w-2.5 h-2.5 rounded-full shrink-0", style: { backgroundColor: item.accentHex } }) : (0, eqJsx.jsxs)("span", { className: "lock-badge shrink-0", children: [(0, eqJsx.jsx)(hd, { className: "w-3 h-3" }), (0, eqJsx.jsx)("span", { children: item.cost })] })
+                                  isOwned ? (0, eqJsx.jsx)("span", { className: "w-2 h-2 rounded-full shrink-0", style: { backgroundColor: item.accentHex } }) : (0, eqJsx.jsxs)("span", { className: "lock-badge shrink-0", children: [(0, eqJsx.jsx)(hd, { className: "w-3 h-3" }), item.cost] })
                                 ]
                               }),
                               (0, eqJsx.jsx)("p", { className: "text-[11px] text-slate-300 leading-snug", children: item.effectText })
                             ]
                           }),
                           isEquipped ? (0, eqJsx.jsxs)("div", {
-                            className: "min-h-[34px] px-2.5 py-1 rounded-lg bg-amber-500/18 border border-amber-400/50 text-amber-200 text-[11px] font-bold flex items-center justify-center gap-1",
-                            children: [(0, eqJsx.jsx)(dd, { className: "w-3.5 h-3.5 text-amber-300" }), (0, eqJsx.jsx)("span", { children: "Terpasang" })]
+                            className: "min-h-[32px] px-2.5 py-1 rounded-lg bg-amber-500/18 border border-amber-400/50 text-amber-200 text-[11px] font-bold flex items-center justify-center gap-1",
+                            children: [(0, eqJsx.jsx)(dd, { className: "w-3.5 h-3.5 text-amber-300" }), (0, eqJsx.jsx)("span", { children: "Aktif" })]
                           }) : isOwned ? (0, eqJsx.jsx)("button", {
                             type: "button",
                             onClick: () => onEquipItem(item.slot, item.id),
-                            className: "min-h-[34px] px-2.5 py-1 rounded-lg ruins-btn-ghost hover:border-amber-400/60 text-slate-100 text-[11px] font-bold cursor-pointer",
+                            className: "min-h-[32px] px-2.5 py-1 rounded-lg ruins-btn-ghost text-slate-100 text-[11px] font-bold cursor-pointer",
                             children: "Pasang"
                           }) : (0, eqJsx.jsxs)("button", {
                             type: "button",
                             onClick: () => onBuyItem(item.id),
-                            className: `min-h-[34px] px-2.5 py-1 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1 tabular-nums transition-colors cursor-pointer ${canAfford ? "ruins-btn-gold" : "bg-slate-900 border border-slate-700/80 text-slate-400 hover:border-amber-500/45"}`,
+                            className: `min-h-[32px] px-2.5 py-1 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1 tabular-nums cursor-pointer ${canAfford ? "ruins-btn-gold" : "bg-slate-900 border border-slate-700/80 text-slate-400"}`,
                             children: [
                               canAfford ? (0, eqJsx.jsx)(Vl, { className: "w-3 h-3" }) : (0, eqJsx.jsx)(hd, { className: "w-3 h-3 text-amber-300" }),
                               (0, eqJsx.jsxs)("span", { children: ["Beli \xB7 ", item.cost] })
@@ -1264,30 +2300,30 @@ function ShopModal({ armory, initialTab = "character", selectedCharacter, select
             })
           }),
           tab === "passives" && (0, eqJsx.jsx)("div", {
-            className: "space-y-2.5",
+            className: "space-y-2",
             children: SHOP_PASSIVES.map((passive) => {
               let lv = Math.max(0, Math.min(passive.maxLevel, Number(passives[passive.id]) || 0));
               let nextCost = getShopPassiveCost(passive.id, lv);
               let isMax = nextCost === null;
               let canAfford = !isMax && shards >= nextCost;
               return (0, eqJsx.jsxs)("div", {
-                className: "rounded-xl ruins-surface-inset p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3",
+                className: "rounded-xl ruins-surface-inset p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5",
                 children: [
                   (0, eqJsx.jsxs)("div", {
-                    className: "space-y-1.5 flex-1 min-w-0",
+                    className: "space-y-1 flex-1 min-w-0",
                     children: [
                       (0, eqJsx.jsxs)("div", {
                         className: "flex items-center justify-between gap-2",
                         children: [
                           (0, eqJsx.jsx)("h3", { className: "font-display text-sm font-bold text-slate-100", children: passive.name }),
-                          (0, eqJsx.jsxs)("span", { className: "text-xs font-bold tabular-nums", style: { color: passive.accentHex }, children: ["Lv. ", lv, "/", passive.maxLevel] })
+                          (0, eqJsx.jsxs)("span", { className: "text-xs font-bold tabular-nums", style: { color: passive.accentHex }, children: ["Lv.", lv, "/", passive.maxLevel] })
                         ]
                       }),
-                      (0, eqJsx.jsx)("p", { className: "text-xs text-slate-300 leading-snug", children: passive.effectText }),
+                      (0, eqJsx.jsx)("p", { className: "text-xs text-slate-300", children: passive.effectText }),
                       (0, eqJsx.jsx)("div", {
-                        className: "flex items-center gap-1.5 pt-0.5",
+                        className: "flex items-center gap-1 pt-0.5",
                         children: Array.from({ length: passive.maxLevel }).map((_, idx) => (0, eqJsx.jsx)("span", {
-                          className: `h-1.5 w-8 rounded-sm ${idx < lv ? "" : "bg-slate-800"}`,
+                          className: `h-1.5 w-7 rounded-sm ${idx < lv ? "" : "bg-slate-800"}`,
                           style: idx < lv ? { backgroundColor: passive.accentHex } : void 0
                         }, idx))
                       })
@@ -1297,10 +2333,10 @@ function ShopModal({ armory, initialTab = "character", selectedCharacter, select
                     type: "button",
                     disabled: isMax,
                     onClick: () => !isMax && onBuyPassive(passive.id),
-                    className: `min-h-[40px] px-4 py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shrink-0 tabular-nums transition-colors ${isMax ? "bg-slate-900 border border-emerald-500/35 text-emerald-300 cursor-default" : canAfford ? "ruins-btn-gold cursor-pointer" : "bg-slate-900 border border-slate-700/80 text-slate-400 hover:border-amber-500/45 cursor-pointer"}`,
+                    className: `min-h-[38px] px-4 py-1.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shrink-0 tabular-nums ${isMax ? "bg-slate-900 border border-emerald-500/35 text-emerald-300 cursor-default" : canAfford ? "ruins-btn-gold cursor-pointer" : "bg-slate-900 border border-slate-700/80 text-slate-400 cursor-pointer"}`,
                     children: [
                       isMax ? (0, eqJsx.jsx)(dd, { className: "w-3.5 h-3.5" }) : canAfford ? (0, eqJsx.jsx)(Zo, { className: "w-3.5 h-3.5" }) : (0, eqJsx.jsx)(hd, { className: "w-3.5 h-3.5 text-amber-300" }),
-                      (0, eqJsx.jsx)("span", { children: isMax ? "Maksimal" : `Upgrade \xB7 ${nextCost}` })
+                      (0, eqJsx.jsx)("span", { children: isMax ? "Maks" : `Upgrade \xB7 ${nextCost}` })
                     ]
                   })
                 ]
@@ -1308,16 +2344,16 @@ function ShopModal({ armory, initialTab = "character", selectedCharacter, select
             })
           }),
           (0, eqJsx.jsxs)("div", {
-            className: "flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 pt-2.5 border-t border-slate-800/85",
+            className: "flex items-center justify-between gap-2 pt-2 border-t border-slate-800/85",
             children: [
-              (0, eqJsx.jsx)("div", { className: "text-[11px] text-slate-400 tabular-nums", children: "Perolehan Shards: Relik +20 \xB7 Penjaga +15 \xB7 Boss +50 \xB7 Ronde +75+" }),
+              (0, eqJsx.jsx)("div", { className: "text-[11px] text-slate-400 tabular-nums truncate", children: "Shards: Relik +20 \xB7 Mob +15 \xB7 Boss +50" }),
               (0, eqJsx.jsxs)("button", {
                 type: "button",
                 onClick: onOpenEquipment,
-                className: "min-h-[40px] px-5 py-2 rounded-xl ruins-btn-gold font-display text-xs font-bold flex items-center justify-center gap-1.5 shrink-0 cursor-pointer",
+                className: "min-h-[38px] px-4 py-1.5 rounded-xl ruins-btn-gold font-display text-xs font-bold flex items-center justify-center gap-1.5 shrink-0 cursor-pointer",
                 children: [
                   (0, eqJsx.jsx)(Ts, { className: "w-3.5 h-3.5" }),
-                  (0, eqJsx.jsx)("span", { children: "Atur Equipment" })
+                  (0, eqJsx.jsx)("span", { children: "Equipment" })
                 ]
               })
             ]

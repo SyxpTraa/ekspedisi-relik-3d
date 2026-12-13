@@ -24,7 +24,9 @@ import {
   getTerrainHeight as Vt,
   markSharedResource as _markShared,
   getCarvedStoneTexture,
-  getGoldMetalTexture
+  getGoldMetalTexture,
+  getDragonScaleTexture,
+  getArmorPlateTexture
 } from "./world.js";
 import {
   createPlayerCharacter as Am,
@@ -243,20 +245,21 @@ function HL(t) {
   return A.position.z = 0.01, E.add(C, A), e.add(E), e.visible = false, { root: e, bodyGroup: a, leftArmPivot: d, rightArmPivot: g, leftLegPivot: c, rightLegPivot: u, coreMat: s, hpBarGroup: E, hpFillMesh: A, active: false, hp: 10, maxHp: 10, timer: 0, attackCooldown: 0, swingAnimTimer: 0, hitFlashTimer: 0 };
 }
 function Zy(t, e = "ember_fox") {
-  let a = di[e], n = new Ne(), i = new Ne();
+  let a = di[e] || di.ember_fox, n = new Ne(), i = new Ne();
   n.add(i);
-  let o = new qe({ color: a.bodyColor, roughness: 0.45, metalness: 0.35 }), s = new qe({ color: a.coreColor, emissive: a.coreColor, emissiveIntensity: 1.25, roughness: 0.2, metalness: 0.15 }), l = new qe({ color: 16498468, roughness: 0.25, metalness: 0.85 }), c = new qe({ color: 3868516, emissive: 8917815, emissiveIntensity: 0.45, roughness: 0.55, metalness: 0.15, side: la }), u = new qe({ color: 16708338, emissive: 16622767, emissiveIntensity: 0.4, roughness: 0.2 }), h = new T(new En(0.24, 0), o);
+  let _scaleTex = getDragonScaleTexture(4);
+  let o = new qe({ color: a.bodyColor, roughness: 0.45, metalness: 0.35, flatShading: true }), s = new qe({ color: a.coreColor, emissive: a.coreColor, emissiveIntensity: 1.25, roughness: 0.2, metalness: 0.15, flatShading: true }), l = new qe({ color: 16498468, roughness: 0.25, metalness: 0.85, flatShading: true }), c = new qe({ color: 3868516, emissive: 8917815, emissiveIntensity: 0.45, roughness: 0.55, metalness: 0.15, side: la }), u = new qe({ color: 16708338, emissive: 16622767, emissiveIntensity: 0.4, roughness: 0.2 }), h = new T(new En(0.24, 0), o);
   h.castShadow = !t, i.add(h);
   let p = new T(new Ma(0.11, 0), s);
   p.position.set(0, 0.04, 0.2), i.add(p);
   let f = new We(0.28, 0.05, 0.17), m = new Ne();
   m.position.set(-0.22, 0.06, 0);
   let M = new T(f, s);
-  M.position.x = -0.15, m.add(M), m.visible = e !== "shadow_bat", i.add(m);
+  M.position.x = -0.15, m.add(M), m.visible = e !== "shadow_bat" && e !== "baby_dragon", i.add(m);
   let w = new Ne();
   w.position.set(0.22, 0.06, 0);
   let x = new T(f, s);
-  x.position.x = 0.15, w.add(x), w.visible = e !== "shadow_bat", i.add(w);
+  x.position.x = 0.15, w.add(x), w.visible = e !== "shadow_bat" && e !== "baby_dragon", i.add(w);
   let d = new T(new ln(0.36, 0.02, 8, 24), l);
   d.rotation.x = Math.PI / 2, i.add(d);
   let g = new Ne(), S = new Ut(0.075, 0.22, 5), E = new T(S, o);
@@ -315,13 +318,73 @@ function Zy(t, e = "ember_fox") {
   let qt = new T(new We(0.46, 0.018, 0.24), c);
   qt.position.set(0.24, 0.02, -0.05), qt.rotation.z = -0.14;
   let jt = new T(new Ut(0.065, 0.24, 4), s);
-  return jt.rotation.z = -Math.PI / 2.2, jt.position.set(0.48, 0.12, -0.02), Wt.add(Qt, qt, jt), ie.add(Se, W, fe, Re, Pe, Ue, ee, Wt), ie.visible = e === "shadow_bat", i.add(ie), { root: n, bodyGroup: i, leftWingPivot: m, rightWingPivot: w, batLeftWingPivot: ee, batRightWingPivot: Wt, haloRing: d, bodyMat: o, coreMat: s, foxPartsGroup: g, owlPartsGroup: N, wispPartsGroup: z, batPartsGroup: ie };
+  jt.rotation.z = -Math.PI / 2.2, jt.position.set(0.48, 0.12, -0.02), Wt.add(Qt, qt, jt), ie.add(Se, W, fe, Re, Pe, Ue, ee, Wt), ie.visible = e === "shadow_bat", i.add(ie);
+
+  // 5) Naga Kecil (Baby Dragon Pet — ditetaskan dari Telur Naga Level 10)
+  let dragonPartsGroup = new Ne();
+  let drScaleMat = new qe({ color: 0xb91c1c, map: _scaleTex, roughness: 0.42, metalness: 0.34, flatShading: true });
+  let drBellyMat = new qe({ color: 0xf59e0b, roughness: 0.5, metalness: 0.24, flatShading: true });
+  let drMembraneMat = new qe({ color: 0xea580c, emissive: 0x991b1b, emissiveIntensity: 0.45, roughness: 0.55, side: la });
+  let drSnout = new T(new We(0.19, 0.13, 0.26), drScaleMat);
+  drSnout.position.set(0, 0.02, 0.25);
+  let drBelly = new T(new We(0.2, 0.12, 0.3), drBellyMat);
+  drBelly.position.set(0, -0.14, 0.02);
+  let drHornGeo = new Ut(0.048, 0.24, 5);
+  let drHornL = new T(drHornGeo, l);
+  drHornL.position.set(-0.11, 0.26, -0.02);
+  drHornL.rotation.set(-0.55, 0, 0.34);
+  let drHornR = new T(drHornGeo, l);
+  drHornR.position.set(0.11, 0.26, -0.02);
+  drHornR.rotation.set(-0.55, 0, -0.34);
+  let drEyeGeo = new Ma(0.042, 0);
+  let drEyeL = new T(drEyeGeo, s);
+  drEyeL.position.set(-0.085, 0.09, 0.23);
+  let drEyeR = new T(drEyeGeo, s);
+  drEyeR.position.set(0.085, 0.09, 0.23);
+  let drSpineGeo = new Ut(0.04, 0.14, 4);
+  for (let sp = 0; sp < 3; sp++) {
+    let spine = new T(drSpineGeo, l);
+    spine.position.set(0, 0.24 - sp * 0.04, -0.06 - sp * 0.12);
+    spine.rotation.x = -0.38;
+    dragonPartsGroup.add(spine);
+  }
+  let drTail = new T(new kt(0.038, 0.09, 0.46, 6), drScaleMat);
+  drTail.rotation.x = Math.PI / 2.2;
+  drTail.position.set(0, -0.02, -0.36);
+  let drTailTip = new T(new Ut(0.075, 0.18, 4), s);
+  drTailTip.rotation.x = -Math.PI / 2;
+  drTailTip.position.set(0, -0.04, -0.62);
+  const buildDragonPetWing = (side) => {
+    let pivot = new Ne();
+    pivot.position.set(side * 0.19, 0.09, -0.02);
+    let spar = new T(new We(0.42, 0.038, 0.045), l);
+    spar.position.set(side * 0.21, 0.08, 0);
+    spar.rotation.z = side * 0.24;
+    let mem = new T(new We(0.52, 0.02, 0.3), drMembraneMat);
+    mem.position.set(side * 0.26, 0.02, -0.07);
+    mem.rotation.z = side * 0.16;
+    mem.rotation.y = -side * 0.18;
+    let claw = new T(new Ut(0.045, 0.15, 4), l);
+    claw.position.set(side * 0.42, 0.14, 0.03);
+    claw.rotation.z = -side * 1.1;
+    pivot.add(spar, mem, claw);
+    return pivot;
+  };
+  let dragonLeftWingPivot = buildDragonPetWing(-1);
+  let dragonRightWingPivot = buildDragonPetWing(1);
+  dragonPartsGroup.add(drSnout, drBelly, drHornL, drHornR, drEyeL, drEyeR, drTail, drTailTip, dragonLeftWingPivot, dragonRightWingPivot);
+  dragonPartsGroup.visible = e === "baby_dragon";
+  i.add(dragonPartsGroup);
+
+  return { root: n, bodyGroup: i, leftWingPivot: m, rightWingPivot: w, batLeftWingPivot: ee, batRightWingPivot: Wt, dragonLeftWingPivot, dragonRightWingPivot, haloRing: d, bodyMat: o, coreMat: s, foxPartsGroup: g, owlPartsGroup: N, wispPartsGroup: z, batPartsGroup: ie, dragonPartsGroup };
 }
 function jy(t, e) {
-  let a = di[e];
+  let a = di[e] || di.ember_fox;
   t.bodyMat.color.setHex(a.bodyColor), t.coreMat.color.setHex(a.coreColor), t.coreMat.emissive.setHex(a.coreColor);
   let n = e === "shadow_bat";
-  t.leftWingPivot.visible = !n, t.rightWingPivot.visible = !n, t.foxPartsGroup.visible = e === "ember_fox", t.owlPartsGroup.visible = e === "frost_owl", t.wispPartsGroup.visible = e === "emerald_wisp", t.batPartsGroup.visible = n;
+  let isDr = e === "baby_dragon";
+  t.leftWingPivot.visible = !n && !isDr, t.rightWingPivot.visible = !n && !isDr, t.foxPartsGroup.visible = e === "ember_fox", t.owlPartsGroup.visible = e === "frost_owl", t.wispPartsGroup.visible = e === "emerald_wisp", t.batPartsGroup.visible = n;
+  if (t.dragonPartsGroup) t.dragonPartsGroup.visible = isDr;
 }
 var _sentinelShared = null;
 function _getSentinelShared() {
@@ -370,10 +433,10 @@ function NL(t, e, a, n, i = false, o = 4, s = i ? "boss" : "sentinel", l = "stan
   let m = s === "pyromancer" ? 0xd97706 : s === "juggernaut" ? 0xb45309 : s === "storm_wisp" ? 0x0284c7 : 0x64748b;
   let M = s === "pyromancer" ? 0xfb923c : s === "juggernaut" ? 0xf59e0b : s === "storm_wisp" ? 0x22d3ee : 0xf43f5e;
   s === "boss" && (l === "demon_guardian" ? (f = 2755092, m = 10033947, M = 16007006) : l === "twin_golem" ? c === "right" ? (f = 1977641, m = 1096065, M = 3462041) : (f = 3875353, m = 14251782, M = 16096779) : l === "serpent_demon" ? (f = 1189408, m = 8266446, M = 1096065) : l === "forest_giant" ? (f = 2694420, m = 1467700, M = 4906624) : l === "demon_dragon" ? (f = 2360588, m = 12131356, M = 16498468) : l === "ice_yeti" ? (f = 1981023, m = 9684477, M = 3718648) : l === "frost_queen" ? (f = 1973067, m = 6809849, M = 12248829) : l === "ice_wyrm" ? (f = 805486, m = 3718648, M = 14742270) : l === "aether_valkyrie" ? (f = 3868516, m = 15381256, M = 15235577) : l === "sky_architect" ? (f = 1973067, m = 16498468, M = 12616956) : (f = 0x291d2e, m = 0xd97706, M = 0xfbbf24));
-  let _sentStoneTex = getCarvedStoneTexture(4), _sentGoldTex = getGoldMetalTexture(4);
-  let w = new qe({ color: f, map: _sentStoneTex, roughness: s === "storm_wisp" || l === "frost_queen" || l === "ice_wyrm" ? 0.34 : 0.66, metalness: s === "juggernaut" || l === "aether_valkyrie" || l === "sky_architect" ? 0.64 : 0.38, flatShading: true });
-  let x = new qe({ color: m, map: _sentGoldTex, roughness: s === "sentinel" || l === "forest_giant" || l === "twin_golem" ? 0.44 : 0.32, metalness: s === "sentinel" || l === "forest_giant" ? 0.58 : 0.72, flatShading: true });
-  let stoneShardMat = new qe({ color: 0x475569, map: _sentStoneTex, roughness: 0.78, metalness: 0.2, flatShading: true });
+  let _sentStoneTex = getCarvedStoneTexture(4), _sentGoldTex = getGoldMetalTexture(4), _sentArmorTex = getArmorPlateTexture(4), _sentScaleTex = getDragonScaleTexture(4);
+  let w = new qe({ color: f, map: s === "juggernaut" ? _sentArmorTex : l === "demon_dragon" || l === "serpent_demon" || l === "ice_wyrm" ? _sentScaleTex : _sentStoneTex, roughness: s === "storm_wisp" || l === "frost_queen" || l === "ice_wyrm" ? 0.34 : s === "juggernaut" ? 0.42 : 0.64, metalness: s === "juggernaut" || l === "aether_valkyrie" || l === "sky_architect" ? 0.68 : 0.42, flatShading: true });
+  let x = new qe({ color: m, map: s === "juggernaut" ? _sentArmorTex : _sentGoldTex, roughness: s === "sentinel" || l === "forest_giant" || l === "twin_golem" ? 0.42 : 0.3, metalness: s === "sentinel" || l === "forest_giant" ? 0.62 : 0.76, flatShading: true });
+  let stoneShardMat = new qe({ color: 0x475569, map: _sentStoneTex, roughness: 0.76, metalness: 0.22, flatShading: true });
   let d = new qe({ color: M, emissive: M, emissiveIntensity: 1.75, roughness: 0.16, metalness: 0.18, flatShading: true });
   let ringGlowMat = new sa({ color: M, transparent: true, opacity: 0.52, side: la, depthWrite: false, blending: pm });
   let g = new Ne();
@@ -659,8 +722,8 @@ function NL(t, e, a, n, i = false, o = 4, s = i ? "boss" : "sentinel", l = "stan
     let Nt = new T(new En(0.36, 0), W), It = new T(ae, de), zt = new T(Ca, Se);
     zt.castShadow = !n, b.add(Nt, It, zt), p.add(b);
   } else if (s === "boss" && l === "demon_dragon") {
-    H = 3.5;
-    let de = new qe({ color: 4524554, roughness: 0.44, metalness: 0.34 }), Se = new qe({ color: 10033947, roughness: 0.48, metalness: 0.28 }), W = new qe({ color: 988970, roughness: 0.28, metalness: 0.78 }), pe = new qe({ color: 12131356, emissive: 8330525, emissiveIntensity: 0.42, roughness: 0.65, side: la }), fe = new kt(0.18, 0.14, 0.76, 7);
+    H = 3.7;
+    let de = new qe({ color: 0x5c1922, map: _sentScaleTex, roughness: 0.4, metalness: 0.36, flatShading: true }), Se = new qe({ color: 0x991b1b, map: _sentScaleTex, roughness: 0.44, metalness: 0.32, flatShading: true }), W = new qe({ color: 0x1e293b, map: _sentArmorTex, roughness: 0.28, metalness: 0.8, flatShading: true }), pe = new qe({ color: 0xb91c1c, emissive: 0x7f1d1d, emissiveIntensity: 0.48, roughness: 0.62, side: la }), fe = new kt(0.18, 0.14, 0.76, 7);
     fe.translate(0, -0.38, 0);
     let Re = new We(0.28, 0.16, 0.4);
     Re.translate(0, -0.78, 0.08);
@@ -673,56 +736,59 @@ function NL(t, e, a, n, i = false, o = 4, s = i ? "boss" : "sentinel", l = "stan
       return I.add(R, me), p.add(I), I;
     };
     _ = K(-0.44, 0.56), N = K(0.44, 0.56), K(-0.46, -0.58), K(0.46, -0.58);
-    let Pe = new T(new kt(0.54, 0.64, 2.05, 10), de);
+    let Pe = new T(new kt(0.56, 0.66, 2.12, 10), de);
     Pe.rotation.x = Math.PI / 2, Pe.position.set(0, 1.06, 0), Pe.castShadow = !n, p.add(Pe);
-    let Ue = new T(new We(0.64, 0.24, 1.68), d);
+    let Ue = new T(new We(0.66, 0.24, 1.72), d);
     Ue.position.set(0, 0.66, 0.04), p.add(Ue);
-    let ee = new Ut(0.1, 0.34, 5);
-    for (let It = 0; It < 4; It++) {
+    let ee = new Ut(0.11, 0.38, 5);
+    for (let It = 0; It < 5; It++) {
       let zt = new T(ee, W);
-      zt.position.set(0, 1.66, 0.58 - It * 0.44), zt.rotation.x = -0.34, p.add(zt);
+      zt.position.set(0, 1.68, 0.68 - It * 0.38), zt.rotation.x = -0.36, p.add(zt);
     }
-    let Ge = new T(new kt(0.28, 0.42, 1.15, 8), Se);
+    let Ge = new T(new kt(0.28, 0.44, 1.18, 8), Se);
     Ge.position.set(0, 1.72, 1.04), Ge.rotation.x = 0.55, Ge.castShadow = !n, p.add(Ge);
     let nt = new Ne();
     nt.position.set(0, 2.28, 1.38), p.add(nt);
-    let rt = new T(new We(0.54, 0.4, 0.72), de);
+    let rt = new T(new We(0.56, 0.42, 0.74), de);
     rt.castShadow = !n, nt.add(rt);
-    let Wt = new T(new We(0.36, 0.24, 0.54), Se);
-    Wt.position.set(0, -0.02, 0.52), nt.add(Wt);
-    let Qt = new Ma(0.075, 0), qt = new T(Qt, d);
-    qt.position.set(-0.24, 0.1, 0.22);
+    let Wt = new T(new We(0.38, 0.24, 0.56), Se);
+    Wt.position.set(0, -0.02, 0.54), nt.add(Wt);
+    let Qt = new Ma(0.082, 0), qt = new T(Qt, d);
+    qt.position.set(-0.24, 0.11, 0.22);
     let jt = new T(Qt, d);
-    jt.position.set(0.24, 0.1, 0.22), nt.add(qt, jt);
-    let fa = new Ut(0.11, 0.85, 6), at = new T(fa, W);
-    at.position.set(-0.24, 0.38, -0.28), at.rotation.x = -0.92, at.rotation.z = 0.28;
+    jt.position.set(0.24, 0.11, 0.22), nt.add(qt, jt);
+    let fa = new Ut(0.12, 0.92, 6), at = new T(fa, W);
+    at.position.set(-0.26, 0.4, -0.28), at.rotation.x = -0.92, at.rotation.z = 0.3;
     let ze = new T(fa, W);
-    ze.position.set(0.24, 0.38, -0.28), ze.rotation.x = -0.92, ze.rotation.z = -0.28;
-    let Be = new Ut(0.06, 0.42, 5), ha = new T(Be, d);
-    ha.position.set(-0.2, 0.24, 0.08), ha.rotation.x = -0.65, ha.rotation.z = 0.35;
+    ze.position.set(0.26, 0.4, -0.28), ze.rotation.x = -0.92, ze.rotation.z = -0.3;
+    let Be = new Ut(0.065, 0.45, 5), ha = new T(Be, d);
+    ha.position.set(-0.21, 0.25, 0.08), ha.rotation.x = -0.65, ha.rotation.z = 0.35;
     let ae = new T(Be, d);
-    ae.position.set(0.2, 0.24, 0.08), ae.rotation.x = -0.65, ae.rotation.z = -0.35, nt.add(at, ze, ha, ae), k = new Ne(), k.position.set(0, -0.1, 0.14);
-    let Ca = new T(new We(0.32, 0.13, 0.66), W);
+    ae.position.set(0.21, 0.25, 0.08), ae.rotation.x = -0.65, ae.rotation.z = -0.35, nt.add(at, ze, ha, ae), k = new Ne(), k.position.set(0, -0.1, 0.14);
+    let Ca = new T(new We(0.34, 0.13, 0.68), W);
     Ca.position.set(0, -0.05, 0.32);
-    let ga = new T(new Ma(0.14, 0), d);
+    let ga = new T(new Ma(0.15, 0), d);
     ga.position.set(0, 0.04, 0.42), k.add(Ca, ga), nt.add(k);
     let ra = (It) => {
       let zt = new Ne();
-      zt.position.set(It * 0.48, 1.48, 0.28);
-      let I = new T(new We(1.48, 0.11, 0.14), W);
-      I.position.set(It * 0.74, 0.18, 0), I.rotation.z = It * 0.18, I.castShadow = !n;
-      let R = new T(new We(1.38, 0.09, 0.12), W);
-      R.position.set(It * 1.94, 0.12, -0.22), R.rotation.z = -It * 0.16, R.rotation.y = It * 0.34, R.castShadow = !n;
-      let me = new T(new We(1.44, 0.04, 1.22), pe);
-      me.position.set(It * 0.74, 0.1, -0.54), me.rotation.z = It * 0.16;
-      let ot = new T(new We(1.34, 0.04, 1.02), pe);
-      return ot.position.set(It * 1.9, 0.04, -0.7), ot.rotation.z = -It * 0.14, ot.rotation.y = It * 0.34, zt.add(I, R, me, ot), zt;
+      zt.position.set(It * 0.48, 1.52, 0.3);
+      let I = new T(new We(1.72, 0.12, 0.15), W);
+      I.position.set(It * 0.86, 0.2, 0), I.rotation.z = It * 0.18, I.castShadow = !n;
+      let wingClaw = new T(new Ut(0.08, 0.36, 4), d);
+      wingClaw.position.set(It * 1.66, 0.36, 0.08);
+      wingClaw.rotation.set(0.3, 0, -It * 0.45);
+      let R = new T(new We(1.58, 0.09, 0.13), W);
+      R.position.set(It * 2.26, 0.12, -0.24), R.rotation.z = -It * 0.18, R.rotation.y = It * 0.34, R.castShadow = !n;
+      let me = new T(new We(1.68, 0.04, 1.38), pe);
+      me.position.set(It * 0.86, 0.1, -0.6), me.rotation.z = It * 0.16;
+      let ot = new T(new We(1.54, 0.04, 1.16), pe);
+      return ot.position.set(It * 2.2, 0.04, -0.78), ot.rotation.z = -It * 0.16, ot.rotation.y = It * 0.34, zt.add(I, wingClaw, R, me, ot), zt;
     };
     S = ra(-1), E = ra(1), p.add(S, E), C = new Ne(), C.position.set(0, 1.02, -0.96);
-    let Ze = new T(new kt(0.16, 0.38, 1.65, 8), de);
-    Ze.rotation.x = Math.PI / 2, Ze.position.set(0, -0.06, -0.78), Ze.castShadow = !n;
-    let Nt = new T(new Ut(0.24, 0.62, 4), d);
-    Nt.rotation.x = -Math.PI / 2, Nt.position.set(0, -0.06, -1.72), C.add(Ze, Nt), p.add(C);
+    let Ze = new T(new kt(0.16, 0.38, 1.75, 8), de);
+    Ze.rotation.x = Math.PI / 2, Ze.position.set(0, -0.06, -0.82), Ze.castShadow = !n;
+    let Nt = new T(new Ut(0.26, 0.66, 4), d);
+    Nt.rotation.x = -Math.PI / 2, Nt.position.set(0, -0.06, -1.8), C.add(Ze, Nt), p.add(C);
   } else if (s === "boss" && l === "ice_yeti") {
     H = 3.35;
     let de = new qe({ color: 14870768, roughness: 0.85, metalness: 0.08 }), Se = new qe({ color: 8246268, emissive: 165063, emissiveIntensity: 0.38, roughness: 0.18, metalness: 0.35 }), W = new kt(0.24, 0.21, 0.74, 8);
@@ -919,12 +985,18 @@ function NL(t, e, a, n, i = false, o = 4, s = i ? "boss" : "sentinel", l = "stan
   z.position.z = 0.01, se.add(z), se.visible = i, u.add(se);
   let Y = new T(sh.baseRingGeo, new sa({ color: M, transparent: true, opacity: i ? 0.62 : 0.38, side: la, depthWrite: false, blending: pm }));
   Y.rotation.x = -Math.PI / 2, Y.position.y = 0.06, u.add(Y);
+  let flightShadowMat = new sa({ color: 0x050811, transparent: true, opacity: i ? 0.42 : 0.3, depthWrite: false });
+  let flightShadowMesh = new T(new THREE.CircleGeometry(i ? 1.35 : 0.72, 16), flightShadowMat);
+  flightShadowMesh.rotation.x = -Math.PI / 2;
+  flightShadowMesh.position.y = 0.035;
+  u.add(flightShadowMesh);
   let $ = new sa({ color: i ? 0xf43f5e : M, transparent: true, opacity: 0.62, side: la, depthWrite: false, blending: pm });
   let ie = new T(sh.telegraphInnerGeo, $);
   let ieBorder = new T(sh.telegraphBorderGeo, sh.telegraphBorderMat);
   ieBorder.position.z = 0.015;
   ie.add(ieBorder);
-  return ie.rotation.x = -Math.PI / 2, ie.position.y = 0.11, ie.visible = false, u.add(ie), { root: u, body: p, pauldronRing: g, orbitRingMesh, orbitShards, coreEyeGroup, ringGlowMat, visorMat: d, coreMat: w, hpBarGroup: se, hpFillMesh: z, telegraphMesh: ie, telegraphMat: $, archetype: s, bossVariant: l, baseCoreColor: f, baseVisorColor: M, wingLeftPivot: S, wingRightPivot: E, tailPivot: C, armLeftPivot: A, armRightPivot: b, legLeftPivot: _, legRightPivot: N, jawPivot: k, isBoss: i, enraged: false, strafeDir: Math.random() < 0.5 ? -1 : 1, hp: o, maxHp: o, defeated: false, respawnTimer: 0, hitFlashTimer: 0, knockVelX: 0, knockVelZ: 0, chargeVelX: 0, chargeVelZ: 0, chargeTimer: 0, homeX: t, homeZ: e, patrolAngle: a, stunTimer: 0, chillTimer: 0, attackCooldown: 0, skillCooldown: 1.6 + Math.random() * 1.6, castingTimer: 0, castingDuration: 0, pendingSkill: null, pendingTargetX: 0, pendingTargetZ: 0, skillCounter: 0, meleeWindupTimer: 0, meleeWindupDuration: 0.3, pendingMelee: false };
+  let canFly = s === "boss" && (l === "demon_dragon" || l === "ice_wyrm");
+  return ie.rotation.x = -Math.PI / 2, ie.position.y = 0.11, ie.visible = false, u.add(ie), { root: u, body: p, pauldronRing: g, orbitRingMesh, orbitShards, coreEyeGroup, ringGlowMat, visorMat: d, coreMat: w, hpBarGroup: se, hpFillMesh: z, telegraphMesh: ie, telegraphMat: $, flightShadowMesh, flightShadowMat, archetype: s, bossVariant: l, baseCoreColor: f, baseVisorColor: M, wingLeftPivot: S, wingRightPivot: E, tailPivot: C, armLeftPivot: A, armRightPivot: b, legLeftPivot: _, legRightPivot: N, jawPivot: k, isBoss: i, canFly, flightState: "ground", flightY: 0, flightTimer: 6.2, orbitAngle: 0, swoopStartX: 0, swoopStartZ: 0, swoopTargetX: 0, swoopTargetZ: 0, swoopProgress: 0, enraged: false, strafeDir: Math.random() < 0.5 ? -1 : 1, hp: o, maxHp: o, defeated: false, respawnTimer: 0, hitFlashTimer: 0, knockVelX: 0, knockVelZ: 0, chargeVelX: 0, chargeVelZ: 0, chargeTimer: 0, homeX: t, homeZ: e, patrolAngle: a, stunTimer: 0, chillTimer: 0, attackCooldown: 0, skillCooldown: 1.6 + Math.random() * 1.6, castingTimer: 0, castingDuration: 0, pendingSkill: null, pendingTargetX: 0, pendingTargetZ: 0, skillCounter: 0, meleeWindupTimer: 0, meleeWindupDuration: i ? 0.4 : 0.34, pendingMelee: false };
 }
 var _arrowShared = null;
 function UL(t) {
@@ -945,7 +1017,8 @@ function UL(t) {
 function zL(t) {
   let e = new Ne(), a = new Ne();
   e.add(a);
-  let n = new qe({ color: 3462041, emissive: 1096065, emissiveIntensity: 1.5, roughness: 0.25 }), i = new Ne(), o = new qe({ color: 417606, roughness: 0.42, metalness: 0.22 }), s = new qe({ color: 3462041, roughness: 0.5 }), l = new T(new ln(0.32, 0.11, 7, 14), o);
+  let _mStoneTex = getCarvedStoneTexture(4), _mScaleTex = getDragonScaleTexture(4);
+  let n = new qe({ color: 3462041, emissive: 1096065, emissiveIntensity: 1.5, roughness: 0.25, flatShading: true }), i = new Ne(), o = new qe({ color: 417606, map: _mScaleTex, roughness: 0.42, metalness: 0.24, flatShading: true }), s = new qe({ color: 3462041, roughness: 0.5, flatShading: true }), l = new T(new ln(0.32, 0.11, 7, 14), o);
   l.rotation.x = Math.PI / 2, l.position.y = 0.12;
   let c = new T(new kt(0.11, 0.14, 0.72, 7), o);
   c.position.set(0, 0.48, 0.16), c.rotation.x = 0.28;
@@ -957,7 +1030,7 @@ function zL(t) {
   p.position.set(0, 0.87, 0.44);
   let f = new T(new Ut(0.08, 0.48, 5), o);
   f.rotation.x = -Math.PI / 2.2, f.position.set(0, 0.16, -0.42), i.add(l, c, u, h, p, f), a.add(i);
-  let m = new Ne(), M = new qe({ color: 8330525, roughness: 0.52, metalness: 0.22 }), w = new qe({ color: 1976635, roughness: 0.35, metalness: 0.55 }), x = new T(new Ma(0.32, 0), M);
+  let m = new Ne(), M = new qe({ color: 8330525, map: _mScaleTex, roughness: 0.52, metalness: 0.24, flatShading: true }), w = new qe({ color: 1976635, roughness: 0.35, metalness: 0.55, flatShading: true }), x = new T(new Ma(0.32, 0), M);
   x.position.y = 0.68;
   let d = new T(new En(0.22, 0), M);
   d.position.set(0, 1.12, 0.04);
@@ -967,7 +1040,7 @@ function zL(t) {
   S.position.set(0.14, 1.32, 0.04), S.rotation.z = -0.35;
   let E = new T(new We(0.2, 0.055, 0.06), n);
   E.position.set(0, 1.13, 0.22), m.add(x, d, g, S, E), m.visible = false, a.add(m);
-  let C = new Ne(), A = new qe({ color: 4472892, roughness: 0.85, metalness: 0.14 }), b = new qe({ color: 1409085, roughness: 0.72 }), _ = new T(new En(0.4, 0), A);
+  let C = new Ne(), A = new qe({ color: 4472892, map: _mStoneTex, roughness: 0.85, metalness: 0.14, flatShading: true }), b = new qe({ color: 1409085, roughness: 0.72, flatShading: true }), _ = new T(new En(0.4, 0), A);
   _.position.y = 0.62;
   let N = new T(new kt(0.26, 0.34, 0.2, 6), b);
   N.position.y = 0.96;
@@ -977,7 +1050,7 @@ function zL(t) {
   V.position.set(0.46, 0.56, 0.12);
   let te = new T(new We(0.28, 0.08, 0.08), n);
   te.position.set(0, 0.72, 0.36), C.add(_, N, k, V, te), C.visible = false, a.add(C);
-  let q = new Ne(), H = new qe({ color: 10033947, roughness: 0.4, metalness: 0.38 }), se = new T(new Ma(0.34, 0), H);
+  let q = new Ne(), H = new qe({ color: 10033947, map: _mScaleTex, roughness: 0.4, metalness: 0.38, flatShading: true }), se = new T(new Ma(0.34, 0), H);
   se.scale.set(0.85, 0.75, 1.35), se.position.y = 0.9;
   let O = new T(new Ut(0.14, 0.42, 5), H);
   O.rotation.x = Math.PI / 2, O.position.set(0, 1.02, 0.46);
@@ -997,18 +1070,136 @@ function zL(t) {
   let W = new T(new wi(0.84, 0.11), new sa({ color: 988970, transparent: true, opacity: 0.85, side: la })), pe = new T(new wi(0.78, 0.07), new sa({ color: 16007006, side: la }));
   return pe.position.z = 0.01, Se.add(W, pe), e.add(Se), e.visible = false, { root: e, bodyGroup: a, snakeGroup: i, impGroup: m, golemGroup: C, drakelingGroup: q, leftWingPivot: ie, rightWingPivot: de, coreMat: n, hpBarGroup: Se, hpFillMesh: pe, kind: "snake", active: false, hp: 6, maxHp: 6, damage: 1, life: 0, attackCooldown: 0, hitFlashTimer: 0, knockVelX: 0, knockVelZ: 0, strafeDir: Math.random() < 0.5 ? -1 : 1, chillTimer: 0, phase: 0 };
 }
-function OL(t, e, a, n, colorOptions = COOP_COLOR_PRESETS.player2) {
+function OL(t, e, a, n, colorOptions = COOP_COLOR_PRESETS.player2, petId = "ember_fox") {
   let i = new Ne(), o = Am(e, a, colorOptions);
   Lm(o, a, colorOptions), Object.keys(o.weaponMeshes).forEach((f) => {
     o.weaponMeshes[f].visible = f === n;
   }), i.add(o.root);
+  let petRig = Zy(e);
+  jy(petRig, petId || "ember_fox");
+  petRig.root.position.set(-1.1, 1.55, -0.65);
+  i.add(petRig.root);
   let s = new Ne();
-  s.position.set(0, 2.48, 0);
-  let l = new T(new wi(1.05, 0.12), new sa({ color: 988970, transparent: true, opacity: 0.85, side: la })), c = new sa({ color: 3718648, side: la }), u = new T(new wi(0.98, 0.08), c);
+  s.position.set(0, 2.55, 0);
+  let l = new T(new wi(1.08, 0.13), new sa({ color: 988970, transparent: true, opacity: 0.85, side: la })), c = new sa({ color: 3718648, side: la }), u = new T(new wi(1.0, 0.085), c);
   u.position.z = 0.01, s.add(l, u), i.add(s);
   let h = new sa({ color: 16007006, transparent: true, opacity: 0.78, side: la }), p = new T(new ti(0.75, 1.08, 28), h);
-  return p.rotation.x = -Math.PI / 2, p.position.y = 0.12, p.visible = false, i.add(p), { id: t, root: i, hero: o, hpBarGroup: s, hpFillMesh: u, hpFillMat: c, downedRing: p, downedMat: h, characterId: a, weaponId: n, targetX: 0, targetY: 0, targetZ: 0, targetYaw: 0, animTime: 0 };
+  return p.rotation.x = -Math.PI / 2, p.position.y = 0.12, p.visible = false, i.add(p), { id: t, root: i, hero: o, pet: petRig, hpBarGroup: s, hpFillMesh: u, hpFillMat: c, downedRing: p, downedMat: h, characterId: a, weaponId: n, petId: petId || "ember_fox", targetX: 0, targetY: 0, targetZ: 0, targetYaw: 0, animTime: 0, hitFlashTimer: 0, remoteActionTimer: 0, isDuelEnemy: false };
 }
+function createArenaSealCrystal(index, x, z, isSoftwareGl = false) {
+  let root = new Ne();
+  let stoneTex = getCarvedStoneTexture(4);
+  let goldTex = getGoldMetalTexture(4);
+  let stoneMat = new qe({ color: 0x262e3d, map: stoneTex, roughness: 0.72, metalness: 0.24, flatShading: true });
+  let goldMat = new qe({ color: 0xd97706, map: goldTex, roughness: 0.32, metalness: 0.78, flatShading: true });
+  let crystalMat = new qe({ color: 0xf43f5e, emissive: 0xe11d48, emissiveIntensity: 1.25, roughness: 0.18, metalness: 0.2, flatShading: true });
+  let ringMat = new sa({ color: 0xf43f5e, transparent: true, opacity: 0.65, side: la, depthWrite: false, blending: pm });
+  let pillarBeamMat = new sa({ color: 0x38bdf8, transparent: true, opacity: 0.24, side: la, depthWrite: false, blending: pm });
+  let tetherMat = new sa({ color: 0xef4444, transparent: true, opacity: 0.5, side: la, depthWrite: false, blending: pm });
+
+  let basePlinth = new T(new kt(1.05, 1.32, 0.55, 6), stoneMat);
+  basePlinth.position.y = 0.28;
+  basePlinth.castShadow = !isSoftwareGl;
+  let shaft = new T(new kt(0.54, 0.72, 1.85, 6), stoneMat);
+  shaft.position.y = 1.4;
+  shaft.castShadow = !isSoftwareGl;
+  let collar = new T(new kt(0.76, 0.66, 0.26, 6), goldMat);
+  collar.position.y = 2.38;
+  let crystal = new T(new Ma(0.52, 0), crystalMat);
+  crystal.scale.set(0.85, 1.48, 0.85);
+  crystal.position.y = 3.25;
+  let ring = new T(new ti(1.65, 2.35, 24), ringMat);
+  ring.rotation.x = -Math.PI / 2;
+  ring.position.y = 0.08;
+  let skyBeam = new T(new kt(0.28, 0.55, 14, 8, 1, true), pillarBeamMat);
+  skyBeam.position.y = 7.6;
+  skyBeam.visible = false;
+  // Energy tether beam linking seal to the Demon Dragon (positioned dynamically in world space)
+  let tetherGeo = new kt(0.11, 0.11, 1, 6, 1, true);
+  tetherGeo.rotateX(Math.PI / 2);
+  let tetherMesh = new T(tetherGeo, tetherMat);
+  tetherMesh.visible = false;
+
+  root.add(basePlinth, shaft, collar, crystal, ring, skyBeam);
+  root.position.set(x, Vt(x, z), z);
+  root.visible = false;
+
+  const seal = {
+    id: index,
+    x,
+    z,
+    root,
+    crystal,
+    crystalMat,
+    ring,
+    ringMat,
+    skyBeam,
+    pillarBeamMat,
+    tetherMesh,
+    tetherMat,
+    lit: false,
+    chargeProgress: 0,
+    setLit(isLit) {
+      this.lit = Boolean(isLit);
+      if (this.lit) {
+        this.crystalMat.color.setHex(0x67e8f9);
+        this.crystalMat.emissive.setHex(0x06b6d4);
+        this.crystalMat.emissiveIntensity = 2.1;
+        this.ringMat.color.setHex(0x38bdf8);
+        this.ringMat.opacity = 0.82;
+        this.tetherMat.color.setHex(0x38bdf8);
+        this.tetherMat.opacity = 0.72;
+        this.skyBeam.visible = true;
+      } else {
+        this.crystalMat.color.setHex(0xf43f5e);
+        this.crystalMat.emissive.setHex(0xbe123c);
+        this.crystalMat.emissiveIntensity = 1.2;
+        this.ringMat.color.setHex(0xf43f5e);
+        this.ringMat.opacity = 0.62;
+        this.tetherMat.color.setHex(0xef4444);
+        this.tetherMat.opacity = 0.45;
+        this.skyBeam.visible = false;
+      }
+    }
+  };
+  return seal;
+}
+
+function createDragonEggPickup(isSoftwareGl = false) {
+  let root = new Ne();
+  let scaleTex = getDragonScaleTexture(4);
+  let goldTex = getGoldMetalTexture(4);
+  let nestMat = new qe({ color: 0x334155, map: getCarvedStoneTexture(4), roughness: 0.8, metalness: 0.2, flatShading: true });
+  let eggMat = new qe({ color: 0x991b1b, map: scaleTex, emissive: 0xd97706, emissiveIntensity: 0.65, roughness: 0.28, metalness: 0.42, flatShading: true });
+  let veinMat = new qe({ color: 0xfde047, map: goldTex, emissive: 0xf59e0b, emissiveIntensity: 1.5, roughness: 0.18, metalness: 0.6, flatShading: true });
+  let ringMat = new sa({ color: 0xfbbf24, transparent: true, opacity: 0.82, side: la, depthWrite: false, blending: pm });
+  let beaconMat = new sa({ color: 0xfde047, transparent: true, opacity: 0.26, side: la, depthWrite: false, blending: pm });
+
+  let nest = new T(new ln(0.95, 0.22, 7, 14), nestMat);
+  nest.rotation.x = Math.PI / 2;
+  nest.position.y = 0.22;
+  let eggGroup = new Ne();
+  eggGroup.position.y = 1.15;
+  let eggBody = new T(new sm(0.58, 1), eggMat);
+  eggBody.scale.set(0.86, 1.24, 0.86);
+  eggBody.castShadow = !isSoftwareGl;
+  let eggBand = new T(new ln(0.46, 0.045, 6, 12), veinMat);
+  eggBand.rotation.x = Math.PI / 2.3;
+  let eggCrown = new T(new Ma(0.18, 0), veinMat);
+  eggCrown.position.y = 0.72;
+  eggGroup.add(eggBody, eggBand, eggCrown);
+
+  let groundRing = new T(new ti(1.35, 1.95, 24), ringMat);
+  groundRing.rotation.x = -Math.PI / 2;
+  groundRing.position.y = 0.08;
+  let beacon = new T(new kt(0.26, 0.72, 16, 8, 1, true), beaconMat);
+  beacon.position.y = 8.4;
+
+  root.add(nest, eggGroup, groundRing, beacon);
+  root.visible = false;
+  return { root, eggGroup, groundRing, ringMat, beacon, beaconMat, spawned: false, collected: false, x: 0, z: 0 };
+}
+
 function resetArrowSharedResources() {
   _arrowShared = null;
   _sentinelShared = null;
@@ -1026,8 +1217,10 @@ export {
   Zy,
   Lm as applyHeroSkin,
   jy as applyPetSkin,
+  createArenaSealCrystal,
   UL as createArrow,
   kL as createBatSummon,
+  createDragonEggPickup,
   IL as createDragonSummon,
   NL as createEnemyEntity,
   zL as createFireTornado,

@@ -21,7 +21,141 @@ import {
   resolveCameraOcclusion,
   getCloakFabricTexture,
   getGoldMetalTexture,
+  getArmorPlateTexture,
 } from './world.js';
+
+/**
+ * Profil proporsi fisik & postur nyata antar-karakter agar setiap hero memiliki
+ * siluet tubuh & ritme gerak yang jelas berbeda (bukan sekadar ganti warna/topi).
+ */
+export const CHARACTER_BODY_PROFILES = {
+  paladin: {
+    // Raka: tegap, gagah, bahu bidang, langkah berat penuh wibawa
+    rootScaleY: 1.07,
+    torsoScale: [1.18, 1.06, 1.12],
+    vestScale: [1.2, 1.06, 1.14],
+    shoulderX: 0.4,
+    armOffsetX: 0.39,
+    armScale: [1.14, 1.04, 1.14],
+    legOffsetX: 0.17,
+    legScale: [1.12, 1.04, 1.12],
+    pauldronScale: 1.24,
+    headY: 1.35,
+    headScale: 0.96,
+    capeScale: [1.14, 1.08, 1.0],
+    idleLean: -0.04,
+    walkLean: 0.045,
+    idleHover: 0,
+    strideFreq: 0.92,
+    strideAmp: 0.92,
+    bobAmp: 0.068,
+  },
+  mage: {
+    // Lyra: tinggi ramping, bahu sempit, jubah panjang melayang halus
+    rootScaleY: 1.12,
+    torsoScale: [0.74, 1.12, 0.78],
+    vestScale: [0.74, 1.08, 0.8],
+    shoulderX: 0.285,
+    armOffsetX: 0.275,
+    armScale: [0.76, 1.08, 0.76],
+    legOffsetX: 0.135,
+    legScale: [0.78, 1.12, 0.78],
+    pauldronScale: 0.74,
+    headY: 1.38,
+    headScale: 0.93,
+    capeScale: [0.92, 1.24, 1.0],
+    idleLean: -0.02,
+    walkLean: 0.04,
+    idleHover: 0.065,
+    strideFreq: 0.86,
+    strideAmp: 0.74,
+    bobAmp: 0.048,
+  },
+  bulwark: {
+    // Bram: kekar-padat, dada & bahu sangat lebar, pusat gravitasi rendah & kokoh
+    rootScaleY: 0.97,
+    torsoScale: [1.42, 0.96, 1.32],
+    vestScale: [1.42, 1.02, 1.34],
+    shoulderX: 0.47,
+    armOffsetX: 0.45,
+    armScale: [1.32, 0.98, 1.32],
+    legOffsetX: 0.2,
+    legScale: [1.28, 0.92, 1.26],
+    pauldronScale: 1.4,
+    headY: 1.29,
+    headScale: 1.02,
+    capeScale: [1.28, 0.94, 1.0],
+    idleLean: 0.055,
+    walkLean: 0.085,
+    idleHover: 0,
+    strideFreq: 0.82,
+    strideAmp: 0.82,
+    bobAmp: 0.088,
+  },
+  acrobat: {
+    // Tara: ringkas, lincah, condong siap melesat, langkah cepat & lebar
+    rootScaleY: 0.89,
+    torsoScale: [0.82, 0.94, 0.84],
+    vestScale: [0.84, 0.92, 0.86],
+    shoulderX: 0.3,
+    armOffsetX: 0.295,
+    armScale: [0.82, 0.94, 0.82],
+    legOffsetX: 0.145,
+    legScale: [0.84, 0.96, 0.84],
+    pauldronScale: 0.76,
+    headY: 1.28,
+    headScale: 1.05,
+    capeScale: [0.84, 0.92, 1.0],
+    idleLean: 0.13,
+    walkLean: 0.16,
+    idleHover: 0,
+    strideFreq: 1.26,
+    strideAmp: 1.18,
+    bobAmp: 0.085,
+  },
+  ranger: {
+    // Kael: atletis seimbang & cekatan
+    rootScaleY: 1.0,
+    torsoScale: [0.96, 1.0, 0.96],
+    vestScale: [0.96, 1.0, 0.96],
+    shoulderX: 0.345,
+    armOffsetX: 0.335,
+    armScale: [0.96, 1.0, 0.96],
+    legOffsetX: 0.155,
+    legScale: [0.96, 1.0, 0.96],
+    pauldronScale: 0.96,
+    headY: 1.32,
+    headScale: 1.0,
+    capeScale: [1.0, 1.0, 1.0],
+    idleLean: 0.03,
+    walkLean: 0.07,
+    idleHover: 0,
+    strideFreq: 1.05,
+    strideAmp: 1.04,
+    bobAmp: 0.075,
+  },
+  dragon_tamer: {
+    // Vael: atletis garang & berwibawa
+    rootScaleY: 1.03,
+    torsoScale: [1.06, 1.03, 1.02],
+    vestScale: [1.08, 1.03, 1.04],
+    shoulderX: 0.365,
+    armOffsetX: 0.355,
+    armScale: [1.04, 1.02, 1.04],
+    legOffsetX: 0.162,
+    legScale: [1.02, 1.03, 1.02],
+    pauldronScale: 1.12,
+    headY: 1.335,
+    headScale: 0.98,
+    capeScale: [1.08, 1.06, 1.0],
+    idleLean: 0.07,
+    walkLean: 0.095,
+    idleHover: 0,
+    strideFreq: 1.02,
+    strideAmp: 1.06,
+    bobAmp: 0.078,
+  },
+};
 
 // Pre-allocated math vectors & colors for zero-GC per-frame updates
 const _camDesiredPos = new THREE.Vector3();
@@ -188,6 +322,7 @@ export function createPlayerCharacter(
   // --- Material PBR Stylized dengan tekstur Canvas prosedural (reused & cached) ---
   const _cloakTex = getCloakFabricTexture(4);
   const _goldTex = getGoldMetalTexture(4);
+  const _armorTex = getArmorPlateTexture(4);
   const tunicColor = palette.tintTunic
     ? new THREE.Color(charData.tunicColor).lerp(new THREE.Color(palette.secondaryColor), 0.48).getHex()
     : charData.tunicColor;
@@ -237,9 +372,10 @@ export function createPlayerCharacter(
     flatShading: true,
   });
   const obsidianArmorMat = new THREE.MeshStandardMaterial({
-    color: 0x1e293b,
-    roughness: 0.44,
-    metalness: 0.62,
+    color: 0x293548,
+    map: _armorTex,
+    roughness: 0.38,
+    metalness: 0.7,
     flatShading: true,
   });
   const coopAccentMat = new THREE.MeshStandardMaterial({
@@ -653,6 +789,53 @@ export function createPlayerCharacter(
   dragonHelmGroup.visible = characterId === 'dragon_tamer';
   headGroup.add(dragonHelmGroup);
 
+  // 5) Helm Bastion Bertanduk Besi (Bram / bulwark)
+  const bulwarkHelmGroup = new THREE.Group();
+  const bulwarkDome = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.28, 0.3, 0.24, 6),
+    obsidianArmorMat
+  );
+  bulwarkDome.position.y = 0.33;
+  bulwarkDome.castShadow = castShadows;
+  const bulwarkPlate = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.12, 0.16), obsidianArmorMat);
+  bulwarkPlate.position.set(0, 0.32, 0.19);
+  const bulwarkRidge = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.11, 0.42), coopAccentMat);
+  bulwarkRidge.position.set(0, 0.46, 0);
+  const bulwarkHornGeo = new THREE.ConeGeometry(0.072, 0.34, 5);
+  const bulwarkHornL = new THREE.Mesh(bulwarkHornGeo, metalMat);
+  bulwarkHornL.position.set(-0.31, 0.39, 0.04);
+  bulwarkHornL.rotation.set(0.15, 0, 1.08);
+  const bulwarkHornR = new THREE.Mesh(bulwarkHornGeo, metalMat);
+  bulwarkHornR.position.set(0.31, 0.39, 0.04);
+  bulwarkHornR.rotation.set(0.15, 0, -1.08);
+  bulwarkHelmGroup.add(bulwarkDome, bulwarkPlate, bulwarkRidge, bulwarkHornL, bulwarkHornR);
+  bulwarkHelmGroup.visible = characterId === 'bulwark';
+  headGroup.add(bulwarkHelmGroup);
+
+  // 6) Kerudung Lincah & Pita Kembar Penari Bilah (Tara / acrobat)
+  const acrobatHeadGroup = new THREE.Group();
+  const acrobatHood = new THREE.Mesh(new THREE.ConeGeometry(0.29, 0.36, 7), hatMat);
+  acrobatHood.position.set(0, 0.4, -0.04);
+  acrobatHood.rotation.x = -0.32;
+  acrobatHood.castShadow = castShadows;
+  const acrobatBand = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.245, 0.25, 0.07, 8),
+    coopAccentMat
+  );
+  acrobatBand.position.y = 0.28;
+  const sashGeo = new THREE.BoxGeometry(0.065, 0.03, 0.42);
+  const sashL = new THREE.Mesh(sashGeo, scarfMat);
+  sashL.position.set(-0.1, 0.24, -0.34);
+  sashL.rotation.set(-0.28, -0.22, 0.14);
+  const sashR = new THREE.Mesh(sashGeo, scarfMat);
+  sashR.position.set(0.1, 0.22, -0.36);
+  sashR.rotation.set(-0.38, 0.24, -0.14);
+  const acrobatCrest = new THREE.Mesh(new THREE.OctahedronGeometry(0.055, 0), visorMat);
+  acrobatCrest.position.set(0, 0.31, 0.23);
+  acrobatHeadGroup.add(acrobatHood, acrobatBand, sashL, sashR, acrobatCrest);
+  acrobatHeadGroup.visible = characterId === 'acrobat';
+  headGroup.add(acrobatHeadGroup);
+
   bodyGroup.add(headGroup);
 
   // --- Pelindung Bahu Berlapis Gaya Arcane Ruin (Siluet tajam + aksen Co-op) ---
@@ -1019,10 +1202,18 @@ export function createPlayerCharacter(
   witchWingsGroup.visible = false;
   bodyGroup.add(witchWingsGroup);
 
-  return {
+  const heroObj = {
     root,
     bodyGroup,
     headGroup,
+    torsoMesh,
+    chestVest,
+    chestBadge,
+    collarMesh,
+    beltMesh,
+    buckleMesh,
+    leftPouch,
+    rightPouch,
     backpackPivot,
     packCrystalMesh,
     packCrystalMat,
@@ -1069,12 +1260,15 @@ export function createPlayerCharacter(
     paladinHelmGroup,
     mageHatGroup,
     dragonHelmGroup,
+    bulwarkHelmGroup,
+    acrobatHeadGroup,
     witchWingsGroup,
     witchLeftWingPivot,
     witchRightWingPivot,
     contactShadowMesh,
     coopPalette: palette,
     equipmentVisuals: null,
+    bodyProfile: CHARACTER_BODY_PROFILES[characterId] || CHARACTER_BODY_PROFILES.ranger,
     animState: {
       walkPhase: 0,
       idlePhase: 0,
@@ -1082,6 +1276,8 @@ export function createPlayerCharacter(
       stepSign: 1,
     },
   };
+  applyPlayerCharacterStyle(heroObj, characterId, palette, null);
+  return heroObj;
 }
 
 /**
@@ -1172,7 +1368,74 @@ export function applyPlayerCharacterStyle(
   hero.paladinHelmGroup.visible = characterId === 'paladin';
   hero.mageHatGroup.visible = characterId === 'mage';
   hero.dragonHelmGroup.visible = characterId === 'dragon_tamer';
+  if (hero.bulwarkHelmGroup) hero.bulwarkHelmGroup.visible = characterId === 'bulwark';
+  if (hero.acrobatHeadGroup) hero.acrobatHeadGroup.visible = characterId === 'acrobat';
   hero.pulseMaterial.color.set(charData.accentHex);
+
+  // Terapkan proporsi fisik & siluet khas tiap karakter (bukan sekadar warna/topi)
+  const prof = CHARACTER_BODY_PROFILES[characterId] || CHARACTER_BODY_PROFILES.ranger;
+  hero.bodyProfile = prof;
+  if (hero.bodyGroup) {
+    hero.bodyGroup.scale.set(1, prof.rootScaleY, 1);
+  }
+  if (hero.torsoMesh) {
+    hero.torsoMesh.scale.set(prof.torsoScale[0], prof.torsoScale[1], prof.torsoScale[2]);
+  }
+  if (hero.chestVest) {
+    hero.chestVest.scale.set(prof.vestScale[0], prof.vestScale[1], prof.vestScale[2]);
+    hero.chestVest.position.z = 0.17 * prof.torsoScale[2];
+  }
+  if (hero.chestBadge) {
+    hero.chestBadge.position.z = 0.255 * prof.torsoScale[2];
+  }
+  if (hero.collarMesh) {
+    hero.collarMesh.scale.set(prof.torsoScale[0], prof.torsoScale[2], 1);
+  }
+  if (hero.beltMesh) {
+    hero.beltMesh.scale.set(prof.torsoScale[0], 1, prof.torsoScale[2]);
+  }
+  if (hero.buckleMesh) {
+    hero.buckleMesh.position.z = 0.255 * prof.torsoScale[2];
+  }
+  if (hero.leftPouch) hero.leftPouch.position.x = -0.26 * prof.torsoScale[0];
+  if (hero.rightPouch) hero.rightPouch.position.x = 0.26 * prof.torsoScale[0];
+  if (hero.leftPauldron) {
+    hero.leftPauldron.position.x = -prof.shoulderX;
+    hero.leftPauldron.scale.setScalar(prof.pauldronScale);
+  }
+  if (hero.rightPauldron) {
+    hero.rightPauldron.position.x = prof.shoulderX;
+    hero.rightPauldron.scale.setScalar(prof.pauldronScale);
+  }
+  if (hero.leftArmPivot) {
+    hero.leftArmPivot.position.x = -prof.armOffsetX;
+    hero.leftArmPivot.scale.set(prof.armScale[0], prof.armScale[1], prof.armScale[2]);
+  }
+  if (hero.rightArmPivot) {
+    hero.rightArmPivot.position.x = prof.armOffsetX;
+    hero.rightArmPivot.scale.set(prof.armScale[0], prof.armScale[1], prof.armScale[2]);
+  }
+  if (hero.leftLegPivot) {
+    hero.leftLegPivot.position.x = -prof.legOffsetX;
+    hero.leftLegPivot.scale.set(prof.legScale[0], prof.legScale[1], prof.legScale[2]);
+  }
+  if (hero.rightLegPivot) {
+    hero.rightLegPivot.position.x = prof.legOffsetX;
+    hero.rightLegPivot.scale.set(prof.legScale[0], prof.legScale[1], prof.legScale[2]);
+  }
+  if (hero.headGroup) {
+    hero.headGroup.position.y = prof.headY;
+    hero.headGroup.scale.setScalar(prof.headScale);
+  }
+  if (hero.capeMesh) {
+    hero.capeMesh.scale.set(prof.capeScale[0], prof.capeScale[1], prof.capeScale[2]);
+    hero.capeMesh.position.z = -0.17 * prof.torsoScale[2];
+  }
+  if (hero.backpackPivot) {
+    hero.backpackPivot.position.z = -0.28 * prof.torsoScale[2];
+    const packWidth = Math.max(0.84, Math.min(1.18, prof.torsoScale[0]));
+    hero.backpackPivot.scale.set(packWidth, 1, 1);
+  }
 
   const isMage = characterId === 'mage';
   hero.lanternCoreMat.color.setHex(isMage && !eq ? 0xfda4af : palette.crystalColor);
@@ -1360,14 +1623,15 @@ export function animatePlayerCharacter(hero, state, dt) {
     return { stepTriggered: false };
   }
 
-  // 4) Walk / Run (di tanah & bergerak)
+  // 4) Walk / Run (di tanah & bergerak — ritme & condong tubuh sesuai postur karakter)
+  const prof = hero.bodyProfile || CHARACTER_BODY_PROFILES.ranger;
   if (speed > 0.35 && grounded) {
-    const strideRate = Math.min(18, Math.max(5.5, speed * 1.38));
+    const strideRate = Math.min(19, Math.max(5.2, speed * 1.38 * (prof.strideFreq || 1)));
     anim.walkPhase += strideRate * safeDt;
     const sinP = Math.sin(anim.walkPhase);
     const cosP = Math.cos(anim.walkPhase);
     const speedFactor = THREE.MathUtils.clamp(speed / 7.5, 0.45, 1.25);
-    const legSwing = sinP * 0.68 * Math.min(1.08, speedFactor);
+    const legSwing = sinP * 0.68 * (prof.strideAmp || 1) * Math.min(1.08, speedFactor);
 
     hero.leftLegPivot.rotation.x = THREE.MathUtils.damp(hero.leftLegPivot.rotation.x, legSwing, 18, safeDt);
     hero.rightLegPivot.rotation.x = THREE.MathUtils.damp(hero.rightLegPivot.rotation.x, -legSwing, 18, safeDt);
@@ -1391,11 +1655,11 @@ export function animatePlayerCharacter(hero, state, dt) {
       hero.rightArmPivot.rotation.x = THREE.MathUtils.damp(hero.rightArmPivot.rotation.x, rightArmTarget, 16, safeDt);
     }
 
-    // Pantulan badan & tas punggung sinkron dengan langkah
-    const strideBob = Math.abs(sinP) * 0.075 * Math.min(1.1, speedFactor);
+    // Pantulan badan & tas punggung sinkron dengan langkah & postur karakter
+    const strideBob = (prof.idleHover || 0) + Math.abs(sinP) * (prof.bobAmp || 0.075) * Math.min(1.1, speedFactor);
     hero.bodyGroup.position.y = THREE.MathUtils.damp(hero.bodyGroup.position.y, strideBob, 16, safeDt);
     if (!isAttacking && !isCasting) {
-      hero.bodyGroup.rotation.x = THREE.MathUtils.damp(hero.bodyGroup.rotation.x, 0.065 * Math.min(1.1, speedFactor), 12, safeDt);
+      hero.bodyGroup.rotation.x = THREE.MathUtils.damp(hero.bodyGroup.rotation.x, (prof.walkLean ?? 0.065) * Math.min(1.15, speedFactor), 12, safeDt);
       hero.bodyGroup.rotation.y = THREE.MathUtils.damp(hero.bodyGroup.rotation.y, -sinP * 0.06, 14, safeDt);
     }
     if (hero.backpackPivot) {
@@ -1436,7 +1700,7 @@ export function animatePlayerCharacter(hero, state, dt) {
     return { stepTriggered };
   }
 
-  // 5) Idle (berdiri diam di tanah — pernapasan lembut pada badan, kepala & tas punggung)
+  // 5) Idle (berdiri diam di tanah — pernapasan lembut + postur unik tiap karakter)
   if (grounded) {
     const breath = Math.sin(anim.idlePhase * 2.5);
     const packBreath = Math.sin(anim.idlePhase * 2.5 - 0.6);
@@ -1448,6 +1712,8 @@ export function animatePlayerCharacter(hero, state, dt) {
     if (hero.rightKneePivot) hero.rightKneePivot.rotation.x = THREE.MathUtils.damp(hero.rightKneePivot.rotation.x, 0, 12, safeDt);
 
     if (!isAttacking && !isCasting) {
+      hero.bodyGroup.position.y = THREE.MathUtils.damp(hero.bodyGroup.position.y, (prof.idleHover || 0) + breath * 0.022, 10, safeDt);
+      hero.bodyGroup.rotation.x = THREE.MathUtils.damp(hero.bodyGroup.rotation.x, prof.idleLean || 0, 10, safeDt);
       hero.leftArmPivot.rotation.x = THREE.MathUtils.damp(hero.leftArmPivot.rotation.x, -0.22 + breath * 0.04, 10, safeDt);
       const isBow = activeWeapon === 'bow';
       hero.rightArmPivot.rotation.x = THREE.MathUtils.damp(

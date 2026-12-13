@@ -511,12 +511,94 @@ function getCloakFabricTexture(maxAniso = 4) {
   }, 1, 1, maxAniso);
 }
 
+function getDragonScaleTexture(maxAniso = 4) {
+  return _makeCanvasTex("dragon_scale", (ctx, s) => {
+    ctx.fillStyle = "#2b1216";
+    ctx.fillRect(0, 0, s, s);
+    const rng = vL(88421);
+    const rows = 8;
+    const cols = 8;
+    const cellW = s / cols;
+    const cellH = s / rows;
+    for (let r = -1; r <= rows; r++) {
+      const offsetX = (r % 2) * (cellW * 0.5);
+      for (let c = -1; c <= cols; c++) {
+        const cx = c * cellW + offsetX;
+        const cy = r * cellH;
+        const shade = Math.floor(38 + rng() * 28);
+        const red = Math.floor(66 + rng() * 38);
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - cellH * 0.55);
+        ctx.lineTo(cx + cellW * 0.52, cy);
+        ctx.lineTo(cx, cy + cellH * 0.62);
+        ctx.lineTo(cx - cellW * 0.52, cy);
+        ctx.closePath();
+        ctx.fillStyle = `rgb(${red}, ${Math.floor(shade * 0.55)}, ${Math.floor(shade * 0.62)})`;
+        ctx.fill();
+        ctx.strokeStyle = "rgba(251, 146, 60, 0.28)";
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+        // Highlight ridge down center of scale
+        ctx.strokeStyle = "rgba(254, 215, 170, 0.16)";
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - cellH * 0.35);
+        ctx.lineTo(cx, cy + cellH * 0.42);
+        ctx.stroke();
+      }
+    }
+  }, 2, 2, maxAniso);
+}
+
+function getArmorPlateTexture(maxAniso = 4) {
+  return _makeCanvasTex("armor_plate", (ctx, s) => {
+    const grad = ctx.createLinearGradient(0, 0, s, s);
+    grad.addColorStop(0, "#475569");
+    grad.addColorStop(0.5, "#334155");
+    grad.addColorStop(1, "#1e293b");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, s, s);
+    const rng = vL(55219);
+    // Subtle brushed steel grain
+    for (let i = 0; i < 140; i++) {
+      const y = rng() * s;
+      ctx.fillStyle = i % 2 === 0 ? "rgba(226, 232, 240, 0.08)" : "rgba(15, 23, 42, 0.18)";
+      ctx.fillRect(0, y, s, 1.5);
+    }
+    // Forged plate seams & bevels
+    ctx.strokeStyle = "rgba(15, 23, 42, 0.62)";
+    ctx.lineWidth = 3;
+    ctx.strokeRect(6, 6, s - 12, s - 12);
+    ctx.beginPath();
+    ctx.moveTo(6, s * 0.5);
+    ctx.lineTo(s - 6, s * 0.5);
+    ctx.moveTo(s * 0.5, 6);
+    ctx.lineTo(s * 0.5, s - 6);
+    ctx.stroke();
+    ctx.strokeStyle = "rgba(226, 232, 240, 0.22)";
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(9, 9, s - 18, s - 18);
+    // Forged rivets
+    ctx.fillStyle = "rgba(203, 213, 225, 0.45)";
+    const pts = [20, s * 0.5 - 14, s * 0.5 + 14, s - 20];
+    for (let i = 0; i < pts.length; i++) {
+      for (let j = 0; j < pts.length; j++) {
+        ctx.beginPath();
+        ctx.arc(pts[i], pts[j], 2.8, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  }, 1, 1, maxAniso);
+}
+
 function getProceduralTextureSet(maxAniso = 4) {
   return {
     carvedStone: getCarvedStoneTexture(maxAniso),
     ancientTile: getAncientTileTexture(maxAniso),
     goldMetal: getGoldMetalTexture(maxAniso),
     cloakFabric: getCloakFabricTexture(maxAniso),
+    dragonScale: getDragonScaleTexture(maxAniso),
+    armorPlate: getArmorPlateTexture(maxAniso),
   };
 }
 
@@ -2061,6 +2143,8 @@ export {
   getAncientTileTexture,
   getGoldMetalTexture,
   getCloakFabricTexture,
+  getDragonScaleTexture,
+  getArmorPlateTexture,
   getProceduralTextureSet,
   loadExternalTextureWithFallback,
   hS as resolveCircleCollisions,

@@ -1,748 +1,1505 @@
-/**
- * ============================================================================
- * Ekspedisi Relik 3D — Modular Co-op Architecture (js/coop.js)
- * ============================================================================
- * Memisahkan secara bersih:
- *  1. State Pemain Lokal (Player 1) vs State Pemain Jarak Jauh (Player 2+)
- *  2. Manajemen Ruangan (Create / Join / Quick Match / Ready / Leave)
- *  3. Lapisan Transport Jaringan (WebSocket `/ws/coop`) + Mode Placeholder Lokal
- *     agar sinkronisasi posisi/rotasi dapat diuji dan siap disambungkan ke server
- *     tanpa mengubah `js/player.js` maupun `js/world.js`.
- *  4. Sinkronisasi Mesh 3D Pemain Kedua di Scene (interpolasi halus & billboard HP)
- */
-
+import * as PeerMod from "peerjs";
 import { COOP_COLOR_PRESETS, animatePlayerCharacter } from "./player.js";
+import { applyHeroSkin, applyPetSkin } from "./entities.js";
 
-const COOP_SESSION_KEY = "ekspedisi_relik_coop_session_v1";
-const REMOTE_COOP_PALETTES = [
+const DEFAULT_PEER_PREFIX = "ekspedisi-relik-3d-v1-";
+const SNAPSHOT_INTERVAL_MS = 55; // ~18 Hz smooth throttled WebRTC sync
+const HEARTBEAT_INTERVAL_MS = 3000;
+const PLAYER_SLOT_COLORS = [
+  COOP_COLOR_PRESETS.player1,
   COOP_COLOR_PRESETS.player2,
-  COOP_COLOR_PRESETS.player3,
-  COOP_COLOR_PRESETS.player4,
-];
-
-/**
- * Factory state pemain lokal (Pemain 1).
- */
-export function createLocalPlayerState(initial = {}) {
-  return {
-    id: initial.id ?? "local_p1",
-    name: initial.name ?? "Petualang",
-    characterId: initial.characterId ?? "ranger",
-    weaponId: initial.weaponId ?? "sword",
-    petId: initial.petId ?? "ember_fox",
-    level: initial.level ?? 1,
-    x: initial.x ?? 0,
-    y: initial.y ?? 0,
-    z: initial.z ?? 5.5,
-    yaw: initial.yaw ?? 0,
-    vx: 0,
-    vz: 0,
-    hp: initial.hp ?? 1000,
-    maxHp: initial.maxHp ?? 1000,
-    shieldActive: false,
-    downed: false,
-    bleedoutSec: 0,
-    reviveProgress: 0,
-    connected: true,
-    ready: true,
-    isHost: true,
-    updatedAt: performance.now(),
-  };
-}
-
-/**
- * Factory state pemain kedua / jarak jauh (Pemain 2+).
- */
-export function createRemotePlayerState(initial = {}) {
-  return {
-    id: initial.id ?? "remote_p2",
-    name: initial.name ?? "Partner Relik (P2)",
-    characterId: initial.characterId ?? "paladin",
-    weaponId: initial.weaponId ?? "hammer",
-    petId: initial.petId ?? "frost_owl",
-    level: initial.level ?? 1,
-    x: initial.x ?? 2.6,
-    y: initial.y ?? 0,
-    z: initial.z ?? 6.4,
-    yaw: initial.yaw ?? 0,
-    vx: 0,
-    vz: 0,
-    hp: initial.hp ?? 1000,
-    maxHp: initial.maxHp ?? 1000,
-    shieldActive: false,
-    downed: false,
-    bleedoutSec: 0,
-    reviveProgress: 0,
-    connected: initial.connected ?? true,
-    ready: initial.ready ?? true,
-    isHost: initial.isHost ?? false,
-    lastSyncAt: performance.now(),
-  };
-}
-
-function generateRoomCode(prefix = "RL") {
-  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-  let code = prefix;
-  while (code.length < 6) {
-    code += alphabet[Math.floor(Math.random() * alphabet.length)];
+  {
+    accentHex: "#fbbf24",
+    cloakHex: "#92400e",
+    crystalHex: "#fde047",
+    armorTintHex: "#27272a"
   }
-  return code;
+];
+const DUEL_ENEMY_COLOR = {
+  accentHex: "#f43f5e",
+  cloakHex: "#881337",
+  crystalHex: "#fb7185",
+  armorTintHex: "#1f1722"
+};
+
+const PEER_ICE_CONFIG = {
+  iceServers: [
+    { urls: "stun:stun.l.google.com:19302" },
+    { urls: "stun:stun1.l.google.com:19302" },
+    { urls: "stun:stun2.l.google.com:19302" },
+    { urls: "stun:stun.cloudflare.com:3478" }
+  ]
+};
+
+let _peerCtorOverride = null;
+
+function resolvePeerConstructor() {
+  if (_peerCtorOverride) return _peerCtorOverride;
+  return PeerMod?.Peer || PeerMod?.default?.Peer || (typeof PeerMod?.default === "function" ? PeerMod.default : null);
 }
 
-/**
- * Pengelola sesi Co-op terpadu yang memisahkan state lokal & pemain kedua,
- * mendukung WebSocket online (`/ws/coop`) maupun mode placeholder lokal.
- */
-export class CoopSessionManager {
+function setPeerCtorForTest(ctor) {
+  _peerCtorOverride = ctor || null;
+}
+
+function round2(n) {
+  const v = Number(n);
+  return Number.isFinite(v) ? Math.round(v * 100) / 100 : 0;
+}
+
+function sanitizePlayerName(raw) {
+  const clean = String(raw ?? "")
+    .replace(/[\r\n\t]+/g, " ")
+    .replace(/\s{2,}/g, " ")
+    .trim()
+    .slice(0, 18);
+  return clean || "Petualang";
+}
+
+function sanitizeRoomCode(raw) {
+  return String(raw ?? "")
+    .toUpperCase()
+    .replace(/[^A-Z0-9]/g, "")
+    .slice(0, 8);
+}
+
+function normalizeMatchMode(raw) {
+  return raw === "duel1v1" ? "duel1v1" : "coop3";
+}
+
+function generateRoomCode() {
+  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  let out = "RL";
+  for (let i = 0; i < 4; i++) {
+    out += alphabet[Math.floor(Math.random() * alphabet.length)];
+  }
+  return out;
+}
+
+function makeRoomPeerId(code) {
+  return `${DEFAULT_PEER_PREFIX}${sanitizeRoomCode(code)}`;
+}
+
+function buildRoomInviteUrl(code, mode = "coop3") {
+  const cleanCode = sanitizeRoomCode(code);
+  const cleanMode = normalizeMatchMode(mode);
+  if (!cleanCode) return "";
+  if (typeof window === "undefined" || !window.location) {
+    return `?room=${cleanCode}&mode=${cleanMode}`;
+  }
+  const base = `${window.location.origin}${window.location.pathname}`;
+  return `${base}?room=${encodeURIComponent(cleanCode)}&mode=${encodeURIComponent(cleanMode)}`;
+}
+
+function parseRoomInviteFromUrl(searchStr) {
+  try {
+    const rawSearch = typeof searchStr === "string"
+      ? searchStr
+      : (typeof window !== "undefined" && window.location ? window.location.search : "");
+    if (!rawSearch) return null;
+    const params = new URLSearchParams(rawSearch);
+    const roomCode = sanitizeRoomCode(params.get("room") || "");
+    if (roomCode.length < 4) return null;
+    const mode = normalizeMatchMode(params.get("mode") || "coop3");
+    return { roomCode, mode };
+  } catch {
+    return null;
+  }
+}
+
+function clearRoomInviteFromUrl() {
+  try {
+    if (typeof window === "undefined" || !window.history || !window.location) return;
+    const url = new URL(window.location.href);
+    if (!url.searchParams.has("room") && !url.searchParams.has("mode")) return;
+    url.searchParams.delete("room");
+    url.searchParams.delete("mode");
+    window.history.replaceState({}, "", `${url.pathname}${url.search}${url.hash}`);
+  } catch {
+    // Ignore history restrictions in sandboxed iframes
+  }
+}
+
+function getConnectionStatusLabel(status, latencyMs = null) {
+  switch (status) {
+    case "waiting":
+      return "Menunggu pemain";
+    case "connected":
+      return latencyMs !== null && Number.isFinite(latencyMs)
+        ? `Terhubung · ${latencyMs} ms`
+        : "Terhubung";
+    case "full":
+      return "Room penuh";
+    case "connecting":
+      return "Menghubungkan...";
+    case "disconnected":
+    default:
+      return "Koneksi terputus";
+  }
+}
+
+function createPlayerRecord(overrides = {}) {
+  const maxHp = Math.max(100, Math.round(Number(overrides.maxHp) || 400));
+  return {
+    id: overrides.id || `p_${Math.random().toString(36).slice(2, 8)}`,
+    name: sanitizePlayerName(overrides.name),
+    characterId: overrides.characterId || "ranger",
+    weaponId: overrides.weaponId || "sword",
+    petId: overrides.petId || "ember_fox",
+    level: Math.max(1, Math.round(Number(overrides.level) || 1)),
+    slot: overrides.slot ?? 0,
+    ready: Boolean(overrides.ready),
+    connected: overrides.connected !== false,
+    x: round2(overrides.x ?? 0),
+    y: round2(overrides.y ?? 0),
+    z: round2(overrides.z ?? 5.5),
+    yaw: round2(overrides.yaw ?? Math.PI),
+    vx: 0,
+    vz: 0,
+    hp: Math.max(0, Math.min(maxHp, Math.round(Number(overrides.hp ?? maxHp)))),
+    maxHp,
+    mana: Math.round(Number(overrides.mana ?? 100)),
+    downed: Boolean(overrides.downed),
+    bleedoutSec: round2(overrides.bleedoutSec ?? 0),
+    shieldActive: Boolean(overrides.shieldActive),
+    fortifyActive: Boolean(overrides.fortifyActive),
+    flying: Boolean(overrides.flying),
+    attacking: Boolean(overrides.attacking),
+    lastHurtAt: 0
+  };
+}
+
+function getSpawnForSlot(slot, mode) {
+  if (mode === "duel1v1") {
+    if (slot === 0) return { x: -13, z: 0, yaw: Math.PI / 2 };
+    return { x: 13, z: 0, yaw: -Math.PI / 2 };
+  }
+  const presets = [
+    { x: 0, z: 5.5, yaw: Math.PI },
+    { x: -3.2, z: 7.4, yaw: Math.PI },
+    { x: 3.2, z: 7.4, yaw: Math.PI }
+  ];
+  return presets[slot % presets.length];
+}
+
+class CoopSessionManager {
   constructor() {
-    this.ws = null;
-    this.status = "disconnected"; // "disconnected" | "connecting" | "connected" | "unavailable" | "placeholder"
-    this.transportMode = "network"; // "network" | "placeholder"
-    this.events = {};
+    this.peer = null;
+    this.hostConn = null;
+    this.guestConns = new Map(); // playerId -> DataConnection (Host only)
+    this.status = "disconnected"; // disconnected | connecting | waiting | connected | full
     this.playerId = null;
-    this.currentRoomCode = null;
-    this.manualDisconnect = false;
-    this.reconnectTimer = null;
-    this.pingTimer = null;
-    this.pendingQueue = [];
+    this.isHost = false;
+    this.room = null;
+    this.snapshot = null;
+    this.latencyMs = null;
+    this.events = {};
 
-    // State terpisah antara pemain lokal (P1) dan pemain lain (P2+)
-    this.localPlayer = createLocalPlayerState();
-    this.remotePlayers = new Map();
-    this.roomState = null;
+    this.mode = "idle"; // idle | peerjs | placeholder
+    this.matchMode = "coop3"; // coop3 | duel1v1
+    this.duelScores = {}; // playerId -> wins
+    this.duelRound = 1;
+    this.duelResult = null;
 
-    // State internal untuk sinkronisasi placeholder (non-jaringan)
-    this._placeholderWorld = {
-      levelId: 1,
+    this.localPlayer = createPlayerRecord({ id: "local", slot: 0, ready: true });
+    this.remotePlayers = new Map(); // id -> player state
+    this.hostWorldState = {
+      enemies: [],
       collectedRelics: [],
       destroyedObstacles: [],
+      sealsLit: 0,
       defeatedCount: 0,
       bossDefeatedCount: 0,
-      bossTarget: 0,
-      status: "lobby",
-      lastEmitAt: 0,
-      phaseTime: 0,
+      bossTarget: 1,
+      portalAwakened: false,
+      status: "playing"
     };
+
+    this._snapshotTimer = null;
+    this._heartbeatTimer = null;
+    this._joinTimeout = null;
+    this._lastLocalSendAt = 0;
+    this._placeholderTime = 0;
+    this._placeholderAiState = { orbitAngle: 0.7, attackTimer: 0, hpPulse: 0 };
   }
 
   setEvents(events) {
     this.events = events || {};
   }
 
-  getPlayerId() {
-    return this.playerId;
-  }
-
   getStatus() {
     return this.status;
   }
 
-  getTransportMode() {
-    return this.transportMode;
+  getPlayerId() {
+    return this.playerId;
+  }
+
+  getIsHost() {
+    return this.isHost;
+  }
+
+  getRoom() {
+    return this.room;
+  }
+
+  getMatchMode() {
+    return this.room?.matchMode || this.matchMode || "coop3";
   }
 
   isPlaceholderMode() {
-    return this.transportMode === "placeholder" && this.roomState !== null;
+    return this.mode === "placeholder";
   }
 
-  /**
-   * Snapshot read-only state pemain lokal (P1).
-   */
-  getLocalPlayerState() {
-    return { ...this.localPlayer };
+  isOnlinePeerMode() {
+    return this.mode === "peerjs";
   }
 
-  /**
-   * Snapshot read-only seluruh pemain jarak jauh (P2+).
-   */
-  getRemotePlayerStates() {
-    return Array.from(this.remotePlayers.values(), (p) => ({ ...p }));
+  isHostAuthoritative() {
+    return this.mode === "peerjs" && this.isHost;
   }
 
-  isOnlineSupported() {
-    return typeof window === "undefined" ? false : window.location.protocol !== "file:";
+  _setStatus(nextStatus) {
+    if (this.status === nextStatus) return;
+    this.status = nextStatus;
+    this.events.onConnectionChange?.(nextStatus);
   }
 
-  // --------------------------------------------------------------------------
-  // Lapisan Transport Jaringan (WebSocket `/ws/coop`)
-  // --------------------------------------------------------------------------
+  _clearTimers() {
+    if (this._snapshotTimer !== null) {
+      clearInterval(this._snapshotTimer);
+      this._snapshotTimer = null;
+    }
+    if (this._heartbeatTimer !== null) {
+      clearInterval(this._heartbeatTimer);
+      this._heartbeatTimer = null;
+    }
+    if (this._joinTimeout !== null) {
+      clearTimeout(this._joinTimeout);
+      this._joinTimeout = null;
+    }
+  }
+
+  _destroyPeer() {
+    this._clearTimers();
+    if (this.hostConn) {
+      try { this.hostConn.close(); } catch {}
+      this.hostConn = null;
+    }
+    for (const conn of this.guestConns.values()) {
+      try { conn.close(); } catch {}
+    }
+    this.guestConns.clear();
+    if (this.peer) {
+      try { this.peer.destroy(); } catch {}
+      this.peer = null;
+    }
+  }
+
   connect() {
-    this.transportMode = "network";
-    if (!this.isOnlineSupported()) {
-      this.setStatus("unavailable");
-      this.events.onError?.(
-        "Mode Co-op Online memerlukan server aktif (tidak tersedia saat membuka file HTML offline)."
-      );
-      return Promise.resolve(false);
+    // PeerJS creates a Peer lazily on createRoom/joinRoom to avoid idle broker connections.
+    if (this.room) {
+      this._setStatus(this.room.players.length > 1 ? "connected" : "waiting");
+    } else if (this.status === "full") {
+      this._setStatus("disconnected");
     }
-    if (this.ws && this.ws.readyState === WebSocket.OPEN) {
-      return Promise.resolve(true);
-    }
-    if (this.ws && this.ws.readyState === WebSocket.CONNECTING) {
-      return new Promise((resolve) => {
-        const onOpen = () => resolve(this.ws?.readyState === WebSocket.OPEN);
-        this.ws?.addEventListener("open", onOpen, { once: true });
-        this.ws?.addEventListener("error", () => resolve(false), { once: true });
-      });
-    }
-
-    this.manualDisconnect = false;
-    this.setStatus("connecting");
-    const wsUrl = `${window.location.protocol === "https:" ? "wss:" : "ws:"}//${window.location.host}/ws/coop`;
-
-    return new Promise((resolve) => {
-      let settled = false;
-      try {
-        const socket = new WebSocket(wsUrl);
-        this.ws = socket;
-        const timeoutId = window.setTimeout(() => {
-          if (!settled) {
-            settled = true;
-            if (socket.readyState !== WebSocket.OPEN) {
-              try {
-                socket.close();
-              } catch {
-                // ignore
-              }
-              this.setStatus("unavailable");
-              resolve(false);
-            }
-          }
-        }, 4500);
-
-        socket.onopen = () => {
-          window.clearTimeout(timeoutId);
-          this.setStatus("connected");
-          this.startPingLoop();
-          this.flushQueue();
-          if (!settled) {
-            settled = true;
-            resolve(true);
-          }
-        };
-
-        socket.onmessage = (ev) => {
-          try {
-            const payload = JSON.parse(String(ev.data));
-            this.handleServerMessage(payload);
-          } catch {
-            // Abaikan paket tidak valid
-          }
-        };
-
-        socket.onerror = () => {
-          window.clearTimeout(timeoutId);
-          if (!settled) {
-            settled = true;
-            this.setStatus("unavailable");
-            resolve(false);
-          }
-        };
-
-        socket.onclose = () => {
-          window.clearTimeout(timeoutId);
-          this.stopPingLoop();
-          this.ws = null;
-          if (settled) {
-            this.setStatus("disconnected");
-          } else {
-            settled = true;
-            this.setStatus("disconnected");
-            resolve(false);
-          }
-          if (!this.manualDisconnect && this.currentRoomCode && this.playerId) {
-            this.scheduleReconnect();
-          }
-        };
-      } catch {
-        this.setStatus("unavailable");
-        resolve(false);
-      }
-    });
   }
 
   disconnect() {
-    this.manualDisconnect = true;
-    this.transportMode = "network";
-    this.currentRoomCode = null;
-    this.roomState = null;
-    this.remotePlayers.clear();
-    this.clearSession();
-    if (this.reconnectTimer !== null) {
-      window.clearTimeout(this.reconnectTimer);
-      this.reconnectTimer = null;
-    }
-    this.stopPingLoop();
-    this.pendingQueue = [];
-    if (this.ws) {
-      try {
-        if (this.ws.readyState === WebSocket.OPEN) {
-          this.ws.send(JSON.stringify({ type: "coop:leave" }));
-        }
-        this.ws.close();
-      } catch {
-        // ignore
-      }
-      this.ws = null;
-    }
-    this.setStatus("disconnected");
+    this.leaveRoom();
   }
 
-  send(payload) {
-    if (this.isPlaceholderMode()) {
-      this._handlePlaceholderOutgoing(payload);
+  _buildRoomState() {
+    if (!this.room) return null;
+    const allPlayers = [this.localPlayer, ...Array.from(this.remotePlayers.values())]
+      .sort((a, b) => a.slot - b.slot)
+      .map((p) => ({ ...p }));
+    this.room.players = allPlayers;
+    this.room.maxPlayers = this.room.matchMode === "duel1v1" ? 2 : 3;
+    this.room.scalingMult = this.room.matchMode === "duel1v1"
+      ? 1
+      : Number((1 + Math.max(0, allPlayers.length - 1) * 0.35).toFixed(2));
+    this.room.inviteUrl = buildRoomInviteUrl(this.room.code, this.room.matchMode);
+    this.room.duelScores = { ...this.duelScores };
+    this.room.duelRound = this.duelRound;
+    return { ...this.room, players: allPlayers };
+  }
+
+  _broadcastToGuests(payload, excludePlayerId = null) {
+    if (!this.isHost) return;
+    for (const [pid, conn] of this.guestConns.entries()) {
+      if (excludePlayerId && pid === excludePlayerId) continue;
+      if (conn && conn.open) {
+        try {
+          conn.send(payload);
+        } catch {
+          // Ignore transient send error; close handler will clean up
+        }
+      }
+    }
+  }
+
+  _emitRoomState() {
+    const state = this._buildRoomState();
+    if (!state) return;
+    this.events.onRoomState?.(state);
+    if (this.isHost && this.mode === "peerjs") {
+      this._broadcastToGuests({ type: "coop:room_state", room: state });
+      const connectedCount = state.players.filter((p) => p.connected).length;
+      if (state.status === "lobby") {
+        this._setStatus(connectedCount > 1 ? "connected" : "waiting");
+      }
+    }
+  }
+
+  createRoom(payload = {}, attempt = 0) {
+    const PeerCtor = resolvePeerConstructor();
+    if (!PeerCtor) {
+      this._setStatus("disconnected");
+      this.events.onError?.("Modul PeerJS belum termuat. Periksa koneksi internet Anda.");
       return;
     }
-    if (this.ws && this.ws.readyState === WebSocket.OPEN) {
-      this.ws.send(JSON.stringify(payload));
-    } else if (
-      payload.type !== "coop:input" &&
-      payload.type !== "coop:ping" &&
-      this.pendingQueue.length < 16
-    ) {
-      this.pendingQueue.push(payload);
-    }
-  }
 
-  // --------------------------------------------------------------------------
-  // Operasi Ruangan (Online WebSocket & Placeholder Lokal)
-  // --------------------------------------------------------------------------
-  async createRoom(options) {
-    if (await this.connect()) {
-      this.send({ type: "coop:create", ...options });
-      return true;
-    }
-    return false;
-  }
-
-  async joinRoom(options) {
-    if (await this.connect()) {
-      this.send({ type: "coop:join", ...options });
-      return true;
-    }
-    return false;
-  }
-
-  async quickMatch(options) {
-    if (await this.connect()) {
-      this.send({ type: "coop:quick_match", ...options });
-      return true;
-    }
-    return false;
-  }
-
-  /**
-   * Membuat ruangan Co-op Placeholder lokal (tanpa server) untuk memverifikasi
-   * pemisahan state Pemain 1 (lokal) & Pemain 2 (remote) serta sinkronisasi posisi/rotasi.
-   */
-  createPlaceholderRoom(options = {}) {
-    const code = (options.code || generateRoomCode("RL")).toUpperCase().slice(0, 6);
-    this.transportMode = "placeholder";
-    this.manualDisconnect = false;
-    this.playerId = "local_p1";
-    this.currentRoomCode = code;
-
-    const partnerChar = options.characterId === "paladin" ? "mage" : "paladin";
-    const partnerWeapon = partnerChar === "mage" ? "staff" : "hammer";
-
-    this.localPlayer = createLocalPlayerState({
-      id: this.playerId,
-      name: options.name || "Petualang",
-      characterId: options.characterId || "ranger",
-      weaponId: options.weaponId || "sword",
-      petId: options.petId || "ember_fox",
-      level: options.level || 1,
-      x: 0,
-      y: 0,
-      z: 5.5,
-      yaw: 0,
-      isHost: true,
-      ready: true,
-    });
-
-    const p2 = createRemotePlayerState({
-      id: "placeholder_p2",
-      name: "Partner Relik (P2)",
-      characterId: partnerChar,
-      weaponId: partnerWeapon,
-      petId: "frost_owl",
-      level: options.level || 1,
-      x: 2.8,
-      y: 0,
-      z: 6.2,
-      yaw: 0,
-      isHost: false,
-      ready: true,
-      connected: true,
-    });
-
+    this._destroyPeer();
+    this.mode = "peerjs";
+    this.isHost = true;
     this.remotePlayers.clear();
-    this.remotePlayers.set(p2.id, p2);
+    this.duelScores = {};
+    this.duelRound = 1;
+    this.duelResult = null;
+    this.latencyMs = 0;
 
-    this._placeholderWorld = {
-      levelId: options.levelId || 1,
-      collectedRelics: [],
-      destroyedObstacles: [],
-      defeatedCount: 0,
-      bossDefeatedCount: 0,
-      bossTarget: 0,
-      status: "lobby",
-      lastEmitAt: 0,
-      phaseTime: 0,
+    const matchMode = normalizeMatchMode(payload.matchMode || payload.mode || "coop3");
+    this.matchMode = matchMode;
+    const roomCode = generateRoomCode();
+    const peerId = makeRoomPeerId(roomCode);
+
+    this.localPlayer = createPlayerRecord({
+      id: peerId,
+      name: payload.playerName || payload.name || "Petualang",
+      characterId: payload.characterId || "ranger",
+      weaponId: payload.weaponId || "sword",
+      petId: payload.petId || "ember_fox",
+      level: payload.charLevel || payload.level || 1,
+      maxHp: payload.maxHp || 400,
+      slot: 0,
+      ready: true,
+      connected: true
+    });
+    this.playerId = peerId;
+    this._setStatus("connecting");
+
+    let peer;
+    try {
+      peer = new PeerCtor(peerId, { config: PEER_ICE_CONFIG, debug: 0 });
+    } catch (err) {
+      this._setStatus("disconnected");
+      this.events.onError?.("Gagal membuka koneksi WebRTC PeerJS di browser ini.");
+      return;
+    }
+    this.peer = peer;
+
+    peer.on("open", (openedId) => {
+      if (this.peer !== peer) return;
+      this.playerId = openedId;
+      this.localPlayer.id = openedId;
+      this.room = {
+        code: roomCode,
+        hostId: openedId,
+        matchMode,
+        mode: "peerjs",
+        levelId: Math.max(1, Math.min(20, Number(payload.levelId) || 1)),
+        maxPlayers: matchMode === "duel1v1" ? 2 : 3,
+        scalingMult: 1,
+        status: "lobby",
+        inviteUrl: buildRoomInviteUrl(roomCode, matchMode),
+        players: [{ ...this.localPlayer }],
+        duelScores: { [openedId]: 0 },
+        duelRound: 1
+      };
+      this.duelScores = { [openedId]: 0 };
+      this.events.onWelcome?.(openedId);
+      this._setStatus("waiting");
+      this._emitRoomState();
+      this._startHostLoops();
+      this.events.onBanner?.(
+        matchMode === "duel1v1"
+          ? `Room Duel 1v1 ${roomCode} siap! Bagikan kode atau link undangan.`
+          : `Room Co-op ${roomCode} siap (maks 3 pemain)! Bagikan kode atau link.`
+      );
+    });
+
+    peer.on("connection", (conn) => {
+      if (this.peer !== peer) return;
+      this._attachHostGuestConnection(conn);
+    });
+
+    peer.on("error", (err) => {
+      if (this.peer !== peer) return;
+      const errType = err?.type || "";
+      if (errType === "unavailable-id" && attempt < 3) {
+        this.createRoom(payload, attempt + 1);
+        return;
+      }
+      if (errType === "network" || errType === "server-error" || errType === "socket-error" || errType === "socket-closed") {
+        this._setStatus("disconnected");
+        this.events.onError?.("Koneksi terputus dari server sinyal PeerJS. Coba buat room ulang.");
+        return;
+      }
+      this.events.onError?.(`Gangguan koneksi room (${errType || "webrtc"}).`);
+    });
+
+    peer.on("disconnected", () => {
+      if (this.peer !== peer) return;
+      // Only treat as full disconnect if we have no active data connections either
+      if (this.guestConns.size === 0) {
+        this._setStatus("disconnected");
+        this.events.onBanner?.("Koneksi sinyal terputus. Coba hubungkan ulang.");
+      }
+    });
+  }
+
+  _attachHostGuestConnection(conn) {
+    let assignedPlayerId = null;
+
+    conn.on("data", (msg) => {
+      if (!msg || typeof msg !== "object") return;
+      if (msg.type === "coop:join") {
+        if (!this.room) {
+          try { conn.send({ type: "coop:error", code: "no_room", message: "Room tidak aktif." }); } catch {}
+          setTimeout(() => { try { conn.close(); } catch {} }, 80);
+          return;
+        }
+        const currentCount = 1 + this.remotePlayers.size;
+        const maxPlayers = this.room.matchMode === "duel1v1" ? 2 : 3;
+        if (currentCount >= maxPlayers) {
+          try { conn.send({ type: "coop:error", code: "room_full", message: "Room penuh" }); } catch {}
+          setTimeout(() => { try { conn.close(); } catch {} }, 80);
+          return;
+        }
+        if (this.room.status === "playing") {
+          try { conn.send({ type: "coop:error", code: "in_progress", message: "Pertandingan sedang berjalan. Tunggu ronde selesai." }); } catch {}
+          setTimeout(() => { try { conn.close(); } catch {} }, 80);
+          return;
+        }
+
+        const usedSlots = new Set([this.localPlayer.slot, ...Array.from(this.remotePlayers.values()).map((p) => p.slot)]);
+        let freeSlot = 1;
+        while (usedSlots.has(freeSlot)) freeSlot++;
+
+        assignedPlayerId = conn.peer || `guest_${Date.now()}_${freeSlot}`;
+        const guest = createPlayerRecord({
+          id: assignedPlayerId,
+          name: msg.playerName || msg.name || `Pemain ${freeSlot + 1}`,
+          characterId: msg.characterId || "ranger",
+          weaponId: msg.weaponId || "sword",
+          petId: msg.petId || "ember_fox",
+          level: msg.charLevel || msg.level || 1,
+          maxHp: msg.maxHp || 400,
+          slot: freeSlot,
+          ready: true,
+          connected: true
+        });
+        this.remotePlayers.set(assignedPlayerId, guest);
+        this.guestConns.set(assignedPlayerId, conn);
+        if (this.duelScores[assignedPlayerId] === undefined) {
+          this.duelScores[assignedPlayerId] = 0;
+        }
+
+        try {
+          conn.send({ type: "coop:welcome", playerId: assignedPlayerId, room: this._buildRoomState() });
+        } catch {}
+        this._setStatus("connected");
+        this._emitRoomState();
+        this.events.onBanner?.(`${guest.name} bergabung ke room ${this.room.code}!`);
+        return;
+      }
+
+      if (!assignedPlayerId) return;
+      this._handleHostMessageFromGuest(assignedPlayerId, conn, msg);
+    });
+
+    const handleDisconnect = () => {
+      if (!assignedPlayerId) return;
+      const leaving = this.remotePlayers.get(assignedPlayerId);
+      this.remotePlayers.delete(assignedPlayerId);
+      this.guestConns.delete(assignedPlayerId);
+      if (leaving && this.room) {
+        this.events.onBanner?.(`${leaving.name} terputus dari room.`);
+        if (this.room.status === "playing" && this.room.matchMode === "duel1v1" && !this.duelResult) {
+          this._finishDuelMatch(this.localPlayer.id, leaving.id, "opponent_left");
+        }
+        this._emitRoomState();
+        if (this.room.status === "playing") {
+          this._broadcastHostSnapshotNow();
+        }
+      }
+      assignedPlayerId = null;
     };
 
-    this.roomState = this._buildPlaceholderRoomPayload();
-    this.setStatus("connected");
-    this.events.onWelcome?.(this.playerId);
-    this.events.onLatency?.(1);
-    this.events.onRoomState?.(this.roomState);
-    this.events.onBanner?.(`Room Co-op Placeholder (${code}) siap — P1 & P2 terpisah.`);
-    return this.roomState;
+    conn.on("close", handleDisconnect);
+    conn.on("error", handleDisconnect);
   }
 
-  /**
-   * Bergabung ke ruangan Co-op Placeholder dengan kode ruangan tertentu.
-   */
-  joinPlaceholderRoom(code, options = {}) {
-    const cleanCode = String(code || "COOP01").trim().toUpperCase().slice(0, 6) || "COOP01";
-    return this.createPlaceholderRoom({ ...options, code: cleanCode });
+  _handleHostMessageFromGuest(senderId, conn, msg) {
+    const player = this.remotePlayers.get(senderId);
+    if (!player || !this.room) return;
+
+    switch (msg.type) {
+      case "coop:ping": {
+        try { conn.send({ type: "coop:pong", t: msg.t }); } catch {}
+        break;
+      }
+      case "coop:ready": {
+        player.ready = Boolean(msg.ready);
+        this._emitRoomState();
+        break;
+      }
+      case "coop:loadout": {
+        if (msg.characterId) player.characterId = msg.characterId;
+        if (msg.weaponId) player.weaponId = msg.weaponId;
+        if (msg.petId) player.petId = msg.petId;
+        if (msg.charLevel) player.level = Math.max(1, Number(msg.charLevel) || 1);
+        if (msg.maxHp) {
+          player.maxHp = Math.max(100, Math.round(Number(msg.maxHp) || 400));
+          if (this.room.status === "lobby") player.hp = player.maxHp;
+        }
+        this._emitRoomState();
+        break;
+      }
+      case "coop:player_state": {
+        if (typeof msg.x === "number") player.x = round2(msg.x);
+        if (typeof msg.y === "number") player.y = round2(msg.y);
+        if (typeof msg.z === "number") player.z = round2(msg.z);
+        if (typeof msg.yaw === "number") player.yaw = round2(msg.yaw);
+        if (typeof msg.vx === "number") player.vx = round2(msg.vx);
+        if (typeof msg.vz === "number") player.vz = round2(msg.vz);
+        if (typeof msg.mana === "number") player.mana = Math.round(msg.mana);
+        if (typeof msg.shieldActive === "boolean") player.shieldActive = msg.shieldActive;
+        if (typeof msg.fortifyActive === "boolean") player.fortifyActive = msg.fortifyActive;
+        if (typeof msg.flying === "boolean") player.flying = msg.flying;
+        if (typeof msg.attacking === "boolean") player.attacking = msg.attacking;
+        // In Co-op 3P, accept client's HP updates (e.g. from heals/mobs); in Duel 1v1, Host owns HP authoritatively.
+        if (this.room.matchMode === "coop3" && typeof msg.hp === "number") {
+          player.hp = Math.max(0, Math.min(player.maxHp, Math.round(msg.hp)));
+          player.downed = player.hp <= 0;
+        }
+        break;
+      }
+      case "coop:action": {
+        const relay = {
+          type: "coop:remote_action",
+          playerId: senderId,
+          intent: msg.intent || {}
+        };
+        this.events.onRemoteAction?.(senderId, relay.intent);
+        this._broadcastToGuests(relay, senderId);
+        break;
+      }
+      case "coop:hit_enemy": {
+        if (this.room.matchMode !== "coop3") return;
+        this.events.onHostEnemyHit?.({
+          playerId: senderId,
+          enemyIdx: Number(msg.enemyIdx),
+          damage: Math.max(1, Math.round(Number(msg.damage) || 1)),
+          dirX: Number(msg.dirX) || 0,
+          dirZ: Number(msg.dirZ) || 0,
+          knockback: Number(msg.knockback) || 5,
+          stunSec: Number(msg.stunSec) || 0
+        });
+        break;
+      }
+      case "coop:collect_relic": {
+        if (this.room.matchMode !== "coop3") return;
+        const rid = String(msg.relicId || "");
+        if (rid && !this.hostWorldState.collectedRelics.includes(rid)) {
+          this.hostWorldState.collectedRelics.push(rid);
+          this.events.onHostRelicCollected?.(rid, senderId);
+          this._broadcastHostSnapshotNow();
+        }
+        break;
+      }
+      case "coop:destroy_obstacle": {
+        const oid = String(msg.obstacleId || "");
+        if (oid && !this.hostWorldState.destroyedObstacles.includes(oid)) {
+          this.hostWorldState.destroyedObstacles.push(oid);
+          this._broadcastHostSnapshotNow();
+        }
+        break;
+      }
+      case "coop:seal_lit": {
+        if (this.room.matchMode !== "coop3") return;
+        this.events.onHostSealLit?.(Number(msg.sealId), senderId);
+        break;
+      }
+      case "coop:enter_portal": {
+        if (this.room.matchMode === "coop3" && this.hostWorldState.portalAwakened) {
+          this.hostWorldState.status = "victory";
+          this._broadcastHostSnapshotNow();
+        }
+        break;
+      }
+      case "coop:player_damaged": {
+        if (this.room.matchMode !== "coop3") return;
+        const dmg = Math.max(1, Math.round(Number(msg.damage) || 1));
+        player.hp = Math.max(0, player.hp - dmg);
+        if (player.hp <= 0 && !player.downed) {
+          player.downed = true;
+          player.bleedoutSec = 15;
+        }
+        this._checkCoopSquadWipe();
+        this._broadcastHostSnapshotNow();
+        break;
+      }
+      case "coop:revive_tick": {
+        if (this.room.matchMode !== "coop3") return;
+        const target = this._getPlayerById(msg.targetPlayerId);
+        if (target && target.downed) {
+          target.downed = false;
+          target.bleedoutSec = 0;
+          target.hp = Math.max(120, Math.round(target.maxHp * 0.55));
+          this._broadcastToGuests({ type: "coop:banner", text: `${player.name} menghidupkan ${target.name}!` });
+          this.events.onBanner?.(`${player.name} menghidupkan ${target.name}!`);
+          this._broadcastHostSnapshotNow();
+        }
+        break;
+      }
+      case "coop:pvp_hit": {
+        if (this.room.matchMode !== "duel1v1" || this.room.status !== "playing" || this.duelResult) return;
+        this._applyAuthoritativePvpHit(senderId, msg);
+        break;
+      }
+      case "coop:rematch": {
+        if (this.room.matchMode === "duel1v1") {
+          this.duelRound += 1;
+          this.startGame();
+        }
+        break;
+      }
+      case "coop:leave": {
+        try { conn.close(); } catch {}
+        break;
+      }
+    }
   }
 
-  selectLoadout(options) {
-    if (this.isPlaceholderMode()) {
-      if (options.characterId) this.localPlayer.characterId = options.characterId;
-      if (options.weaponId) this.localPlayer.weaponId = options.weaponId;
-      if (options.petId) this.localPlayer.petId = options.petId;
-      if (options.level) this.localPlayer.level = options.level;
-      if (options.levelId) this._placeholderWorld.levelId = options.levelId;
-      this.roomState = this._buildPlaceholderRoomPayload();
-      this.events.onRoomState?.(this.roomState);
+  _getPlayerById(id) {
+    if (this.localPlayer.id === id) return this.localPlayer;
+    return this.remotePlayers.get(id) || null;
+  }
+
+  _applyAuthoritativePvpHit(attackerId, hit) {
+    if (!this.isHost || !this.room || this.room.matchMode !== "duel1v1" || this.duelResult) return;
+    const targetId = hit.targetId;
+    const attacker = this._getPlayerById(attackerId);
+    const target = this._getPlayerById(targetId);
+    if (!attacker || !target || attacker.id === target.id || target.hp <= 0) return;
+
+    const now = Date.now();
+    // Short per-hit rate limiter (140ms) to avoid duplicate multi-frame spam
+    if (now - (target.lastHurtAt || 0) < 120) return;
+
+    let rawDmg = Math.max(8, Math.min(260, Math.round(Number(hit.damage) || 24)));
+    let blocked = false;
+    if (target.shieldActive) {
+      blocked = true;
+      rawDmg = 0;
+    } else if (target.fortifyActive) {
+      rawDmg = Math.max(4, Math.round(rawDmg * 0.55));
+    }
+
+    if (!blocked) {
+      target.lastHurtAt = now;
+      target.hp = Math.max(0, target.hp - rawDmg);
+    }
+
+    const evt = {
+      type: "coop:pvp_damage",
+      attackerId: attacker.id,
+      attackerName: attacker.name,
+      targetId: target.id,
+      targetName: target.name,
+      damage: rawDmg,
+      blocked,
+      targetHp: target.hp,
+      targetMaxHp: target.maxHp,
+      sourceSkill: String(hit.sourceSkill || "attack"),
+      dirX: round2(hit.dirX || 0),
+      dirZ: round2(hit.dirZ || 0),
+      stunSec: round2(hit.stunSec || 0)
+    };
+
+    this.events.onPvpDamage?.(evt);
+    this._broadcastToGuests(evt);
+    this._broadcastHostSnapshotNow();
+
+    if (target.hp <= 0) {
+      this._finishDuelMatch(attacker.id, target.id, "ko");
+    }
+  }
+
+  _finishDuelMatch(winnerId, loserId, reason = "ko") {
+    if (!this.room || this.duelResult) return;
+    const winner = this._getPlayerById(winnerId);
+    const loser = this._getPlayerById(loserId);
+    this.duelScores[winnerId] = (this.duelScores[winnerId] || 0) + 1;
+    this.room.status = "duel_result";
+    const result = {
+      winnerId,
+      winnerName: winner?.name || "Pemenang",
+      loserId,
+      loserName: loser?.name || "Lawan",
+      reason,
+      round: this.duelRound,
+      scores: { ...this.duelScores }
+    };
+    this.duelResult = result;
+    this.hostWorldState.status = "duel_result";
+    const msg = { type: "coop:duel_result", result, room: this._buildRoomState() };
+    this._broadcastToGuests(msg);
+    this.events.onDuelResult?.(result);
+    this._broadcastHostSnapshotNow();
+  }
+
+  _checkCoopSquadWipe() {
+    if (!this.isHost || !this.room || this.room.matchMode !== "coop3") return;
+    const all = [this.localPlayer, ...Array.from(this.remotePlayers.values())].filter((p) => p.connected);
+    if (all.length > 0 && all.every((p) => p.downed || p.hp <= 0)) {
+      this.hostWorldState.status = "gameover";
+      this.room.status = "gameover";
+    }
+  }
+
+  joinRoom(payload = {}) {
+    const PeerCtor = resolvePeerConstructor();
+    if (!PeerCtor) {
+      this._setStatus("disconnected");
+      this.events.onError?.("Modul PeerJS belum termuat. Periksa koneksi internet Anda.");
       return;
     }
-    this.send({ type: "coop:select_loadout", ...options });
-  }
 
-  setReady(ready) {
-    if (this.isPlaceholderMode()) {
-      this.localPlayer.ready = Boolean(ready);
-      this.roomState = this._buildPlaceholderRoomPayload();
-      this.events.onRoomState?.(this.roomState);
+    const code = sanitizeRoomCode(payload.code || "");
+    if (code.length < 4) {
+      this.events.onError?.("Masukkan kode room yang valid (minimal 4 karakter).");
       return;
     }
-    this.send({ type: "coop:set_ready", ready });
-  }
 
-  startGame() {
-    if (this.isPlaceholderMode()) {
-      this._placeholderWorld.status = "playing";
-      this._placeholderWorld.collectedRelics = [];
-      this._placeholderWorld.destroyedObstacles = [];
-      this._placeholderWorld.defeatedCount = 0;
-      this._placeholderWorld.bossDefeatedCount = 0;
-      this.roomState = this._buildPlaceholderRoomPayload();
-      const snapshot = this._buildPlaceholderSnapshot();
-      this.events.onGameStarted?.(this.roomState, snapshot);
-      return;
-    }
-    this.send({ type: "coop:start_game" });
-  }
-
-  restartLevel() {
-    if (this.isPlaceholderMode()) {
-      this.startGame();
-      return;
-    }
-    this.send({ type: "coop:restart_level" });
-  }
-
-  leaveRoom() {
-    const wasPlaceholder = this.isPlaceholderMode();
-    this.currentRoomCode = null;
-    this.roomState = null;
+    this._destroyPeer();
+    this.mode = "peerjs";
+    this.isHost = false;
     this.remotePlayers.clear();
-    this.clearSession();
-    if (wasPlaceholder) {
-      this.transportMode = "network";
-      this.setStatus("disconnected");
+    this.duelResult = null;
+    this.latencyMs = null;
+    this.matchMode = normalizeMatchMode(payload.matchMode || payload.mode || "coop3");
+    this._setStatus("connecting");
+
+    const hostPeerId = makeRoomPeerId(code);
+    let peer;
+    try {
+      peer = new PeerCtor(undefined, { config: PEER_ICE_CONFIG, debug: 0 });
+    } catch {
+      this._setStatus("disconnected");
+      this.events.onError?.("Gagal membuka koneksi WebRTC PeerJS.");
       return;
     }
-    this.send({ type: "coop:leave" });
-  }
+    this.peer = peer;
 
-  // --------------------------------------------------------------------------
-  // Sinkronisasi State Pemain Lokal & Pemain Kedua
-  // --------------------------------------------------------------------------
-  /**
-   * Memperbarui state pemain lokal (P1) dan meneruskannya ke lapisan transport.
-   */
-  updateLocalPlayerTransform(payload) {
-    if (!payload) return;
-    Object.assign(this.localPlayer, {
-      x: payload.x ?? this.localPlayer.x,
-      y: payload.y ?? this.localPlayer.y,
-      z: payload.z ?? this.localPlayer.z,
-      yaw: payload.yaw ?? this.localPlayer.yaw,
-      vx: payload.vx ?? 0,
-      vz: payload.vz ?? 0,
-      hp: payload.hp ?? this.localPlayer.hp,
-      maxHp: payload.maxHp ?? this.localPlayer.maxHp,
-      shieldActive: Boolean(payload.shieldActive),
-      downed: Boolean(payload.downed),
-      updatedAt: performance.now(),
+    this._joinTimeout = setTimeout(() => {
+      if (this.peer === peer && this.status === "connecting") {
+        this._setStatus("disconnected");
+        this.events.onError?.("Waktu tunggu habis. Pastikan kode room benar dan Host aktif.");
+        this._destroyPeer();
+      }
+    }, 12000);
+
+    peer.on("open", (myId) => {
+      if (this.peer !== peer) return;
+      this.playerId = myId;
+      this.localPlayer = createPlayerRecord({
+        id: myId,
+        name: payload.playerName || payload.name || "Petualang",
+        characterId: payload.characterId || "ranger",
+        weaponId: payload.weaponId || "sword",
+        petId: payload.petId || "ember_fox",
+        level: payload.charLevel || payload.level || 1,
+        maxHp: payload.maxHp || 400,
+        slot: 1,
+        ready: true,
+        connected: true
+      });
+      this.events.onWelcome?.(myId);
+
+      const conn = peer.connect(hostPeerId, { reliable: true });
+      this.hostConn = conn;
+
+      conn.on("open", () => {
+        if (this.hostConn !== conn) return;
+        conn.send({
+          type: "coop:join",
+          playerName: this.localPlayer.name,
+          characterId: this.localPlayer.characterId,
+          weaponId: this.localPlayer.weaponId,
+          petId: this.localPlayer.petId,
+          charLevel: this.localPlayer.level,
+          maxHp: this.localPlayer.maxHp
+        });
+      });
+
+      conn.on("data", (msg) => {
+        if (this.hostConn !== conn || !msg || typeof msg !== "object") return;
+        this._handleGuestMessageFromHost(msg);
+      });
+
+      const onLostHost = () => {
+        if (this.hostConn !== conn) return;
+        this._clearTimers();
+        this.hostConn = null;
+        if (this.status !== "full") {
+          this._setStatus("disconnected");
+          this.events.onError?.("Koneksi terputus dari Host.");
+          this.events.onBanner?.("Koneksi terputus dari Host.");
+        }
+      };
+
+      conn.on("close", onLostHost);
+      conn.on("error", onLostHost);
     });
-    this.send({ type: "coop:input", ...payload });
+
+    peer.on("error", (err) => {
+      if (this.peer !== peer) return;
+      if (this._joinTimeout !== null) {
+        clearTimeout(this._joinTimeout);
+        this._joinTimeout = null;
+      }
+      const errType = err?.type || "";
+      if (errType === "peer-unavailable") {
+        this._setStatus("disconnected");
+        this.events.onError?.(`Room ${code} tidak ditemukan atau Host sudah keluar.`);
+      } else {
+        this._setStatus("disconnected");
+        this.events.onError?.("Koneksi terputus. Gagal terhubung ke room.");
+      }
+    });
   }
 
-  /**
-   * Memperbarui state pemain jarak jauh (P2+) dari snapshot server atau placeholder.
-   */
-  ingestRemoteSnapshot(snapshot) {
-    if (!snapshot || !Array.isArray(snapshot.players)) return;
+  _handleGuestMessageFromHost(msg) {
+    switch (msg.type) {
+      case "coop:error": {
+        if (this._joinTimeout !== null) {
+          clearTimeout(this._joinTimeout);
+          this._joinTimeout = null;
+        }
+        if (msg.code === "room_full") {
+          this._setStatus("full");
+        } else {
+          this._setStatus("disconnected");
+        }
+        this.events.onError?.(msg.message || "Gagal masuk room.");
+        break;
+      }
+      case "coop:welcome": {
+        if (this._joinTimeout !== null) {
+          clearTimeout(this._joinTimeout);
+          this._joinTimeout = null;
+        }
+        this.playerId = msg.playerId || this.playerId;
+        this.localPlayer.id = this.playerId;
+        this.room = msg.room || null;
+        if (this.room?.matchMode) this.matchMode = this.room.matchMode;
+        this._setStatus("connected");
+        this._startGuestHeartbeat();
+        this.events.onWelcome?.(this.playerId);
+        if (this.room) {
+          this._syncRemoteMapFromPlayers(this.room.players || []);
+          this.events.onRoomState?.(this.room);
+          this.events.onBanner?.(`Terhubung ke room ${this.room.code}!`);
+        }
+        break;
+      }
+      case "coop:room_state": {
+        if (!msg.room) return;
+        this.room = msg.room;
+        this.matchMode = msg.room.matchMode || "coop3";
+        this._syncRemoteMapFromPlayers(msg.room.players || []);
+        this.events.onRoomState?.(msg.room);
+        break;
+      }
+      case "coop:game_started": {
+        this.duelResult = null;
+        if (msg.room) {
+          this.room = msg.room;
+          this.matchMode = msg.room.matchMode || "coop3";
+        }
+        if (msg.snapshot) {
+          this.snapshot = msg.snapshot;
+          this._syncRemoteMapFromPlayers(msg.snapshot.players || []);
+        }
+        this.events.onGameStarted?.(this.room, this.snapshot);
+        break;
+      }
+      case "coop:snapshot": {
+        if (!msg.snapshot) return;
+        this.snapshot = msg.snapshot;
+        this._syncRemoteMapFromPlayers(msg.snapshot.players || []);
+        this.events.onSnapshot?.(msg.snapshot);
+        break;
+      }
+      case "coop:remote_action": {
+        if (msg.playerId && msg.playerId !== this.playerId) {
+          this.events.onRemoteAction?.(msg.playerId, msg.intent || {});
+        }
+        break;
+      }
+      case "coop:pvp_damage": {
+        this.events.onPvpDamage?.(msg);
+        break;
+      }
+      case "coop:duel_result": {
+        this.duelResult = msg.result || null;
+        if (msg.room) this.room = msg.room;
+        if (msg.result) this.events.onDuelResult?.(msg.result);
+        break;
+      }
+      case "coop:banner": {
+        if (msg.text) this.events.onBanner?.(msg.text);
+        break;
+      }
+      case "coop:pong": {
+        if (typeof msg.t === "number") {
+          this.latencyMs = Math.max(1, Math.min(999, Math.round(Date.now() - msg.t)));
+          this.events.onLatency?.(this.latencyMs);
+        }
+        break;
+      }
+    }
+  }
+
+  _syncRemoteMapFromPlayers(players) {
     const seen = new Set();
-    for (const p of snapshot.players) {
+    for (const p of players) {
       if (p.id === this.playerId) {
-        Object.assign(this.localPlayer, p, { updatedAt: performance.now() });
+        this.localPlayer.slot = p.slot;
+        this.localPlayer.ready = p.ready;
         continue;
       }
       seen.add(p.id);
-      const existing = this.remotePlayers.get(p.id);
-      if (existing) {
-        Object.assign(existing, p, { lastSyncAt: performance.now() });
-      } else {
-        this.remotePlayers.set(p.id, createRemotePlayerState(p));
-      }
+      this.remotePlayers.set(p.id, { ...p });
     }
-    for (const id of this.remotePlayers.keys()) {
+    for (const id of Array.from(this.remotePlayers.keys())) {
       if (!seen.has(id)) this.remotePlayers.delete(id);
     }
   }
 
-  /**
-   * Sinkronisasi posisi/rotasi placeholder untuk Pemain 2 saat mode placeholder aktif.
-   * Dipanggil dari game loop tanpa menyentuh `player.js` atau `world.js`.
-   */
-  stepPlaceholderSync(dt, getGroundHeight) {
-    if (!this.isPlaceholderMode() || this._placeholderWorld.status !== "playing") return;
-    this._placeholderWorld.phaseTime += dt;
-    const p1 = this.localPlayer;
+  _startHostLoops() {
+    this._clearTimers();
+    this._snapshotTimer = setInterval(() => {
+      if (!this.isHost || !this.room || this.room.status !== "playing") return;
+      this._broadcastHostSnapshotNow();
+    }, SNAPSHOT_INTERVAL_MS);
+  }
+
+  _startGuestHeartbeat() {
+    if (this._heartbeatTimer !== null) clearInterval(this._heartbeatTimer);
+    this._heartbeatTimer = setInterval(() => {
+      if (this.hostConn && this.hostConn.open) {
+        try {
+          this.hostConn.send({ type: "coop:ping", t: Date.now() });
+        } catch {}
+      }
+    }, HEARTBEAT_INTERVAL_MS);
+  }
+
+  setRoomMode(nextMode) {
+    const cleanMode = normalizeMatchMode(nextMode);
+    this.matchMode = cleanMode;
+    if (!this.room || !this.isHost || this.room.status !== "lobby") return;
+    if (cleanMode === "duel1v1" && this.room.players.length > 2) {
+      this.events.onError?.("Mode Duel 1v1 maksimal 2 pemain. Keluarkan pemain ke-3 dahulu.");
+      return;
+    }
+    this.room.matchMode = cleanMode;
+    this.room.maxPlayers = cleanMode === "duel1v1" ? 2 : 3;
+    this._emitRoomState();
+  }
+
+  setReady(ready) {
+    this.localPlayer.ready = Boolean(ready);
+    if (this.mode === "placeholder") {
+      this._emitRoomState();
+      return;
+    }
+    if (this.isHost) {
+      this._emitRoomState();
+    } else if (this.hostConn && this.hostConn.open) {
+      this.hostConn.send({ type: "coop:ready", ready: this.localPlayer.ready });
+    }
+  }
+
+  selectLoadout(loadout = {}) {
+    if (loadout.characterId) this.localPlayer.characterId = loadout.characterId;
+    if (loadout.weaponId) this.localPlayer.weaponId = loadout.weaponId;
+    if (loadout.petId) this.localPlayer.petId = loadout.petId;
+    if (loadout.charLevel) this.localPlayer.level = Math.max(1, Number(loadout.charLevel) || 1);
+    if (loadout.maxHp) {
+      this.localPlayer.maxHp = Math.max(100, Math.round(Number(loadout.maxHp) || 400));
+      if (this.room?.status === "lobby") this.localPlayer.hp = this.localPlayer.maxHp;
+    }
+    if (this.isHost && this.room && typeof loadout.levelId === "number") {
+      this.room.levelId = Math.max(1, Math.min(20, loadout.levelId));
+    }
+    if (this.mode === "placeholder" || this.isHost) {
+      this._emitRoomState();
+    } else if (this.hostConn && this.hostConn.open) {
+      this.hostConn.send({ type: "coop:loadout", ...loadout });
+    }
+  }
+
+  startGame() {
+    if (!this.room) return;
+    if (this.mode === "placeholder") {
+      this._startPlaceholderMatch();
+      return;
+    }
+    if (!this.isHost) return;
+    if (this.room.matchMode === "duel1v1" && this.remotePlayers.size < 1) {
+      this.events.onError?.("Duel 1 vs 1 membutuhkan 2 pemain di dalam room.");
+      return;
+    }
+
+    this.duelResult = null;
+    this.room.status = "playing";
+    const allPlayers = [this.localPlayer, ...Array.from(this.remotePlayers.values())].sort((a, b) => a.slot - b.slot);
+    allPlayers.forEach((p, idx) => {
+      const sp = getSpawnForSlot(idx, this.room.matchMode);
+      p.slot = idx;
+      p.x = sp.x;
+      p.y = 0;
+      p.z = sp.z;
+      p.yaw = sp.yaw;
+      p.hp = p.maxHp;
+      p.mana = 100;
+      p.downed = false;
+      p.bleedoutSec = 0;
+      p.shieldActive = false;
+      p.fortifyActive = false;
+      p.attacking = false;
+      p.lastHurtAt = 0;
+    });
+
+    this.hostWorldState = {
+      enemies: [],
+      collectedRelics: [],
+      destroyedObstacles: [],
+      sealsLit: 0,
+      defeatedCount: 0,
+      bossDefeatedCount: 0,
+      bossTarget: 1,
+      portalAwakened: false,
+      status: "playing"
+    };
+
+    const roomState = this._buildRoomState();
+    const initialSnap = this._composeHostSnapshot();
+    this.snapshot = initialSnap;
+
+    this._broadcastToGuests({
+      type: "coop:game_started",
+      room: roomState,
+      snapshot: initialSnap
+    });
+    this.events.onGameStarted?.(roomState, initialSnap);
+  }
+
+  restartLevel() {
+    if (this.mode === "placeholder") {
+      this._startPlaceholderMatch();
+      return;
+    }
+    if (this.room?.matchMode === "duel1v1") {
+      this.requestRematch();
+      return;
+    }
+    if (this.isHost) {
+      this.startGame();
+    } else {
+      this.events.onBanner?.("Hanya Host yang dapat mengulang level.");
+    }
+  }
+
+  requestRematch() {
+    if (!this.room) return;
+    if (this.isHost) {
+      this.duelRound += 1;
+      this.startGame();
+    } else if (this.hostConn && this.hostConn.open) {
+      this.hostConn.send({ type: "coop:rematch" });
+      this.events.onBanner?.("Mengirim permintaan Rematch ke Host...");
+    }
+  }
+
+  leaveRoom() {
+    if (this.hostConn && this.hostConn.open) {
+      try { this.hostConn.send({ type: "coop:leave" }); } catch {}
+    }
+    this._destroyPeer();
+    this.mode = "idle";
+    this.isHost = false;
+    this.room = null;
+    this.snapshot = null;
+    this.duelResult = null;
+    this.remotePlayers.clear();
+    this.latencyMs = null;
+    this._setStatus("disconnected");
+  }
+
+  updateLocalPlayerTransform(state = {}) {
+    if (typeof state.x === "number") this.localPlayer.x = round2(state.x);
+    if (typeof state.y === "number") this.localPlayer.y = round2(state.y);
+    if (typeof state.z === "number") this.localPlayer.z = round2(state.z);
+    if (typeof state.yaw === "number") this.localPlayer.yaw = round2(state.yaw);
+    if (typeof state.vx === "number") this.localPlayer.vx = round2(state.vx);
+    if (typeof state.vz === "number") this.localPlayer.vz = round2(state.vz);
+    if (typeof state.mana === "number") this.localPlayer.mana = Math.round(state.mana);
+    if (typeof state.shieldActive === "boolean") this.localPlayer.shieldActive = state.shieldActive;
+    if (typeof state.fortifyActive === "boolean") this.localPlayer.fortifyActive = state.fortifyActive;
+    if (typeof state.flying === "boolean") this.localPlayer.flying = state.flying;
+    if (typeof state.attacking === "boolean") this.localPlayer.attacking = state.attacking;
+
+    // In Co-op 3P, local HP mirrors gameplay HP; in Duel 1v1, Host controls HP authoritatively
+    if (this.getMatchMode() !== "duel1v1" && typeof state.hp === "number") {
+      this.localPlayer.hp = Math.max(0, Math.min(this.localPlayer.maxHp, Math.round(state.hp)));
+      this.localPlayer.downed = this.localPlayer.hp <= 0;
+    }
+    if (typeof state.maxHp === "number" && state.maxHp > 0) {
+      this.localPlayer.maxHp = Math.round(state.maxHp);
+    }
+
+    if (this.mode === "peerjs" && !this.isHost && this.hostConn && this.hostConn.open) {
+      const now = Date.now();
+      if (now - this._lastLocalSendAt >= SNAPSHOT_INTERVAL_MS) {
+        this._lastLocalSendAt = now;
+        try {
+          this.hostConn.send({
+            type: "coop:player_state",
+            x: this.localPlayer.x,
+            y: this.localPlayer.y,
+            z: this.localPlayer.z,
+            yaw: this.localPlayer.yaw,
+            vx: this.localPlayer.vx,
+            vz: this.localPlayer.vz,
+            hp: this.localPlayer.hp,
+            mana: this.localPlayer.mana,
+            shieldActive: this.localPlayer.shieldActive,
+            fortifyActive: this.localPlayer.fortifyActive,
+            flying: this.localPlayer.flying,
+            attacking: this.localPlayer.attacking
+          });
+        } catch {}
+      }
+    }
+  }
+
+  updateHostWorldState(partial = {}) {
+    if (!this.isHost || this.mode !== "peerjs") return;
+    if (Array.isArray(partial.enemies)) this.hostWorldState.enemies = partial.enemies;
+    if (Array.isArray(partial.collectedRelics)) this.hostWorldState.collectedRelics = partial.collectedRelics;
+    if (Array.isArray(partial.destroyedObstacles)) this.hostWorldState.destroyedObstacles = partial.destroyedObstacles;
+    if (typeof partial.sealsLit === "number") this.hostWorldState.sealsLit = partial.sealsLit;
+    if (typeof partial.defeatedCount === "number") this.hostWorldState.defeatedCount = partial.defeatedCount;
+    if (typeof partial.bossDefeatedCount === "number") this.hostWorldState.bossDefeatedCount = partial.bossDefeatedCount;
+    if (typeof partial.bossTarget === "number") this.hostWorldState.bossTarget = partial.bossTarget;
+    if (typeof partial.portalAwakened === "boolean") this.hostWorldState.portalAwakened = partial.portalAwakened;
+    if (typeof partial.status === "string") this.hostWorldState.status = partial.status;
+  }
+
+  _composeHostSnapshot() {
+    const players = [this.localPlayer, ...Array.from(this.remotePlayers.values())]
+      .sort((a, b) => a.slot - b.slot)
+      .map((p) => ({
+        id: p.id,
+        name: p.name,
+        characterId: p.characterId,
+        weaponId: p.weaponId,
+        petId: p.petId,
+        level: p.level,
+        slot: p.slot,
+        connected: p.connected,
+        x: round2(p.x),
+        y: round2(p.y),
+        z: round2(p.z),
+        yaw: round2(p.yaw),
+        vx: round2(p.vx),
+        vz: round2(p.vz),
+        hp: Math.round(p.hp),
+        maxHp: Math.round(p.maxHp),
+        mana: Math.round(p.mana),
+        downed: Boolean(p.downed),
+        bleedoutSec: round2(p.bleedoutSec),
+        shieldActive: Boolean(p.shieldActive),
+        flying: Boolean(p.flying),
+        attacking: Boolean(p.attacking)
+      }));
+
+    return {
+      mode: this.mode,
+      matchMode: this.room?.matchMode || "coop3",
+      hostId: this.room?.hostId || this.playerId,
+      levelId: this.room?.levelId || 1,
+      status: this.hostWorldState.status || "playing",
+      duelRound: this.duelRound,
+      duelScores: { ...this.duelScores },
+      duelResult: this.duelResult,
+      players,
+      enemies: this.room?.matchMode === "duel1v1" ? [] : this.hostWorldState.enemies,
+      collectedRelics: this.hostWorldState.collectedRelics,
+      destroyedObstacles: this.hostWorldState.destroyedObstacles,
+      sealsLit: this.hostWorldState.sealsLit,
+      defeatedCount: this.hostWorldState.defeatedCount,
+      bossDefeatedCount: this.hostWorldState.bossDefeatedCount,
+      bossTarget: this.hostWorldState.bossTarget,
+      portalAwakened: this.hostWorldState.portalAwakened
+    };
+  }
+
+  _broadcastHostSnapshotNow() {
+    if (!this.isHost || !this.room || this.mode !== "peerjs") return;
+    const snap = this._composeHostSnapshot();
+    this.snapshot = snap;
+    this._broadcastToGuests({ type: "coop:snapshot", snapshot: snap });
+    this.events.onSnapshot?.(snap);
+  }
+
+  sendPvpHit(hit = {}) {
+    if (this.mode !== "peerjs" || this.getMatchMode() !== "duel1v1") return;
+    if (this.isHost) {
+      this._applyAuthoritativePvpHit(this.playerId, hit);
+    } else if (this.hostConn && this.hostConn.open) {
+      try {
+        this.hostConn.send({ type: "coop:pvp_hit", ...hit });
+      } catch {}
+    }
+  }
+
+  send(msg) {
+    if (!msg || typeof msg !== "object") return;
+    if (this.mode === "placeholder") {
+      if (msg.type === "coop:action" && msg.intent) {
+        const bot = this.remotePlayers.get("placeholder_p2");
+        if (bot) bot.attacking = true;
+      }
+      return;
+    }
+    if (this.mode !== "peerjs") return;
+
+    if (this.isHost) {
+      if (msg.type === "coop:action") {
+        this._broadcastToGuests({
+          type: "coop:remote_action",
+          playerId: this.playerId,
+          intent: msg.intent || {}
+        });
+      } else if (msg.type === "coop:collect_relic" && msg.relicId) {
+        if (!this.hostWorldState.collectedRelics.includes(msg.relicId)) {
+          this.hostWorldState.collectedRelics.push(msg.relicId);
+          this._broadcastHostSnapshotNow();
+        }
+      } else if (msg.type === "coop:destroy_obstacle" && msg.obstacleId) {
+        if (!this.hostWorldState.destroyedObstacles.includes(msg.obstacleId)) {
+          this.hostWorldState.destroyedObstacles.push(msg.obstacleId);
+          this._broadcastHostSnapshotNow();
+        }
+      } else if (msg.type === "coop:enter_portal") {
+        this.hostWorldState.status = "victory";
+        this.room && (this.room.status = "victory");
+        this._broadcastHostSnapshotNow();
+      } else if (msg.type === "coop:player_damaged") {
+        if (this.getMatchMode() === "coop3") {
+          const dmg = Math.max(1, Math.round(Number(msg.damage) || 1));
+          this.localPlayer.hp = Math.max(0, this.localPlayer.hp - dmg);
+          if (this.localPlayer.hp <= 0) {
+            this.localPlayer.downed = true;
+            this.localPlayer.bleedoutSec = 15;
+          }
+          this._checkCoopSquadWipe();
+          this._broadcastHostSnapshotNow();
+        }
+      } else if (msg.type === "coop:revive_tick" && msg.targetPlayerId) {
+        const target = this._getPlayerById(msg.targetPlayerId);
+        if (target && target.downed) {
+          target.downed = false;
+          target.bleedoutSec = 0;
+          target.hp = Math.max(120, Math.round(target.maxHp * 0.55));
+          this._broadcastToGuests({ type: "coop:banner", text: `${this.localPlayer.name} menghidupkan ${target.name}!` });
+          this.events.onBanner?.(`${this.localPlayer.name} menghidupkan ${target.name}!`);
+          this._broadcastHostSnapshotNow();
+        }
+      }
+      return;
+    }
+
+    // Guest sends to Host
+    if (this.hostConn && this.hostConn.open) {
+      try {
+        this.hostConn.send(msg);
+      } catch {}
+    }
+  }
+
+  // Optional local placeholder simulation (offline test without PeerJS peer)
+  createPlaceholderRoom(localInfo = {}) {
+    this._destroyPeer();
+    this.mode = "placeholder";
+    this.isHost = true;
+    this.matchMode = "coop3";
+    const roomCode = `UJI${Math.floor(100 + Math.random() * 899)}`;
+    const localId = "placeholder_p1";
+    this.playerId = localId;
+
+    this.localPlayer = createPlayerRecord({
+      id: localId,
+      name: localInfo.name || "Petualang",
+      characterId: localInfo.characterId || "ranger",
+      weaponId: localInfo.weaponId || "sword",
+      petId: localInfo.petId || "ember_fox",
+      level: localInfo.level || 1,
+      maxHp: 460,
+      slot: 0,
+      ready: true
+    });
+
+    const p2Char = this.localPlayer.characterId === "mage" ? "paladin" : "mage";
+    const p2Weapon = p2Char === "paladin" ? "hammer" : "staff";
+    this.remotePlayers.clear();
+    this.remotePlayers.set("placeholder_p2", createPlayerRecord({
+      id: "placeholder_p2",
+      name: "Ksatria Uji (Bot)",
+      characterId: p2Char,
+      weaponId: p2Weapon,
+      petId: "frost_owl",
+      level: Math.max(1, this.localPlayer.level),
+      maxHp: 460,
+      slot: 1,
+      x: 2.8,
+      z: 6.2,
+      ready: true
+    }));
+
+    this.room = {
+      code: roomCode,
+      hostId: localId,
+      matchMode: "coop3",
+      mode: "placeholder",
+      levelId: Number(localInfo.levelId) || 1,
+      maxPlayers: 3,
+      scalingMult: 1.35,
+      status: "lobby",
+      inviteUrl: "",
+      players: [this.localPlayer, this.remotePlayers.get("placeholder_p2")]
+    };
+    this.latencyMs = 1;
+    this.events.onWelcome?.(localId);
+    this._setStatus("connected");
+    this._emitRoomState();
+    this.events.onBanner?.(`Room Uji Lokal ${roomCode} aktif (Bot pendamping).`);
+  }
+
+  _startPlaceholderMatch() {
+    if (!this.room) return;
+    this.room.status = "playing";
+    const snap = {
+      mode: "placeholder",
+      matchMode: "coop3",
+      hostId: this.playerId,
+      levelId: this.room.levelId,
+      status: "playing",
+      players: [this.localPlayer, ...Array.from(this.remotePlayers.values())].map((p) => ({ ...p })),
+      enemies: [],
+      collectedRelics: [],
+      destroyedObstacles: [],
+      defeatedCount: 0,
+      bossDefeatedCount: 0,
+      bossTarget: 1,
+      portalAwakened: false
+    };
+    this.snapshot = snap;
+    this.events.onGameStarted?.(this._buildRoomState(), snap);
+  }
+
+  stepPlaceholderSync(dt, getTerrainY) {
+    if (this.mode !== "placeholder" || !this.room || this.room.status !== "playing") return;
+    this._placeholderTime += dt;
     const p2 = this.remotePlayers.get("placeholder_p2");
     if (!p2) return;
-
-    // Pemain 2 mengikuti formasi kanan-belakang Pemain 1 dengan jarak aman 2.8m
-    const flankAngle = p1.yaw - Math.PI * 0.68;
-    const desiredX = p1.x + Math.sin(flankAngle) * 2.8;
-    const desiredZ = p1.z + Math.cos(flankAngle) * 2.8;
-    const dx = desiredX - p2.x;
-    const dz = desiredZ - p2.z;
+    this._placeholderAiState.orbitAngle += dt * 0.55;
+    const targetX = this.localPlayer.x + Math.cos(this._placeholderAiState.orbitAngle) * 3.4;
+    const targetZ = this.localPlayer.z + Math.sin(this._placeholderAiState.orbitAngle) * 3.4;
+    const dx = targetX - p2.x;
+    const dz = targetZ - p2.z;
     const dist = Math.hypot(dx, dz);
-
-    const followBlend = 1 - Math.exp(-4.5 * dt);
-    const prevX = p2.x;
-    const prevZ = p2.z;
-    if (dist > 0.35) {
-      p2.x += dx * followBlend;
-      p2.z += dz * followBlend;
-      const moveYaw = Math.atan2(dx, dz);
-      let dYaw = ((moveYaw - p2.yaw + Math.PI) % (Math.PI * 2)) - Math.PI;
-      if (dYaw < -Math.PI) dYaw += Math.PI * 2;
-      p2.yaw += dYaw * (1 - Math.exp(-8 * dt));
+    const speed = dist > 0.35 ? Math.min(7.5, dist * 2.4) : 0;
+    if (dist > 0.1) {
+      p2.vx = (dx / dist) * speed;
+      p2.vz = (dz / dist) * speed;
+      p2.x = round2(p2.x + p2.vx * dt);
+      p2.z = round2(p2.z + p2.vz * dt);
+      p2.yaw = round2(Math.atan2(dx, dz));
     } else {
-      let dYaw = ((p1.yaw - p2.yaw + Math.PI) % (Math.PI * 2)) - Math.PI;
-      if (dYaw < -Math.PI) dYaw += Math.PI * 2;
-      p2.yaw += dYaw * (1 - Math.exp(-5 * dt));
+      p2.vx = 0;
+      p2.vz = 0;
     }
+    p2.y = round2(typeof getTerrainY === "function" ? getTerrainY(p2.x, p2.z) : 0);
+    p2.attacking = Math.sin(this._placeholderTime * 2.2) > 0.72;
 
-    p2.y = typeof getGroundHeight === "function" ? getGroundHeight(p2.x, p2.z) : p1.y;
-    p2.vx = dt > 1e-4 ? (p2.x - prevX) / dt : 0;
-    p2.vz = dt > 1e-4 ? (p2.z - prevZ) / dt : 0;
-    p2.lastSyncAt = performance.now();
-
-    // Emit snapshot pada frekuensi standar jaringan (20 Hz)
-    const now = performance.now();
-    if (now - this._placeholderWorld.lastEmitAt >= 50) {
-      this._placeholderWorld.lastEmitAt = now;
-      this.events.onSnapshot?.(this._buildPlaceholderSnapshot());
-    }
-  }
-
-  _handlePlaceholderOutgoing(payload) {
-    if (!payload) return;
-    if (payload.type === "coop:collect_relic" && typeof payload.relicId === "number") {
-      if (!this._placeholderWorld.collectedRelics.includes(payload.relicId)) {
-        this._placeholderWorld.collectedRelics.push(payload.relicId);
-      }
-    } else if (payload.type === "coop:destroy_obstacle" && payload.obstacleId) {
-      if (!this._placeholderWorld.destroyedObstacles.includes(payload.obstacleId)) {
-        this._placeholderWorld.destroyedObstacles.push(payload.obstacleId);
-      }
-    } else if (payload.type === "coop:leave") {
-      this.leaveRoom();
-    }
-  }
-
-  _buildPlaceholderRoomPayload() {
-    const players = [
-      this.getLocalPlayerState(),
-      ...this.getRemotePlayerStates(),
-    ];
-    return {
-      code: this.currentRoomCode,
-      hostId: this.localPlayer.id,
-      levelId: this._placeholderWorld.levelId,
+    const snap = {
       mode: "placeholder",
-      maxPlayers: 4,
-      scalingMult: 1 + Math.max(0, players.length - 1) * 0.35,
-      players,
-    };
-  }
-
-  _buildPlaceholderSnapshot() {
-    return {
-      levelId: this._placeholderWorld.levelId,
-      status: this._placeholderWorld.status,
-      mode: "placeholder",
-      collectedRelics: [...this._placeholderWorld.collectedRelics],
-      destroyedObstacles: [...this._placeholderWorld.destroyedObstacles],
-      defeatedCount: this._placeholderWorld.defeatedCount,
-      bossDefeatedCount: this._placeholderWorld.bossDefeatedCount,
-      bossTarget: this._placeholderWorld.bossTarget,
+      matchMode: "coop3",
+      hostId: this.playerId,
+      levelId: this.room.levelId,
+      status: "playing",
+      players: [{ ...this.localPlayer }, { ...p2 }],
       enemies: [],
-      players: [
-        this.getLocalPlayerState(),
-        ...this.getRemotePlayerStates(),
-      ],
+      collectedRelics: [],
+      destroyedObstacles: [],
+      defeatedCount: 0,
+      bossDefeatedCount: 0,
+      bossTarget: 1,
+      portalAwakened: false
     };
-  }
-
-  // --------------------------------------------------------------------------
-  // Penanganan Pesan Server WebSocket
-  // --------------------------------------------------------------------------
-  handleServerMessage(msg) {
-    switch (msg.type) {
-      case "coop:welcome":
-        this.playerId = msg.playerId;
-        this.localPlayer.id = msg.playerId;
-        this.saveSession();
-        this.events.onWelcome?.(msg.playerId);
-        break;
-      case "coop:room_state":
-        this.currentRoomCode = msg.room.code;
-        this.roomState = msg.room;
-        this.saveSession();
-        this.events.onRoomState?.(msg.room);
-        break;
-      case "coop:game_started":
-        this.currentRoomCode = msg.room.code;
-        this.roomState = msg.room;
-        this.ingestRemoteSnapshot(msg.snapshot);
-        this.saveSession();
-        this.events.onGameStarted?.(msg.room, msg.snapshot);
-        break;
-      case "coop:snapshot":
-        this.ingestRemoteSnapshot(msg.snapshot);
-        this.events.onSnapshot?.(msg.snapshot);
-        break;
-      case "coop:remote_action":
-        this.events.onRemoteAction?.(msg.playerId, msg.intent);
-        break;
-      case "coop:banner":
-        this.events.onBanner?.(msg.text);
-        break;
-      case "coop:error":
-        this.events.onError?.(msg.message);
-        break;
-      case "coop:pong":
-        this.events.onLatency?.(Math.max(1, Math.round(performance.now() - msg.t)));
-        break;
-    }
-  }
-
-  setStatus(nextStatus) {
-    if (this.status !== nextStatus) {
-      this.status = nextStatus;
-      this.events.onConnectionChange?.(nextStatus);
-    }
-  }
-
-  flushQueue() {
-    if (!this.ws || this.ws.readyState !== WebSocket.OPEN) return;
-    this.pendingQueue.splice(0, this.pendingQueue.length).forEach((item) => this.send(item));
-  }
-
-  scheduleReconnect() {
-    if (this.reconnectTimer !== null) return;
-    this.reconnectTimer = window.setTimeout(async () => {
-      this.reconnectTimer = null;
-      if (this.manualDisconnect || !this.currentRoomCode || !this.playerId) return;
-      if (await this.connect() && this.currentRoomCode && this.playerId) {
-        this.send({
-          type: "coop:reconnect",
-          code: this.currentRoomCode,
-          playerId: this.playerId,
-        });
-      }
-    }, 1500);
-  }
-
-  startPingLoop() {
-    this.stopPingLoop();
-    this.pingTimer = window.setInterval(() => {
-      this.send({ type: "coop:ping", t: performance.now() });
-    }, 4000);
-  }
-
-  stopPingLoop() {
-    if (this.pingTimer !== null) {
-      window.clearInterval(this.pingTimer);
-      this.pingTimer = null;
-    }
-  }
-
-  saveSession() {
-    try {
-      if (this.currentRoomCode && this.playerId && this.transportMode === "network") {
-        sessionStorage.setItem(
-          COOP_SESSION_KEY,
-          JSON.stringify({ code: this.currentRoomCode, playerId: this.playerId })
-        );
-      }
-    } catch {
-      // ignore storage failure
-    }
-  }
-
-  clearSession() {
-    try {
-      sessionStorage.removeItem(COOP_SESSION_KEY);
-    } catch {
-      // ignore storage failure
-    }
+    this.snapshot = snap;
+    this.events.onSnapshot?.(snap);
   }
 }
 
-/**
- * Menyinkronkan status dunia bersama (rintangan hancur, relik diambil, musuh)
- * dari snapshot Co-op ke entitas scene lokal.
- */
-export function syncCoopWorldSnapshot({
+function syncCoopWorldSnapshot({
   snapshot,
+  isHost = false,
   destroyedObstacles,
   worldController,
   relicPedestals,
   enemies,
   levelConfig,
+  dt = 0.016,
+  angleDeltaFn
 }) {
   if (!snapshot) return;
+  if (snapshot.mode === "placeholder") return;
+
   if (Array.isArray(snapshot.destroyedObstacles)) {
-    snapshot.destroyedObstacles.forEach((obsId) => {
-      destroyedObstacles.add(obsId);
-      worldController.setIcePillarBroken(obsId, true);
+    snapshot.destroyedObstacles.forEach((oid) => {
+      if (!destroyedObstacles.has(oid)) {
+        destroyedObstacles.add(oid);
+        worldController.setIcePillarBroken(oid, true);
+      }
     });
   }
+
+  if (snapshot.matchMode === "duel1v1") return;
+
   if (Array.isArray(snapshot.collectedRelics)) {
-    snapshot.collectedRelics.forEach((relicId) => {
-      const ped = relicPedestals.find((p) => p.id === relicId);
-      if (ped && !ped.collected) {
+    const collected = new Set(snapshot.collectedRelics);
+    relicPedestals.forEach((ped, idx) => {
+      if (idx >= levelConfig.relicTarget) return;
+      if (collected.has(ped.id) && !ped.collected) {
         ped.collected = true;
         ped.crystal.visible = false;
         ped.runeRing.visible = false;
@@ -750,41 +1507,70 @@ export function syncCoopWorldSnapshot({
       }
     });
   }
-  if (Array.isArray(snapshot.enemies)) {
-    snapshot.enemies.forEach((remoteEnemy) => {
-      const localEnemy = enemies[remoteEnemy.idx];
-      if (!localEnemy) return;
-      if (remoteEnemy.maxHp > 0 && localEnemy.maxHp !== remoteEnemy.maxHp) {
-        localEnemy.maxHp = remoteEnemy.maxHp;
-      }
-      if (remoteEnemy.defeated && !localEnemy.defeated) {
-        localEnemy.defeated = true;
-        localEnemy.hp = 0;
-        localEnemy.pendingSkill = null;
-        localEnemy.telegraphMesh.visible = false;
-        localEnemy.root.visible = false;
-        localEnemy.hpBarGroup.visible = false;
-        localEnemy.respawnTimer = localEnemy.isBoss ? 20 : levelConfig.sentinelRespawnSec;
-      } else if (!remoteEnemy.defeated && localEnemy.defeated && remoteEnemy.hp > 0) {
-        localEnemy.defeated = false;
-        localEnemy.hp = remoteEnemy.hp;
-        localEnemy.root.visible = true;
-      } else if (!remoteEnemy.defeated && !localEnemy.defeated && remoteEnemy.hp < localEnemy.hp) {
-        localEnemy.hp = remoteEnemy.hp;
-        const ratio = Math.max(0.01, localEnemy.hp / Math.max(1, localEnemy.maxHp));
-        localEnemy.hpBarGroup.visible = localEnemy.isBoss || localEnemy.hp < localEnemy.maxHp;
-        localEnemy.hpFillMesh.scale.x = ratio;
-        localEnemy.hpFillMesh.position.x = -(1 - ratio) * 0.53;
+
+  // Non-host clients smoothly mirror authoritative enemy positions, yaw, flightY, HP, and defeat states from Host!
+  if (!isHost && Array.isArray(snapshot.enemies)) {
+    const smooth = 1 - Math.exp(-12 * Math.min(0.08, Math.max(0.004, dt)));
+    snapshot.enemies.forEach((se) => {
+      const e = enemies[se.idx];
+      if (!e) return;
+      e.maxHp = se.maxHp || e.maxHp;
+      e.hp = Math.max(0, Math.min(e.maxHp, se.hp));
+      e.defeated = Boolean(se.defeated);
+      if (typeof se.enraged === "boolean") e.enraged = se.enraged;
+      if (typeof se.stunned === "boolean") e.stunTimer = se.stunned ? Math.max(e.stunTimer, 0.25) : 0;
+
+      if (e.defeated) {
+        e.root.visible = false;
+        e.hpBarGroup.visible = false;
+        if (e.telegraphMesh) e.telegraphMesh.visible = false;
+      } else {
+        e.root.visible = true;
+        if (typeof se.x === "number" && typeof se.z === "number") {
+          const targetY = typeof se.y === "number" ? se.y : e.root.position.y;
+          const jumpDist = Math.hypot(se.x - e.root.position.x, se.z - e.root.position.z);
+          if (jumpDist > 12) {
+            e.root.position.set(se.x, targetY, se.z);
+          } else {
+            e.root.position.x += (se.x - e.root.position.x) * smooth;
+            e.root.position.y += (targetY - e.root.position.y) * smooth;
+            e.root.position.z += (se.z - e.root.position.z) * smooth;
+          }
+        }
+        if (typeof se.yaw === "number") {
+          const delta = typeof angleDeltaFn === "function"
+            ? angleDeltaFn(e.root.rotation.y, se.yaw)
+            : (se.yaw - e.root.rotation.y);
+          e.root.rotation.y += delta * smooth;
+        }
+        if (typeof se.flightY === "number") {
+          e.flightY = se.flightY;
+        }
+        const ratio = e.hp / Math.max(1, e.maxHp);
+        e.hpBarGroup.visible = e.isBoss || e.hp < e.maxHp;
+        e.hpFillMesh.scale.x = Math.max(0.01, ratio);
+        e.hpFillMesh.position.x = -(1 - ratio) * 0.53;
       }
     });
   }
 }
 
-/**
- * Menyinkronkan mesh 3D pemain jarak jauh (Pemain 2+) ke scene Three.js
- * dengan interpolasi posisi/rotasi halus, animasi langkah, dan indikator HP/shield.
- */
-export function syncCoopRemotePlayersToScene({
+const _remoteAnimCfg = {
+  elapsed: 0,
+  speed: 0,
+  grounded: true,
+  velY: 0,
+  groundOffset: 0,
+  isDragonFlight: false,
+  isTornadoFlight: false,
+  isAttacking: false,
+  isCasting: false,
+  activeWeapon: "sword",
+  skillCooldownRatio: 0,
+  skillReady: true
+};
+
+function syncCoopRemotePlayersToScene({
   scene,
   camera,
   remoteMeshMap,
@@ -795,93 +1581,166 @@ export function syncCoopRemotePlayersToScene({
   createRemoteMesh,
   disposeTree,
   angleDeltaFn,
-  dt,
+  dt
 }) {
-  seenIdPool.clear();
-
-  if (snapshot && Array.isArray(snapshot.players)) {
-    let remoteSlotIndex = 0;
-    snapshot.players.forEach((remoteState) => {
-      if (remoteState.id === localPlayerId) return;
-      seenIdPool.add(remoteState.id);
-      const slotPalette =
-        REMOTE_COOP_PALETTES[remoteSlotIndex % REMOTE_COOP_PALETTES.length];
-      remoteSlotIndex += 1;
-
-      let entity = remoteMeshMap.get(remoteState.id);
-      if (
-        !entity ||
-        entity.characterId !== remoteState.characterId ||
-        entity.weaponId !== remoteState.weaponId
-      ) {
-        if (entity) {
-          scene.remove(entity.root);
-          disposeTree(entity.root);
-        }
-        entity = createRemoteMesh(
-          remoteState.id,
-          isSoftwareGl,
-          remoteState.characterId,
-          remoteState.weaponId,
-          slotPalette
-        );
-        entity.root.position.set(remoteState.x, remoteState.y, remoteState.z);
-        scene.add(entity.root);
-        remoteMeshMap.set(remoteState.id, entity);
+  if (!snapshot) {
+    if (remoteMeshMap.size > 0) {
+      for (const [, rp] of remoteMeshMap.entries()) {
+        scene.remove(rp.root);
+        disposeTree(rp.root, false);
       }
-
-      entity.targetX = remoteState.x;
-      entity.targetY = remoteState.y;
-      entity.targetZ = remoteState.z;
-      entity.targetYaw = remoteState.yaw;
-
-      const prevY = entity.root.position.y;
-      const lerpAlpha = 1 - Math.exp(-14 * dt);
-      entity.root.position.x += (remoteState.x - entity.root.position.x) * lerpAlpha;
-      entity.root.position.y += (remoteState.y - entity.root.position.y) * lerpAlpha;
-      entity.root.position.z += (remoteState.z - entity.root.position.z) * lerpAlpha;
-      entity.root.rotation.y += angleDeltaFn(entity.root.rotation.y, remoteState.yaw) * lerpAlpha;
-      entity.hpBarGroup.lookAt(camera.position);
-
-      const hpRatio = Math.max(0.01, remoteState.hp / Math.max(1, remoteState.maxHp));
-      entity.hpFillMesh.scale.x = hpRatio;
-      entity.hpFillMesh.position.x = -(1 - hpRatio) * 0.49;
-      entity.hpFillMat.color.setHex(remoteState.downed ? 16007006 : slotPalette.primaryColor);
-      entity.downedRing.visible = Boolean(remoteState.downed);
-      entity.hero.shieldDomeMesh.visible = !remoteState.downed && Boolean(remoteState.shieldActive);
-
-      const speed = Math.hypot(remoteState.vx || 0, remoteState.vz || 0);
-      const estVelY = dt > 1e-4 ? (entity.root.position.y - prevY) / dt : 0;
-      const remoteGrounded =
-        remoteState.grounded !== undefined
-          ? Boolean(remoteState.grounded)
-          : Math.abs(estVelY) < 1.2 && !remoteState.flying;
-
-      animatePlayerCharacter(
-        entity.hero,
-        {
-          speed,
-          grounded: remoteGrounded,
-          velY: remoteState.velY ?? estVelY,
-          downed: Boolean(remoteState.downed),
-          isAttacking: Boolean(remoteState.attacking),
-          isTornadoFlight: Boolean(remoteState.flying),
-          activeWeapon: remoteState.weaponId || "sword",
-        },
-        dt
-      );
-    });
+      remoteMeshMap.clear();
+    }
+    return;
   }
 
-  // Hapus mesh pemain yang keluar dari ruangan atau saat kembali ke mode offline
-  for (const [id, entity] of remoteMeshMap.entries()) {
-    if (!seenIdPool.has(id)) {
-      scene.remove(entity.root);
-      disposeTree(entity.root);
+  const isDuel = snapshot.matchMode === "duel1v1";
+  const seen = seenIdPool || new Set();
+  seen.clear();
+
+  for (const player of snapshot.players || []) {
+    if (player.id === localPlayerId || !player.connected) continue;
+    seen.add(player.id);
+    let rp = remoteMeshMap.get(player.id);
+    const slotColor = isDuel
+      ? DUEL_ENEMY_COLOR
+      : PLAYER_SLOT_COLORS[(player.slot ?? 1) % PLAYER_SLOT_COLORS.length];
+
+    if (!rp) {
+      rp = createRemoteMesh(
+        player.id,
+        isSoftwareGl,
+        player.characterId || "ranger",
+        player.weaponId || "sword",
+        slotColor,
+        player.petId || "ember_fox"
+      );
+      rp.isDuelEnemy = isDuel;
+      rp.root.position.set(player.x || 0, player.y || 0, player.z || 0);
+      rp.root.rotation.y = player.yaw || 0;
+      rp.targetX = player.x || 0;
+      rp.targetY = player.y || 0;
+      rp.targetZ = player.z || 0;
+      rp.targetYaw = player.yaw || 0;
+      scene.add(rp.root);
+      remoteMeshMap.set(player.id, rp);
+    }
+
+    // Sync character/weapon/pet changes dynamically
+    if (rp.characterId !== player.characterId || rp.isDuelEnemy !== isDuel) {
+      rp.characterId = player.characterId || "ranger";
+      rp.isDuelEnemy = isDuel;
+      applyHeroSkin(rp.hero, rp.characterId, slotColor);
+    }
+    if (rp.weaponId !== player.weaponId) {
+      rp.weaponId = player.weaponId || "sword";
+      Object.keys(rp.hero.weaponMeshes).forEach((wk) => {
+        rp.hero.weaponMeshes[wk].visible = wk === rp.weaponId;
+      });
+    }
+    if (rp.pet && rp.petId !== (player.petId || "ember_fox")) {
+      rp.petId = player.petId || "ember_fox";
+      applyPetSkin(rp.pet, rp.petId);
+    }
+
+    rp.targetX = player.x || 0;
+    rp.targetY = player.y || 0;
+    rp.targetZ = player.z || 0;
+    rp.targetYaw = player.yaw || 0;
+
+    const blend = 1 - Math.exp(-13 * Math.min(0.08, Math.max(0.004, dt)));
+    const distJump = Math.hypot(rp.targetX - rp.root.position.x, rp.targetZ - rp.root.position.z);
+    if (distJump > 12) {
+      rp.root.position.set(rp.targetX, rp.targetY, rp.targetZ);
+    } else {
+      rp.root.position.x += (rp.targetX - rp.root.position.x) * blend;
+      rp.root.position.y += (rp.targetY - rp.root.position.y) * blend;
+      rp.root.position.z += (rp.targetZ - rp.root.position.z) * blend;
+    }
+    const yawDiff = typeof angleDeltaFn === "function"
+      ? angleDeltaFn(rp.root.rotation.y, rp.targetYaw)
+      : (rp.targetYaw - rp.root.rotation.y);
+    rp.root.rotation.y += yawDiff * blend;
+
+    rp.animTime += dt;
+    rp.hitFlashTimer = Math.max(0, (rp.hitFlashTimer || 0) - dt);
+    rp.remoteActionTimer = Math.max(0, (rp.remoteActionTimer || 0) - dt);
+
+    const speed = Math.hypot(player.vx || 0, player.vz || 0);
+    _remoteAnimCfg.elapsed = rp.animTime;
+    _remoteAnimCfg.speed = speed;
+    _remoteAnimCfg.grounded = !player.flying;
+    _remoteAnimCfg.velY = 0;
+    _remoteAnimCfg.groundOffset = player.flying ? 1.5 : 0;
+    _remoteAnimCfg.isDragonFlight = false;
+    _remoteAnimCfg.isTornadoFlight = Boolean(player.flying);
+    _remoteAnimCfg.isAttacking = Boolean(player.attacking || rp.remoteActionTimer > 0);
+    _remoteAnimCfg.isCasting = rp.remoteActionTimer > 0.14;
+    _remoteAnimCfg.activeWeapon = rp.weaponId;
+    animatePlayerCharacter(rp.hero, _remoteAnimCfg, dt);
+
+    // Hit flash feedback on PvP hit
+    rp.hero.bodyGroup.visible = rp.hitFlashTimer > 0 ? Math.floor(rp.hitFlashTimer * 24) % 2 === 0 : true;
+
+    // Remote shield dome & downed ring
+    if (rp.hero.shieldDomeMesh) {
+      rp.hero.shieldDomeMesh.visible = Boolean(player.shieldActive);
+      if (player.shieldActive) rp.hero.shieldDomeMesh.rotation.y += dt * 1.6;
+    }
+    rp.downedRing.visible = Boolean(player.downed);
+    if (player.downed) {
+      rp.downedRing.rotation.z += dt * 1.8;
+    }
+
+    // Companion pet hover animation
+    if (rp.pet) {
+      rp.pet.root.position.y = 1.55 + Math.sin(rp.animTime * 3.6) * 0.16;
+      const wFlap = Math.sin(rp.animTime * 11) * 0.42;
+      if (rp.pet.leftWingPivot) rp.pet.leftWingPivot.rotation.z = wFlap;
+      if (rp.pet.rightWingPivot) rp.pet.rightWingPivot.rotation.z = -wFlap;
+      if (rp.pet.batLeftWingPivot) rp.pet.batLeftWingPivot.rotation.z = wFlap * 1.2;
+      if (rp.pet.batRightWingPivot) rp.pet.batRightWingPivot.rotation.z = -wFlap * 1.2;
+      if (rp.pet.dragonLeftWingPivot) rp.pet.dragonLeftWingPivot.rotation.z = wFlap * 1.1;
+      if (rp.pet.dragonRightWingPivot) rp.pet.dragonRightWingPivot.rotation.z = -wFlap * 1.1;
+      if (rp.pet.haloRing) rp.pet.haloRing.rotation.z += dt * 2.2;
+    }
+
+    // HP bar billboard
+    const hpRatio = Math.max(0, Math.min(1, (player.hp ?? 1) / Math.max(1, player.maxHp || 400)));
+    rp.hpBarGroup.lookAt(camera.position);
+    rp.hpFillMesh.scale.x = Math.max(0.01, hpRatio);
+    rp.hpFillMesh.position.x = -(1 - hpRatio) * 0.5;
+    rp.hpFillMat.color.setHex(
+      isDuel
+        ? 0xf43f5e
+        : player.downed
+          ? 0xf43f5e
+          : hpRatio < 0.35
+            ? 0xf59e0b
+            : 0x38bdf8
+    );
+  }
+
+  for (const [id, rp] of remoteMeshMap.entries()) {
+    if (!seen.has(id)) {
+      scene.remove(rp.root);
+      disposeTree(rp.root, false);
       remoteMeshMap.delete(id);
     }
   }
 }
 
-export const coopClient = new CoopSessionManager();
-export { CoopSessionManager as CoopClient };
+const coopClient = new CoopSessionManager();
+
+export {
+  CoopSessionManager,
+  CoopSessionManager as CoopClient,
+  coopClient,
+  buildRoomInviteUrl,
+  parseRoomInviteFromUrl,
+  clearRoomInviteFromUrl,
+  getConnectionStatusLabel,
+  setPeerCtorForTest,
+  syncCoopWorldSnapshot,
+  syncCoopRemotePlayersToScene
+};

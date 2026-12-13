@@ -16,7 +16,7 @@ import {
   LEVELS as cn
 } from "./data.js";
 import { CoopClient as bS, coopClient as fi } from "./coop.js";
-var f3 = "ekspedisi_relik_progress_v2", h3 = "ekspedisi_relik_progression_v1", p3 = "ekspedisi_relik_ui_layout_v1", m3 = "ekspedisi_relik_vael_mode_v1", g3 = "ekspedisi_relik_gfx_v1", x3 = "ekspedisi_relik_name_v1", c3 = "ekspedisi_relik_cam_sens_v1", ARMORY_STORAGE_KEY = "ekspedisi_relik_armory_v1";
+var f3 = "ekspedisi_relik_progress_v2", h3 = "ekspedisi_relik_progression_v1", p3 = "ekspedisi_relik_ui_layout_v1", m3 = "ekspedisi_relik_vael_mode_v1", g3 = "ekspedisi_relik_gfx_v1", x3 = "ekspedisi_relik_name_v1", c3 = "ekspedisi_relik_cam_sens_v1", ARMORY_STORAGE_KEY = "ekspedisi_relik_armory_v1", PROFILE_READY_KEY = "ekspedisi_relik_profile_ready_v1";
 function _isPlainObj(v) {
   return Boolean(v) && typeof v === "object" && !Array.isArray(v);
 }
@@ -79,8 +79,15 @@ function loadArmoryState() {
     });
     let rawShards = Number(parsed.relicShards);
     let shards = Number.isFinite(rawShards) ? Math.max(0, Math.floor(rawShards)) : 0;
+    let eggState = parsed.dragonEggState === "egg" || parsed.dragonEggState === "hatched" ? parsed.dragonEggState : "none";
+    if (eggState === "hatched") {
+      ownedPets.add("baby_dragon");
+    } else if (ownedPets.has("baby_dragon")) {
+      eggState = "hatched";
+    }
     return {
       relicShards: shards,
+      dragonEggState: eggState,
       ownedCharacters: Array.from(ownedChars),
       ownedPets: Array.from(ownedPets),
       ownedWeapons: Array.from(ownedWeapons),
@@ -131,13 +138,35 @@ function yU(t) {
   } catch {
   }
 }
+function sanitizePlayerName(raw) {
+  let clean = typeof raw === "string" ? raw.replace(/\s+/g, " ").trim().slice(0, 18) : "";
+  return clean || "Petualang";
+}
 function vU() {
   try {
     let t = localStorage.getItem(x3);
-    if (t && t.trim()) return t.trim().slice(0, 18);
+    if (t && t.trim()) return sanitizePlayerName(t);
   } catch {
   }
   return "Petualang";
+}
+function savePlayerName(name) {
+  let clean = sanitizePlayerName(name);
+  try {
+    localStorage.setItem(x3, clean);
+    localStorage.setItem(PROFILE_READY_KEY, "1");
+  } catch {
+  }
+  return clean;
+}
+function hasSavedPlayerProfile() {
+  try {
+    if (localStorage.getItem(PROFILE_READY_KEY) === "1") return true;
+    let raw = localStorage.getItem(x3);
+    return Boolean(raw && raw.trim().length > 0);
+  } catch {
+    return false;
+  }
 }
 function bU() {
   try {
@@ -224,36 +253,54 @@ function SU(t) {
   } catch {
   }
 }
+function _cloneDefaultUiLayout() {
+  let copy = {};
+  Object.keys(zl).forEach((k) => {
+    copy[k] = { ...zl[k] };
+  });
+  return copy;
+}
 function wU() {
+  let fallback = _cloneDefaultUiLayout();
   try {
     let t = localStorage.getItem(p3);
-    if (!t) return zl;
+    if (!t) return fallback;
     let e = JSON.parse(t);
-    if (!_isPlainObj(e)) return zl;
-    let a = { ...zl };
-    return Object.keys(zl).forEach((n) => {
+    if (!_isPlainObj(e)) return fallback;
+    Object.keys(zl).forEach((n) => {
       let i = e[n];
-      _isPlainObj(i) && (a[n] = {
-        offsetX: Number.isFinite(Number(i.offsetX)) ? Number(i.offsetX) : 0,
-        offsetY: Number.isFinite(Number(i.offsetY)) ? Number(i.offsetY) : 0,
-        scale: Math.max(0.75, Math.min(1.35, Number.isFinite(Number(i.scale)) ? Number(i.scale) : 1)),
-        opacity: Math.max(0.4, Math.min(1, Number.isFinite(Number(i.opacity)) ? Number(i.opacity) : 1)),
-        visible: typeof i.visible == "boolean" ? i.visible : true
-      });
-    }), a;
+      if (_isPlainObj(i)) {
+        let ox = Number(i.offsetX);
+        let oy = Number(i.offsetY);
+        let sc = Number(i.scale);
+        let op = Number(i.opacity);
+        fallback[n] = {
+          offsetX: Number.isFinite(ox) ? Math.max(-600, Math.min(600, Math.round(ox))) : 0,
+          offsetY: Number.isFinite(oy) ? Math.max(-600, Math.min(600, Math.round(oy))) : 0,
+          scale: Math.max(0.7, Math.min(1.4, Number.isFinite(sc) ? Math.round(sc * 20) / 20 : 1)),
+          opacity: Math.max(0.35, Math.min(1, Number.isFinite(op) ? Math.round(op * 20) / 20 : 1)),
+          visible: n === "joystick" || n === "btnAttack" ? true : typeof i.visible == "boolean" ? i.visible : true
+        };
+      }
+    });
+    return fallback;
   } catch {
-    return zl;
+    return fallback;
   }
 }
 function TU(t) {
   try {
+    if (!_isPlainObj(t)) return;
     localStorage.setItem(p3, JSON.stringify(t));
   } catch {
   }
 }
-function MS(t, e, a, n) {
+function MS(t, e, a, n, sealsLit, eggCollected) {
   let i = cn[t];
-  return e >= i.relicTarget && a >= i.defeatTarget && (!i.hasBoss || n >= i.bossTarget);
+  if (!i) return false;
+  let sealsOk = !i.sealTarget || (sealsLit == null ? true : sealsLit >= i.sealTarget);
+  let eggOk = !i.hasDragonEgg || (eggCollected == null ? true : Boolean(eggCollected));
+  return e >= i.relicTarget && a >= i.defeatTarget && (!i.hasBoss || n >= i.bossTarget) && sealsOk && eggOk;
 }
 function ES() {
   if (typeof window > "u") return false;
@@ -274,6 +321,7 @@ export {
   d3,
   ES as detectTouchDevice,
   fi,
+  hasSavedPlayerProfile,
   MS as isLevelObjectiveComplete,
   loadArmoryState,
   xU as loadGraphicsQuality,
@@ -283,9 +331,11 @@ export {
   d3 as loadProgression,
   wU as loadUiLayout,
   bU as loadVaelUltiMode,
+  sanitizePlayerName,
   saveArmoryState,
   yU as saveGraphicsQuality,
   saveCameraSensitivity,
+  savePlayerName,
   u3 as saveProgress,
   SU as saveProgression,
   TU as saveUiLayout,
