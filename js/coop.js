@@ -118,6 +118,82 @@ function clearRoomInviteFromUrl() {
   }
 }
 
+const ALLOWED_ACTION_KINDS = new Set([
+  "attack",
+  "dash",
+  "weapon_skill",
+  "skill",
+  "shield",
+  "shield_break",
+  "ulti"
+]);
+const ALLOWED_FLIGHT_KINDS = new Set(["none", "dragon", "witch"]);
+const _collectedRelicSetPool = new Set();
+
+function isFiniteNum(v) {
+  return typeof v === "number" && Number.isFinite(v);
+}
+
+function clampNum(v, min, max, fallback = 0) {
+  const n = Number(v);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.max(min, Math.min(max, n));
+}
+
+function sanitizeSealStates(raw) {
+  const out = [false, false, false, false];
+  if (!Array.isArray(raw)) return out;
+  for (let i = 0; i < 4; i++) {
+    out[i] = Boolean(raw[i]);
+  }
+  return out;
+}
+
+function sanitizeActionIntent(rawIntent, fallbackPlayer, senderId) {
+  const src = rawIntent && typeof rawIntent === "object" ? rawIntent : {};
+  const kind = typeof src.kind === "string" && ALLOWED_ACTION_KINDS.has(src.kind) ? src.kind : "attack";
+  const fx = fallbackPlayer ? fallbackPlayer.x : 0;
+  const fy = fallbackPlayer ? fallbackPlayer.y : 0;
+  const fz = fallbackPlayer ? fallbackPlayer.z : 0;
+  const fyaw = fallbackPlayer ? fallbackPlayer.yaw : 0;
+  const clean = {
+    kind,
+    senderId,
+    characterId: typeof src.characterId === "string" && src.characterId.length <= 24
+      ? src.characterId
+      : (fallbackPlayer?.characterId || "ranger"),
+    weapon: typeof src.weapon === "string" && src.weapon.length <= 24
+      ? src.weapon
+      : (fallbackPlayer?.weaponId || "sword"),
+    x: round2(clampNum(src.x, -120, 120, fx)),
+    y: round2(clampNum(src.y, -20, 60, fy)),
+    z: round2(clampNum(src.z, -120, 120, fz)),
+    yaw: round2(clampNum(src.yaw, -12.6, 12.6, fyaw)),
+    dirX: round2(clampNum(src.dirX, -1.5, 1.5, Math.sin(fyaw))),
+    dirZ: round2(clampNum(src.dirZ, -1.5, 1.5, Math.cos(fyaw)))
+  };
+  if (isFiniteNum(src.dirY)) clean.dirY = round2(clampNum(src.dirY, -1.5, 1.5, 0));
+  if (isFiniteNum(src.seq) && src.seq >= 0) clean.seq = Math.floor(src.seq);
+  if (typeof src.isCombo === "boolean") clean.isCombo = src.isCombo;
+  if (isFiniteNum(src.comboStep)) clean.comboStep = Math.max(0, Math.min(4, Math.floor(src.comboStep)));
+  if (isFiniteNum(src.radiusMult)) clean.radiusMult = round2(clampNum(src.radiusMult, 0.6, 2.0, 1));
+  if (typeof src.sub === "string" && src.sub.length <= 24) clean.sub = src.sub;
+  if (typeof src.vaelUltiMode === "string" && (src.vaelUltiMode === "dragon" || src.vaelUltiMode === "tornado")) {
+    clean.vaelUltiMode = src.vaelUltiMode;
+  }
+  if (isFiniteNum(src.duration)) clean.duration = round2(clampNum(src.duration, 0, 16, 0));
+  if (isFiniteNum(src.targetX)) clean.targetX = round2(clampNum(src.targetX, -120, 120, clean.x));
+  if (isFiniteNum(src.targetY)) clean.targetY = round2(clampNum(src.targetY, -20, 60, clean.y));
+  if (isFiniteNum(src.targetZ)) clean.targetZ = round2(clampNum(src.targetZ, -120, 120, clean.z));
+  if (typeof src.reason === "string" && (src.reason === "broken" || src.reason === "expired")) {
+    clean.reason = src.reason;
+  }
+  if (isFiniteNum(src.shieldHp)) clean.shieldHp = Math.round(clampNum(src.shieldHp, 0, 420, 180));
+  if (isFiniteNum(src.shieldMaxHp)) clean.shieldMaxHp = Math.round(clampNum(src.shieldMaxHp, 0, 420, 180));
+  if (isFiniteNum(src.shieldDuration)) clean.shieldDuration = round2(clampNum(src.shieldDuration, 0, 8, 5.5));
+  return clean;
+}
+
 function getConnectionStatusLabel(status, latencyMs = null) {
   switch (status) {
     case "waiting":
@@ -130,6 +206,8 @@ function getConnectionStatusLabel(status, latencyMs = null) {
       return "Room penuh";
     case "connecting":
       return "Menghubungkan...";
+    case "reconnecting":
+      return "Menghubungkan ulang...";
     case "disconnected":
     default:
       return "Koneksi terputus";
@@ -209,7 +287,11 @@ class CoopSessionManager {
       enemies: [],
       collectedRelics: [],
       destroyedObstacles: [],
+      sealStates: [false, false, false, false],
       sealsLit: 0,
+      dragonSealed: false,
+      dragonEggSpawned: false,
+      dragonEggCollected: false,
       defeatedCount: 0,
       bossDefeatedCount: 0,
       bossTarget: 1,
@@ -220,7 +302,13 @@ class CoopSessionManager {
     this._snapshotTimer = null;
     this._heartbeatTimer = null;
     this._joinTimeout = null;
+    this._reconnectTimer = null;
     this._lastLocalSendAt = 0;
+    this._lastHostMessageAt = 0;
+    this._manualLeave = false;
+    this._lastJoinPayload = null;
+    this._reconnectAttempts = 0;
+    this._hostSignalReconnects = 0;
     this._placeholderTime = 0;
     this._placeholderAiState = { orbitAngle: 0.7, attackTimer: 0, hpPulse: 0 };
   }
@@ -279,6 +367,10 @@ class CoopSessionManager {
     if (this._joinTimeout !== null) {
       clearTimeout(this._joinTimeout);
       this._joinTimeout = null;
+    }
+    if (this._reconnectTimer !== null) {
+      clearTimeout(this._reconnectTimer);
+      this._reconnectTimer = null;
     }
   }
 
@@ -363,6 +455,8 @@ class CoopSessionManager {
     }
 
     this._destroyPeer();
+    this._manualLeave = false;
+    this._hostSignalReconnects = 0;
     this.mode = "peerjs";
     this.isHost = true;
     this.remotePlayers.clear();
@@ -403,8 +497,14 @@ class CoopSessionManager {
 
     peer.on("open", (openedId) => {
       if (this.peer !== peer) return;
+      this._hostSignalReconnects = 0;
       this.playerId = openedId;
       this.localPlayer.id = openedId;
+      if (this.room && this.room.code === roomCode) {
+        const connectedCount = 1 + this.remotePlayers.size;
+        this._setStatus(connectedCount > 1 ? "connected" : "waiting");
+        return;
+      }
       this.room = {
         code: roomCode,
         hostId: openedId,
@@ -444,16 +544,29 @@ class CoopSessionManager {
         return;
       }
       if (errType === "network" || errType === "server-error" || errType === "socket-error" || errType === "socket-closed") {
-        this._setStatus("disconnected");
-        this.events.onError?.("Koneksi terputus dari server sinyal PeerJS. Coba buat room ulang.");
+        if (this.guestConns.size === 0) {
+          this._setStatus("disconnected");
+          this.events.onError?.("Koneksi terputus dari server sinyal PeerJS. Coba buat room ulang.");
+        } else {
+          this.events.onBanner?.("Sinyal PeerJS terganggu — koneksi langsung antar pemain tetap aktif.");
+        }
         return;
       }
       this.events.onError?.(`Gangguan koneksi room (${errType || "webrtc"}).`);
     });
 
     peer.on("disconnected", () => {
-      if (this.peer !== peer) return;
-      // Only treat as full disconnect if we have no active data connections either
+      if (this.peer !== peer || this._manualLeave) return;
+      if (typeof peer.reconnect === "function" && this._hostSignalReconnects < 3 && !peer.destroyed) {
+        this._hostSignalReconnects += 1;
+        if (this.guestConns.size === 0) this._setStatus("reconnecting");
+        this._reconnectTimer = setTimeout(() => {
+          if (this.peer === peer && !peer.destroyed && !this._manualLeave) {
+            try { peer.reconnect(); } catch {}
+          }
+        }, 1200 * this._hostSignalReconnects);
+        return;
+      }
       if (this.guestConns.size === 0) {
         this._setStatus("disconnected");
         this.events.onBanner?.("Koneksi sinyal terputus. Coba hubungkan ulang.");
@@ -480,9 +593,12 @@ class CoopSessionManager {
           return;
         }
         if (this.room.status === "playing") {
-          try { conn.send({ type: "coop:error", code: "in_progress", message: "Pertandingan sedang berjalan. Tunggu ronde selesai." }); } catch {}
-          setTimeout(() => { try { conn.close(); } catch {} }, 80);
-          return;
+          const allowRejoin = Boolean(msg.isReconnect) && this.room.matchMode === "coop3" && currentCount < maxPlayers;
+          if (!allowRejoin) {
+            try { conn.send({ type: "coop:error", code: "in_progress", message: "Pertandingan sedang berjalan. Tunggu ronde selesai." }); } catch {}
+            setTimeout(() => { try { conn.close(); } catch {} }, 80);
+            return;
+          }
         }
 
         const usedSlots = new Set([this.localPlayer.slot, ...Array.from(this.remotePlayers.values()).map((p) => p.slot)]);
@@ -490,15 +606,19 @@ class CoopSessionManager {
         while (usedSlots.has(freeSlot)) freeSlot++;
 
         assignedPlayerId = conn.peer || `guest_${Date.now()}_${freeSlot}`;
+        const spawn = getSpawnForSlot(freeSlot, this.room.matchMode);
         const guest = createPlayerRecord({
           id: assignedPlayerId,
           name: msg.playerName || msg.name || `Pemain ${freeSlot + 1}`,
-          characterId: msg.characterId || "ranger",
-          weaponId: msg.weaponId || "sword",
-          petId: msg.petId || "ember_fox",
-          level: msg.charLevel || msg.level || 1,
-          maxHp: msg.maxHp || 400,
+          characterId: typeof msg.characterId === "string" ? msg.characterId.slice(0, 24) : "ranger",
+          weaponId: typeof msg.weaponId === "string" ? msg.weaponId.slice(0, 24) : "sword",
+          petId: typeof msg.petId === "string" ? msg.petId.slice(0, 24) : "ember_fox",
+          level: clampNum(msg.charLevel ?? msg.level, 1, 99, 1),
+          maxHp: clampNum(msg.maxHp, 100, 9999, 400),
           slot: freeSlot,
+          x: spawn.x,
+          z: spawn.z,
+          yaw: spawn.yaw,
           ready: true,
           connected: true
         });
@@ -508,8 +628,14 @@ class CoopSessionManager {
           this.duelScores[assignedPlayerId] = 0;
         }
 
+        const builtRoom = this._buildRoomState();
         try {
-          conn.send({ type: "coop:welcome", playerId: assignedPlayerId, room: this._buildRoomState() });
+          conn.send({ type: "coop:welcome", playerId: assignedPlayerId, room: builtRoom });
+          if (this.room.status === "playing") {
+            const rejoinSnap = this._composeHostSnapshot();
+            conn.send({ type: "coop:game_started", room: builtRoom, snapshot: rejoinSnap });
+            conn.send({ type: "coop:mission_state", state: this._buildMissionStatePayload() });
+          }
         } catch {}
         this._setStatus("connected");
         this._emitRoomState();
@@ -518,7 +644,11 @@ class CoopSessionManager {
       }
 
       if (!assignedPlayerId) return;
-      this._handleHostMessageFromGuest(assignedPlayerId, conn, msg);
+      try {
+        this._handleHostMessageFromGuest(assignedPlayerId, conn, msg);
+      } catch (err) {
+        console.warn("[coop] Ignored malformed guest packet:", err?.message || err);
+      }
     });
 
     const handleDisconnect = () => {
@@ -527,12 +657,14 @@ class CoopSessionManager {
       this.remotePlayers.delete(assignedPlayerId);
       this.guestConns.delete(assignedPlayerId);
       if (leaving && this.room) {
-        this.events.onBanner?.(`${leaving.name} terputus dari room.`);
+        this.events.onBanner?.(`${leaving.name} keluar / terputus dari room.`);
         if (this.room.status === "playing" && this.room.matchMode === "duel1v1" && !this.duelResult) {
-          this._finishDuelMatch(this.localPlayer.id, leaving.id, "opponent_left");
+          this._finishDuelMatch(this.localPlayer.id, leaving.id, "disconnect");
+        } else if (this.room.status === "playing" && this.room.matchMode === "coop3") {
+          this._checkCoopSquadWipe();
         }
         this._emitRoomState();
-        if (this.room.status === "playing") {
+        if (this.room.status === "playing" || this.room.status === "gameover") {
           this._broadcastHostSnapshotNow();
         }
       }
@@ -544,12 +676,15 @@ class CoopSessionManager {
   }
 
   _handleHostMessageFromGuest(senderId, conn, msg) {
+    if (!msg || typeof msg !== "object" || typeof msg.type !== "string") return;
     const player = this.remotePlayers.get(senderId);
     if (!player || !this.room) return;
 
     switch (msg.type) {
       case "coop:ping": {
-        try { conn.send({ type: "coop:pong", t: msg.t }); } catch {}
+        if (isFiniteNum(msg.t)) {
+          try { conn.send({ type: "coop:pong", t: msg.t }); } catch {}
+        }
         break;
       }
       case "coop:ready": {
@@ -558,30 +693,30 @@ class CoopSessionManager {
         break;
       }
       case "coop:loadout": {
-        if (msg.characterId) player.characterId = msg.characterId;
-        if (msg.weaponId) player.weaponId = msg.weaponId;
-        if (msg.petId) player.petId = msg.petId;
-        if (msg.charLevel) player.level = Math.max(1, Number(msg.charLevel) || 1);
-        if (msg.maxHp) {
-          player.maxHp = Math.max(100, Math.round(Number(msg.maxHp) || 400));
+        if (typeof msg.characterId === "string" && msg.characterId.length <= 24) player.characterId = msg.characterId;
+        if (typeof msg.weaponId === "string" && msg.weaponId.length <= 24) player.weaponId = msg.weaponId;
+        if (typeof msg.petId === "string" && msg.petId.length <= 24) player.petId = msg.petId;
+        if (isFiniteNum(msg.charLevel)) player.level = Math.max(1, Math.min(99, Math.round(msg.charLevel)));
+        if (isFiniteNum(msg.maxHp)) {
+          player.maxHp = Math.round(clampNum(msg.maxHp, 100, 9999, 400));
           if (this.room.status === "lobby") player.hp = player.maxHp;
         }
         this._emitRoomState();
         break;
       }
       case "coop:player_state": {
-        if (typeof msg.x === "number") player.x = round2(msg.x);
-        if (typeof msg.y === "number") player.y = round2(msg.y);
-        if (typeof msg.z === "number") player.z = round2(msg.z);
-        if (typeof msg.yaw === "number") player.yaw = round2(msg.yaw);
-        if (typeof msg.vx === "number") player.vx = round2(msg.vx);
-        if (typeof msg.vz === "number") player.vz = round2(msg.vz);
-        if (typeof msg.mana === "number") player.mana = Math.round(msg.mana);
+        if (isFiniteNum(msg.x)) player.x = round2(clampNum(msg.x, -120, 120, player.x));
+        if (isFiniteNum(msg.y)) player.y = round2(clampNum(msg.y, -20, 60, player.y));
+        if (isFiniteNum(msg.z)) player.z = round2(clampNum(msg.z, -120, 120, player.z));
+        if (isFiniteNum(msg.yaw)) player.yaw = round2(clampNum(msg.yaw, -12.6, 12.6, player.yaw));
+        if (isFiniteNum(msg.vx)) player.vx = round2(clampNum(msg.vx, -60, 60, 0));
+        if (isFiniteNum(msg.vz)) player.vz = round2(clampNum(msg.vz, -60, 60, 0));
+        if (isFiniteNum(msg.mana)) player.mana = Math.round(clampNum(msg.mana, 0, 500, player.mana));
         if (this.room.matchMode !== "duel1v1") {
           if (typeof msg.shieldActive === "boolean") player.shieldActive = msg.shieldActive;
-          if (typeof msg.shieldHp === "number") player.shieldHp = Math.max(0, Math.round(msg.shieldHp));
-          if (typeof msg.shieldMaxHp === "number") player.shieldMaxHp = Math.max(0, Math.round(msg.shieldMaxHp));
-          if (typeof msg.shieldSec === "number") player.shieldSec = Math.max(0, round2(msg.shieldSec));
+          if (isFiniteNum(msg.shieldHp)) player.shieldHp = Math.round(clampNum(msg.shieldHp, 0, 600, 0));
+          if (isFiniteNum(msg.shieldMaxHp)) player.shieldMaxHp = Math.round(clampNum(msg.shieldMaxHp, 0, 600, 0));
+          if (isFiniteNum(msg.shieldSec)) player.shieldSec = round2(clampNum(msg.shieldSec, 0, 12, 0));
         } else if (msg.shieldActive === false && player.shieldActive) {
           player.shieldActive = false;
           player.shieldHp = 0;
@@ -589,31 +724,22 @@ class CoopSessionManager {
         }
         if (typeof msg.fortifyActive === "boolean") player.fortifyActive = msg.fortifyActive;
         if (typeof msg.flying === "boolean") player.flying = msg.flying;
-        if (typeof msg.flightKind === "string") player.flightKind = msg.flightKind;
+        if (typeof msg.flightKind === "string" && ALLOWED_FLIGHT_KINDS.has(msg.flightKind)) {
+          player.flightKind = msg.flightKind;
+        }
         if (typeof msg.attacking === "boolean") player.attacking = msg.attacking;
-        // In Co-op 3P, accept client's HP updates (e.g. from heals/mobs); in Duel 1v1, Host owns HP & shield HP authoritatively.
-        if (this.room.matchMode === "coop3" && typeof msg.hp === "number") {
-          player.hp = Math.max(0, Math.min(player.maxHp, Math.round(msg.hp)));
+        if (this.room.matchMode === "coop3" && isFiniteNum(msg.hp)) {
+          player.hp = Math.round(clampNum(msg.hp, 0, player.maxHp, player.hp));
           player.downed = player.hp <= 0;
         }
         break;
       }
       case "coop:action": {
-        const rawIntent = msg.intent || {};
-        const intent = {
-          ...rawIntent,
-          senderId,
-          characterId: rawIntent.characterId || player.characterId,
-          weapon: rawIntent.weapon || player.weaponId,
-          x: typeof rawIntent.x === "number" ? round2(rawIntent.x) : round2(player.x),
-          y: typeof rawIntent.y === "number" ? round2(rawIntent.y) : round2(player.y),
-          z: typeof rawIntent.z === "number" ? round2(rawIntent.z) : round2(player.z),
-          yaw: typeof rawIntent.yaw === "number" ? round2(rawIntent.yaw) : round2(player.yaw)
-        };
-        if (typeof intent.x === "number") player.x = intent.x;
-        if (typeof intent.y === "number") player.y = intent.y;
-        if (typeof intent.z === "number") player.z = intent.z;
-        if (typeof intent.yaw === "number") player.yaw = intent.yaw;
+        const intent = sanitizeActionIntent(msg.intent, player, senderId);
+        player.x = intent.x;
+        player.y = intent.y;
+        player.z = intent.z;
+        player.yaw = intent.yaw;
         if (intent.kind === "shield") {
           const shHp = Math.min(420, Math.max(60, Math.round(Number(intent.shieldHp) || 180)));
           const shMax = Math.max(shHp, Math.min(420, Math.round(Number(intent.shieldMaxHp) || shHp)));
@@ -643,29 +769,31 @@ class CoopSessionManager {
       }
       case "coop:hit_enemy": {
         if (this.room.matchMode !== "coop3") return;
+        const enemyIdx = Number(msg.enemyIdx);
+        if (!Number.isInteger(enemyIdx) || enemyIdx < 0 || enemyIdx > 128) return;
         this.events.onHostEnemyHit?.({
           playerId: senderId,
-          enemyIdx: Number(msg.enemyIdx),
-          damage: Math.max(1, Math.round(Number(msg.damage) || 1)),
-          dirX: Number(msg.dirX) || 0,
-          dirZ: Number(msg.dirZ) || 0,
-          knockback: Number(msg.knockback) || 5,
-          stunSec: Number(msg.stunSec) || 0
+          enemyIdx,
+          damage: Math.round(clampNum(msg.damage, 1, 999, 1)),
+          dirX: round2(clampNum(msg.dirX, -1.5, 1.5, 0)),
+          dirZ: round2(clampNum(msg.dirZ, -1.5, 1.5, 0)),
+          knockback: round2(clampNum(msg.knockback, 0, 28, 5)),
+          stunSec: round2(clampNum(msg.stunSec, 0, 6, 0))
         });
         break;
       }
       case "coop:collect_relic": {
         if (this.room.matchMode !== "coop3") return;
-        const rid = String(msg.relicId || "");
+        const rid = typeof msg.relicId === "string" ? msg.relicId.slice(0, 48) : "";
         if (rid && !this.hostWorldState.collectedRelics.includes(rid)) {
           this.hostWorldState.collectedRelics.push(rid);
           this.events.onHostRelicCollected?.(rid, senderId);
-          this._broadcastHostSnapshotNow();
+          this.syncMissionState({ collectedRelics: this.hostWorldState.collectedRelics }, true);
         }
         break;
       }
       case "coop:destroy_obstacle": {
-        const oid = String(msg.obstacleId || "");
+        const oid = typeof msg.obstacleId === "string" ? msg.obstacleId.slice(0, 48) : "";
         if (oid && !this.hostWorldState.destroyedObstacles.includes(oid)) {
           this.hostWorldState.destroyedObstacles.push(oid);
           this._broadcastHostSnapshotNow();
@@ -673,20 +801,29 @@ class CoopSessionManager {
         break;
       }
       case "coop:seal_lit": {
-        if (this.room.matchMode !== "coop3") return;
-        this.events.onHostSealLit?.(Number(msg.sealId), senderId);
+        if (this.room.matchMode !== "coop3" || this.hostWorldState.status !== "playing") return;
+        const sealId = Number(msg.sealId);
+        if (!Number.isInteger(sealId) || sealId < 0 || sealId > 3) return;
+        this.events.onHostSealLit?.(sealId, senderId);
+        break;
+      }
+      case "coop:collect_dragon_egg": {
+        if (this.room.matchMode !== "coop3" || this.hostWorldState.status !== "playing") return;
+        this.events.onHostDragonEggCollected?.(senderId);
         break;
       }
       case "coop:enter_portal": {
-        if (this.room.matchMode === "coop3" && this.hostWorldState.portalAwakened) {
-          this.hostWorldState.status = "victory";
-          this._broadcastHostSnapshotNow();
+        if (this.room.matchMode !== "coop3" || this.hostWorldState.status !== "playing") return;
+        if (typeof this.events.onHostPortalEnter === "function") {
+          this.events.onHostPortalEnter(senderId);
+        } else if (this.hostWorldState.portalAwakened) {
+          this.syncMissionState({ portalAwakened: true, status: "victory" }, true);
         }
         break;
       }
       case "coop:player_damaged": {
         if (this.room.matchMode !== "coop3") return;
-        const dmg = Math.max(1, Math.round(Number(msg.damage) || 1));
+        const dmg = Math.round(clampNum(msg.damage, 1, 999, 1));
         player.hp = Math.max(0, player.hp - dmg);
         if (player.hp <= 0 && !player.downed) {
           player.downed = true;
@@ -698,6 +835,7 @@ class CoopSessionManager {
       }
       case "coop:revive_tick": {
         if (this.room.matchMode !== "coop3") return;
+        if (typeof msg.targetPlayerId !== "string") return;
         const target = this._getPlayerById(msg.targetPlayerId);
         if (target && target.downed) {
           target.downed = false;
@@ -836,14 +974,14 @@ class CoopSessionManager {
 
   _checkCoopSquadWipe() {
     if (!this.isHost || !this.room || this.room.matchMode !== "coop3") return;
+    if (this.hostWorldState.status !== "playing") return;
     const all = [this.localPlayer, ...Array.from(this.remotePlayers.values())].filter((p) => p.connected);
     if (all.length > 0 && all.every((p) => p.downed || p.hp <= 0)) {
-      this.hostWorldState.status = "gameover";
-      this.room.status = "gameover";
+      this.syncMissionState({ status: "gameover" }, true);
     }
   }
 
-  joinRoom(payload = {}) {
+  joinRoom(payload = {}, isReconnect = false) {
     const PeerCtor = resolvePeerConstructor();
     if (!PeerCtor) {
       this._setStatus("disconnected");
@@ -857,14 +995,21 @@ class CoopSessionManager {
       return;
     }
 
+    if (!isReconnect) {
+      this._reconnectAttempts = 0;
+    }
+    this._manualLeave = false;
+    this._lastJoinPayload = { ...payload, code };
     this._destroyPeer();
     this.mode = "peerjs";
     this.isHost = false;
-    this.remotePlayers.clear();
-    this.duelResult = null;
+    if (!isReconnect) {
+      this.remotePlayers.clear();
+      this.duelResult = null;
+    }
     this.latencyMs = null;
     this.matchMode = normalizeMatchMode(payload.matchMode || payload.mode || "coop3");
-    this._setStatus("connecting");
+    this._setStatus(isReconnect ? "reconnecting" : "connecting");
 
     const hostPeerId = makeRoomPeerId(code);
     let peer;
@@ -878,12 +1023,16 @@ class CoopSessionManager {
     this.peer = peer;
 
     this._joinTimeout = setTimeout(() => {
-      if (this.peer === peer && this.status === "connecting") {
+      if (this.peer === peer && (this.status === "connecting" || this.status === "reconnecting")) {
+        if (isReconnect && this._reconnectAttempts < 2 && !this._manualLeave) {
+          this._scheduleGuestReconnect();
+          return;
+        }
         this._setStatus("disconnected");
         this.events.onError?.("Waktu tunggu habis. Pastikan kode room benar dan Host aktif.");
         this._destroyPeer();
       }
-    }, 12000);
+    }, isReconnect ? 7000 : 12000);
 
     peer.on("open", (myId) => {
       if (this.peer !== peer) return;
@@ -907,8 +1056,10 @@ class CoopSessionManager {
 
       conn.on("open", () => {
         if (this.hostConn !== conn) return;
+        this._lastHostMessageAt = Date.now();
         conn.send({
           type: "coop:join",
+          isReconnect: Boolean(isReconnect),
           playerName: this.localPlayer.name,
           characterId: this.localPlayer.characterId,
           weaponId: this.localPlayer.weaponId,
@@ -920,18 +1071,26 @@ class CoopSessionManager {
 
       conn.on("data", (msg) => {
         if (this.hostConn !== conn || !msg || typeof msg !== "object") return;
-        this._handleGuestMessageFromHost(msg);
+        this._lastHostMessageAt = Date.now();
+        try {
+          this._handleGuestMessageFromHost(msg);
+        } catch (err) {
+          console.warn("[coop] Ignored malformed host packet:", err?.message || err);
+        }
       });
 
       const onLostHost = () => {
         if (this.hostConn !== conn) return;
         this._clearTimers();
         this.hostConn = null;
-        if (this.status !== "full") {
-          this._setStatus("disconnected");
-          this.events.onError?.("Koneksi terputus dari Host.");
-          this.events.onBanner?.("Koneksi terputus dari Host.");
+        if (this._manualLeave || this.status === "full") return;
+        if (this.room && this._lastJoinPayload && this._reconnectAttempts < 2) {
+          this._scheduleGuestReconnect();
+          return;
         }
+        this._setStatus("disconnected");
+        this.events.onError?.("Koneksi terputus dari Host.");
+        this.events.onBanner?.("Koneksi terputus dari Host. Gunakan tombol Kembali ke Lobi jika perlu.");
       };
 
       conn.on("close", onLostHost);
@@ -948,6 +1107,8 @@ class CoopSessionManager {
       if (errType === "peer-unavailable") {
         this._setStatus("disconnected");
         this.events.onError?.(`Room ${code} tidak ditemukan atau Host sudah keluar.`);
+      } else if (this.room && !this._manualLeave && this._reconnectAttempts < 2) {
+        this._scheduleGuestReconnect();
       } else {
         this._setStatus("disconnected");
         this.events.onError?.("Koneksi terputus. Gagal terhubung ke room.");
@@ -955,19 +1116,33 @@ class CoopSessionManager {
     });
   }
 
+  _scheduleGuestReconnect() {
+    if (this._manualLeave || !this._lastJoinPayload) return;
+    this._reconnectAttempts += 1;
+    this._clearTimers();
+    this._setStatus("reconnecting");
+    this.events.onBanner?.(`Koneksi terganggu — mencoba hubungkan ulang (${this._reconnectAttempts}/2)...`);
+    this._reconnectTimer = setTimeout(() => {
+      if (this._manualLeave || !this._lastJoinPayload) return;
+      this.joinRoom(this._lastJoinPayload, true);
+    }, 1200);
+  }
+
   _handleGuestMessageFromHost(msg) {
+    if (!msg || typeof msg !== "object" || typeof msg.type !== "string") return;
     switch (msg.type) {
       case "coop:error": {
         if (this._joinTimeout !== null) {
           clearTimeout(this._joinTimeout);
           this._joinTimeout = null;
         }
+        this._reconnectAttempts = 99;
         if (msg.code === "room_full") {
           this._setStatus("full");
         } else {
           this._setStatus("disconnected");
         }
-        this.events.onError?.(msg.message || "Gagal masuk room.");
+        this.events.onError?.(typeof msg.message === "string" ? msg.message : "Gagal masuk room.");
         break;
       }
       case "coop:welcome": {
@@ -975,70 +1150,117 @@ class CoopSessionManager {
           clearTimeout(this._joinTimeout);
           this._joinTimeout = null;
         }
-        this.playerId = msg.playerId || this.playerId;
+        this._reconnectAttempts = 0;
+        this._lastHostMessageAt = Date.now();
+        this.playerId = typeof msg.playerId === "string" ? msg.playerId : this.playerId;
         this.localPlayer.id = this.playerId;
-        this.room = msg.room || null;
-        if (this.room?.matchMode) this.matchMode = this.room.matchMode;
+        this.room = msg.room && typeof msg.room === "object" ? msg.room : null;
+        if (this.room?.matchMode) this.matchMode = normalizeMatchMode(this.room.matchMode);
         this._setStatus("connected");
         this._startGuestHeartbeat();
         this.events.onWelcome?.(this.playerId);
         if (this.room) {
-          this._syncRemoteMapFromPlayers(this.room.players || []);
+          this._syncRemoteMapFromPlayers(Array.isArray(this.room.players) ? this.room.players : []);
           this.events.onRoomState?.(this.room);
           this.events.onBanner?.(`Terhubung ke room ${this.room.code}!`);
         }
         break;
       }
       case "coop:room_state": {
-        if (!msg.room) return;
+        if (!msg.room || typeof msg.room !== "object") return;
         this.room = msg.room;
-        this.matchMode = msg.room.matchMode || "coop3";
-        this._syncRemoteMapFromPlayers(msg.room.players || []);
+        this.matchMode = normalizeMatchMode(msg.room.matchMode);
+        this._syncRemoteMapFromPlayers(Array.isArray(msg.room.players) ? msg.room.players : []);
         this.events.onRoomState?.(msg.room);
         break;
       }
       case "coop:game_started": {
         this.duelResult = null;
-        if (msg.room) {
+        if (msg.room && typeof msg.room === "object") {
           this.room = msg.room;
-          this.matchMode = msg.room.matchMode || "coop3";
+          this.matchMode = normalizeMatchMode(msg.room.matchMode);
         }
-        if (msg.snapshot) {
+        if (msg.snapshot && typeof msg.snapshot === "object") {
           this.snapshot = msg.snapshot;
-          this._syncRemoteMapFromPlayers(msg.snapshot.players || []);
+          this._syncRemoteMapFromPlayers(Array.isArray(msg.snapshot.players) ? msg.snapshot.players : []);
         }
         this.events.onGameStarted?.(this.room, this.snapshot);
         break;
       }
+      case "coop:mission_state": {
+        const st = msg.state;
+        if (!st || typeof st !== "object") return;
+        const cleanState = {
+          levelId: Math.max(1, Math.min(20, Number(st.levelId) || this.room?.levelId || 1)),
+          sealStates: sanitizeSealStates(st.sealStates),
+          sealsLit: Math.max(0, Math.min(4, Math.round(Number(st.sealsLit) || 0))),
+          dragonSealed: Boolean(st.dragonSealed),
+          dragonEggSpawned: Boolean(st.dragonEggSpawned),
+          dragonEggCollected: Boolean(st.dragonEggCollected),
+          collectedRelics: Array.isArray(st.collectedRelics) ? st.collectedRelics.filter((r) => typeof r === "string") : [],
+          defeatedCount: Math.max(0, Math.round(Number(st.defeatedCount) || 0)),
+          bossDefeatedCount: Math.max(0, Math.round(Number(st.bossDefeatedCount) || 0)),
+          bossTarget: Math.max(0, Math.round(Number(st.bossTarget) || 0)),
+          portalAwakened: Boolean(st.portalAwakened),
+          status: st.status === "victory" || st.status === "gameover" || st.status === "duel_result" ? st.status : "playing"
+        };
+        if (this.room && (cleanState.status === "victory" || cleanState.status === "gameover")) {
+          this.room.status = cleanState.status;
+        }
+        if (this.snapshot && typeof this.snapshot === "object") {
+          this.snapshot = {
+            ...this.snapshot,
+            sealStates: cleanState.sealStates,
+            sealsLit: cleanState.sealsLit,
+            dragonSealed: cleanState.dragonSealed,
+            dragonEggSpawned: cleanState.dragonEggSpawned,
+            dragonEggCollected: cleanState.dragonEggCollected,
+            collectedRelics: cleanState.collectedRelics,
+            defeatedCount: cleanState.defeatedCount,
+            bossDefeatedCount: cleanState.bossDefeatedCount,
+            bossTarget: cleanState.bossTarget,
+            portalAwakened: cleanState.portalAwakened,
+            status: cleanState.status
+          };
+        }
+        this.events.onMissionState?.(cleanState);
+        if (this.snapshot) {
+          this.events.onSnapshot?.(this.snapshot);
+        }
+        break;
+      }
       case "coop:snapshot": {
-        if (!msg.snapshot) return;
+        if (!msg.snapshot || typeof msg.snapshot !== "object" || !Array.isArray(msg.snapshot.players)) return;
         this.snapshot = msg.snapshot;
-        this._syncRemoteMapFromPlayers(msg.snapshot.players || []);
+        this._syncRemoteMapFromPlayers(msg.snapshot.players);
         this.events.onSnapshot?.(msg.snapshot);
         break;
       }
       case "coop:remote_action": {
-        if (msg.playerId && msg.playerId !== this.playerId) {
-          this.events.onRemoteAction?.(msg.playerId, msg.intent || {});
+        if (typeof msg.playerId === "string" && msg.playerId !== this.playerId && msg.intent && typeof msg.intent === "object") {
+          const remoteP = this.remotePlayers.get(msg.playerId) || null;
+          this.events.onRemoteAction?.(msg.playerId, sanitizeActionIntent(msg.intent, remoteP, msg.playerId));
         }
         break;
       }
       case "coop:pvp_damage": {
-        this.events.onPvpDamage?.(msg);
+        if (typeof msg.targetId === "string") {
+          this.events.onPvpDamage?.(msg);
+        }
         break;
       }
       case "coop:duel_result": {
-        this.duelResult = msg.result || null;
-        if (msg.room) this.room = msg.room;
-        if (msg.result) this.events.onDuelResult?.(msg.result);
+        this.duelResult = msg.result && typeof msg.result === "object" ? msg.result : null;
+        if (msg.room && typeof msg.room === "object") this.room = msg.room;
+        if (this.duelResult) this.events.onDuelResult?.(this.duelResult);
         break;
       }
       case "coop:banner": {
-        if (msg.text) this.events.onBanner?.(msg.text);
+        if (typeof msg.text === "string" && msg.text.length > 0) this.events.onBanner?.(msg.text.slice(0, 180));
         break;
       }
       case "coop:pong": {
-        if (typeof msg.t === "number") {
+        if (isFiniteNum(msg.t)) {
           this.latencyMs = Math.max(1, Math.min(999, Math.round(Date.now() - msg.t)));
           this.events.onLatency?.(this.latencyMs);
         }
@@ -1048,8 +1270,10 @@ class CoopSessionManager {
   }
 
   _syncRemoteMapFromPlayers(players) {
+    if (!Array.isArray(players)) return;
     const seen = new Set();
     for (const p of players) {
+      if (!p || typeof p !== "object" || typeof p.id !== "string") continue;
       if (p.id === this.playerId) {
         this.localPlayer.slot = p.slot;
         this.localPlayer.ready = p.ready;
@@ -1100,8 +1324,15 @@ class CoopSessionManager {
 
   _startGuestHeartbeat() {
     if (this._heartbeatTimer !== null) clearInterval(this._heartbeatTimer);
+    this._lastHostMessageAt = Date.now();
     this._heartbeatTimer = setInterval(() => {
+      if (this._manualLeave) return;
       if (this.hostConn && this.hostConn.open) {
+        const elapsed = Date.now() - (this._lastHostMessageAt || Date.now());
+        if (elapsed > 10500 && this.status === "connected") {
+          try { this.hostConn.close(); } catch {}
+          return;
+        }
         try {
           this.hostConn.send({ type: "coop:ping", t: Date.now() });
         } catch {}
@@ -1193,7 +1424,11 @@ class CoopSessionManager {
       enemies: [],
       collectedRelics: [],
       destroyedObstacles: [],
+      sealStates: [false, false, false, false],
       sealsLit: 0,
+      dragonSealed: false,
+      dragonEggSpawned: false,
+      dragonEggCollected: false,
       defeatedCount: 0,
       bossDefeatedCount: 0,
       bossTarget: 1,
@@ -1241,6 +1476,9 @@ class CoopSessionManager {
   }
 
   leaveRoom() {
+    this._manualLeave = true;
+    this._lastJoinPayload = null;
+    this._reconnectAttempts = 0;
     if (this.hostConn && this.hostConn.open) {
       try { this.hostConn.send({ type: "coop:leave" }); } catch {}
     }
@@ -1321,12 +1559,53 @@ class CoopSessionManager {
     if (Array.isArray(partial.enemies)) this.hostWorldState.enemies = partial.enemies;
     if (Array.isArray(partial.collectedRelics)) this.hostWorldState.collectedRelics = partial.collectedRelics;
     if (Array.isArray(partial.destroyedObstacles)) this.hostWorldState.destroyedObstacles = partial.destroyedObstacles;
-    if (typeof partial.sealsLit === "number") this.hostWorldState.sealsLit = partial.sealsLit;
-    if (typeof partial.defeatedCount === "number") this.hostWorldState.defeatedCount = partial.defeatedCount;
-    if (typeof partial.bossDefeatedCount === "number") this.hostWorldState.bossDefeatedCount = partial.bossDefeatedCount;
-    if (typeof partial.bossTarget === "number") this.hostWorldState.bossTarget = partial.bossTarget;
+    if (Array.isArray(partial.sealStates)) {
+      this.hostWorldState.sealStates = sanitizeSealStates(partial.sealStates);
+      this.hostWorldState.sealsLit = this.hostWorldState.sealStates.filter(Boolean).length;
+    } else if (isFiniteNum(partial.sealsLit)) {
+      this.hostWorldState.sealsLit = Math.max(0, Math.min(4, Math.round(partial.sealsLit)));
+    }
+    if (typeof partial.dragonSealed === "boolean") this.hostWorldState.dragonSealed = partial.dragonSealed;
+    if (typeof partial.dragonEggSpawned === "boolean") this.hostWorldState.dragonEggSpawned = partial.dragonEggSpawned;
+    if (typeof partial.dragonEggCollected === "boolean") this.hostWorldState.dragonEggCollected = partial.dragonEggCollected;
+    if (isFiniteNum(partial.defeatedCount)) this.hostWorldState.defeatedCount = Math.max(0, Math.round(partial.defeatedCount));
+    if (isFiniteNum(partial.bossDefeatedCount)) this.hostWorldState.bossDefeatedCount = Math.max(0, Math.round(partial.bossDefeatedCount));
+    if (isFiniteNum(partial.bossTarget)) this.hostWorldState.bossTarget = Math.max(0, Math.round(partial.bossTarget));
     if (typeof partial.portalAwakened === "boolean") this.hostWorldState.portalAwakened = partial.portalAwakened;
-    if (typeof partial.status === "string") this.hostWorldState.status = partial.status;
+    if (typeof partial.status === "string" && (partial.status === "playing" || partial.status === "victory" || partial.status === "gameover" || partial.status === "duel_result")) {
+      this.hostWorldState.status = partial.status;
+      if (this.room && (partial.status === "victory" || partial.status === "gameover")) {
+        this.room.status = partial.status;
+      }
+    }
+  }
+
+  _buildMissionStatePayload() {
+    return {
+      levelId: this.room?.levelId || 1,
+      sealStates: sanitizeSealStates(this.hostWorldState.sealStates),
+      sealsLit: this.hostWorldState.sealsLit || 0,
+      dragonSealed: Boolean(this.hostWorldState.dragonSealed),
+      dragonEggSpawned: Boolean(this.hostWorldState.dragonEggSpawned),
+      dragonEggCollected: Boolean(this.hostWorldState.dragonEggCollected),
+      collectedRelics: Array.isArray(this.hostWorldState.collectedRelics) ? [...this.hostWorldState.collectedRelics] : [],
+      defeatedCount: this.hostWorldState.defeatedCount || 0,
+      bossDefeatedCount: this.hostWorldState.bossDefeatedCount || 0,
+      bossTarget: this.hostWorldState.bossTarget || 0,
+      portalAwakened: Boolean(this.hostWorldState.portalAwakened),
+      status: this.hostWorldState.status || "playing"
+    };
+  }
+
+  syncMissionState(partial = {}, immediate = true) {
+    if (!this.isHost || this.mode !== "peerjs" || !this.room) return;
+    this.updateHostWorldState(partial);
+    const payload = this._buildMissionStatePayload();
+    if (immediate) {
+      this._broadcastToGuests({ type: "coop:mission_state", state: payload });
+      this.events.onMissionState?.(payload);
+      this._broadcastHostSnapshotNow();
+    }
   }
 
   _composeHostSnapshot() {
@@ -1375,7 +1654,11 @@ class CoopSessionManager {
       enemies: this.room?.matchMode === "duel1v1" ? [] : this.hostWorldState.enemies,
       collectedRelics: this.hostWorldState.collectedRelics,
       destroyedObstacles: this.hostWorldState.destroyedObstacles,
+      sealStates: sanitizeSealStates(this.hostWorldState.sealStates),
       sealsLit: this.hostWorldState.sealsLit,
+      dragonSealed: Boolean(this.hostWorldState.dragonSealed),
+      dragonEggSpawned: Boolean(this.hostWorldState.dragonEggSpawned),
+      dragonEggCollected: Boolean(this.hostWorldState.dragonEggCollected),
       defeatedCount: this.hostWorldState.defeatedCount,
       bossDefeatedCount: this.hostWorldState.bossDefeatedCount,
       bossTarget: this.hostWorldState.bossTarget,
@@ -1415,17 +1698,7 @@ class CoopSessionManager {
 
     if (this.isHost) {
       if (msg.type === "coop:action") {
-        const rawIntent = msg.intent || {};
-        const intent = {
-          ...rawIntent,
-          senderId: this.playerId,
-          characterId: rawIntent.characterId || this.localPlayer.characterId,
-          weapon: rawIntent.weapon || this.localPlayer.weaponId,
-          x: typeof rawIntent.x === "number" ? round2(rawIntent.x) : round2(this.localPlayer.x),
-          y: typeof rawIntent.y === "number" ? round2(rawIntent.y) : round2(this.localPlayer.y),
-          z: typeof rawIntent.z === "number" ? round2(rawIntent.z) : round2(this.localPlayer.z),
-          yaw: typeof rawIntent.yaw === "number" ? round2(rawIntent.yaw) : round2(this.localPlayer.yaw)
-        };
+        const intent = sanitizeActionIntent(msg.intent, this.localPlayer, this.playerId);
         if (intent.kind === "shield") {
           const shHp = Math.min(420, Math.max(60, Math.round(Number(intent.shieldHp) || 180)));
           const shMax = Math.max(shHp, Math.min(420, Math.round(Number(intent.shieldMaxHp) || shHp)));
@@ -1452,7 +1725,7 @@ class CoopSessionManager {
       } else if (msg.type === "coop:collect_relic" && msg.relicId) {
         if (!this.hostWorldState.collectedRelics.includes(msg.relicId)) {
           this.hostWorldState.collectedRelics.push(msg.relicId);
-          this._broadcastHostSnapshotNow();
+          this.syncMissionState({ collectedRelics: this.hostWorldState.collectedRelics }, true);
         }
       } else if (msg.type === "coop:destroy_obstacle" && msg.obstacleId) {
         if (!this.hostWorldState.destroyedObstacles.includes(msg.obstacleId)) {
@@ -1460,12 +1733,12 @@ class CoopSessionManager {
           this._broadcastHostSnapshotNow();
         }
       } else if (msg.type === "coop:enter_portal") {
-        this.hostWorldState.status = "victory";
-        this.room && (this.room.status = "victory");
-        this._broadcastHostSnapshotNow();
+        if (this.hostWorldState.status === "playing") {
+          this.syncMissionState({ portalAwakened: true, status: "victory" }, true);
+        }
       } else if (msg.type === "coop:player_damaged") {
         if (this.getMatchMode() === "coop3") {
-          const dmg = Math.max(1, Math.round(Number(msg.damage) || 1));
+          const dmg = Math.round(clampNum(msg.damage, 1, 999, 1));
           this.localPlayer.hp = Math.max(0, this.localPlayer.hp - dmg);
           if (this.localPlayer.hp <= 0) {
             this.localPlayer.downed = true;
@@ -1628,6 +1901,10 @@ function syncCoopWorldSnapshot({
   worldController,
   relicPedestals,
   enemies,
+  arenaSeals = null,
+  dragonEgg = null,
+  getGroundY = null,
+  onSyncLevel10State = null,
   levelConfig,
   dt = 0.016,
   angleDeltaFn
@@ -1636,73 +1913,116 @@ function syncCoopWorldSnapshot({
   if (snapshot.mode === "placeholder") return;
 
   if (Array.isArray(snapshot.destroyedObstacles)) {
-    snapshot.destroyedObstacles.forEach((oid) => {
-      if (!destroyedObstacles.has(oid)) {
+    for (let i = 0; i < snapshot.destroyedObstacles.length; i++) {
+      const oid = snapshot.destroyedObstacles[i];
+      if (typeof oid === "string" && !destroyedObstacles.has(oid)) {
         destroyedObstacles.add(oid);
         worldController.setIcePillarBroken(oid, true);
       }
-    });
+    }
   }
 
   if (snapshot.matchMode === "duel1v1") return;
 
   if (Array.isArray(snapshot.collectedRelics)) {
-    const collected = new Set(snapshot.collectedRelics);
-    relicPedestals.forEach((ped, idx) => {
-      if (idx >= levelConfig.relicTarget) return;
-      if (collected.has(ped.id) && !ped.collected) {
+    _collectedRelicSetPool.clear();
+    for (let i = 0; i < snapshot.collectedRelics.length; i++) {
+      _collectedRelicSetPool.add(snapshot.collectedRelics[i]);
+    }
+    const target = levelConfig?.relicTarget || 0;
+    for (let idx = 0; idx < relicPedestals.length && idx < target; idx++) {
+      const ped = relicPedestals[idx];
+      if (_collectedRelicSetPool.has(ped.id) && !ped.collected) {
         ped.collected = true;
         ped.crystal.visible = false;
         ped.runeRing.visible = false;
         ped.beam.visible = false;
       }
-    });
+    }
   }
 
-  // Non-host clients smoothly mirror authoritative enemy positions, yaw, flightY, HP, and defeat states from Host!
-  if (!isHost && Array.isArray(snapshot.enemies)) {
-    const smooth = 1 - Math.exp(-12 * Math.min(0.08, Math.max(0.004, dt)));
-    snapshot.enemies.forEach((se) => {
-      const e = enemies[se.idx];
-      if (!e) return;
-      e.maxHp = se.maxHp || e.maxHp;
-      e.hp = Math.max(0, Math.min(e.maxHp, se.hp));
-      e.defeated = Boolean(se.defeated);
-      if (typeof se.enraged === "boolean") e.enraged = se.enraged;
-      if (typeof se.stunned === "boolean") e.stunTimer = se.stunned ? Math.max(e.stunTimer, 0.25) : 0;
-
-      if (e.defeated) {
-        e.root.visible = false;
-        e.hpBarGroup.visible = false;
-        if (e.telegraphMesh) e.telegraphMesh.visible = false;
-      } else {
-        e.root.visible = true;
-        if (typeof se.x === "number" && typeof se.z === "number") {
-          const targetY = typeof se.y === "number" ? se.y : e.root.position.y;
-          const jumpDist = Math.hypot(se.x - e.root.position.x, se.z - e.root.position.z);
-          if (jumpDist > 12) {
-            e.root.position.set(se.x, targetY, se.z);
-          } else {
-            e.root.position.x += (se.x - e.root.position.x) * smooth;
-            e.root.position.y += (targetY - e.root.position.y) * smooth;
-            e.root.position.z += (se.z - e.root.position.z) * smooth;
-          }
+  // Non-host clients mirror Host's authoritative Level 10 seals, dragon egg, and enemy state!
+  if (!isHost) {
+    if (snapshot.levelId === 10 && Array.isArray(arenaSeals)) {
+      const sealStates = Array.isArray(snapshot.sealStates) ? snapshot.sealStates : null;
+      let litCount = 0;
+      for (let i = 0; i < arenaSeals.length; i++) {
+        const seal = arenaSeals[i];
+        if (!seal) continue;
+        const shouldBeLit = sealStates ? Boolean(sealStates[i]) : i < (snapshot.sealsLit || 0);
+        if (shouldBeLit !== Boolean(seal.lit)) {
+          seal.setLit(shouldBeLit);
+          seal.chargeProgress = shouldBeLit ? 1 : 0;
         }
-        if (typeof se.yaw === "number") {
-          const delta = typeof angleDeltaFn === "function"
-            ? angleDeltaFn(e.root.rotation.y, se.yaw)
-            : (se.yaw - e.root.rotation.y);
-          e.root.rotation.y += delta * smooth;
+        if (shouldBeLit) litCount += 1;
+        if (snapshot.dragonSealed && seal.tetherMesh) {
+          seal.tetherMesh.visible = false;
         }
-        if (typeof se.flightY === "number") {
-          e.flightY = se.flightY;
-        }
-        const ratio = e.hp / Math.max(1, e.maxHp);
-        e.hpBarGroup.visible = e.isBoss || e.hp < e.maxHp;
-        e.hpFillMesh.scale.x = Math.max(0.01, ratio);
-        e.hpFillMesh.position.x = -(1 - ratio) * 0.53;
       }
-    });
+      const eggSpawned = Boolean(snapshot.dragonEggSpawned);
+      const eggCollected = Boolean(snapshot.dragonEggCollected);
+      if (dragonEgg && dragonEgg.root) {
+        dragonEgg.spawned = eggSpawned;
+        dragonEgg.collected = eggCollected;
+        if (eggSpawned && !eggCollected) {
+          const gy = typeof getGroundY === "function" ? getGroundY(0, 0) : 0;
+          dragonEgg.root.position.set(0, gy, 0);
+          dragonEgg.root.visible = true;
+        } else {
+          dragonEgg.root.visible = false;
+        }
+      }
+      if (typeof onSyncLevel10State === "function") {
+        onSyncLevel10State(litCount, eggSpawned, eggCollected);
+      }
+    }
+
+    if (Array.isArray(snapshot.enemies)) {
+      const smooth = 1 - Math.exp(-12 * Math.min(0.08, Math.max(0.004, dt)));
+      for (let i = 0; i < snapshot.enemies.length; i++) {
+        const se = snapshot.enemies[i];
+        if (!se || !Number.isInteger(se.idx)) continue;
+        const e = enemies[se.idx];
+        if (!e) continue;
+        if (isFiniteNum(se.maxHp) && se.maxHp > 0) e.maxHp = se.maxHp;
+        if (isFiniteNum(se.hp)) e.hp = Math.max(0, Math.min(e.maxHp, se.hp));
+        e.defeated = Boolean(se.defeated);
+        if (typeof se.enraged === "boolean") e.enraged = se.enraged;
+        if (typeof se.stunned === "boolean") e.stunTimer = se.stunned ? Math.max(e.stunTimer, 0.25) : 0;
+
+        if (e.defeated) {
+          e.root.visible = false;
+          e.hpBarGroup.visible = false;
+          if (e.telegraphMesh) e.telegraphMesh.visible = false;
+        } else {
+          e.root.visible = true;
+          if (isFiniteNum(se.x) && isFiniteNum(se.z)) {
+            const targetY = isFiniteNum(se.y) ? se.y : e.root.position.y;
+            const jumpDist = Math.hypot(se.x - e.root.position.x, se.z - e.root.position.z);
+            if (jumpDist > 12) {
+              e.root.position.set(se.x, targetY, se.z);
+            } else {
+              e.root.position.x += (se.x - e.root.position.x) * smooth;
+              e.root.position.y += (targetY - e.root.position.y) * smooth;
+              e.root.position.z += (se.z - e.root.position.z) * smooth;
+            }
+          }
+          if (isFiniteNum(se.yaw)) {
+            const delta = typeof angleDeltaFn === "function"
+              ? angleDeltaFn(e.root.rotation.y, se.yaw)
+              : (se.yaw - e.root.rotation.y);
+            e.root.rotation.y += delta * smooth;
+          }
+          if (isFiniteNum(se.flightY)) {
+            e.flightY = se.flightY;
+          }
+          const ratio = e.hp / Math.max(1, e.maxHp);
+          e.hpBarGroup.visible = e.isBoss || e.hp < e.maxHp;
+          e.hpFillMesh.scale.x = Math.max(0.01, ratio);
+          e.hpFillMesh.position.x = -(1 - ratio) * 0.53;
+        }
+      }
+    }
   }
 }
 
@@ -1757,6 +2077,11 @@ function syncCoopRemotePlayersToScene({
       ? DUEL_ENEMY_COLOR
       : PLAYER_SLOT_COLORS[(player.slot ?? 1) % PLAYER_SLOT_COLORS.length];
 
+    const px = isFiniteNum(player.x) ? player.x : 0;
+    const py = isFiniteNum(player.y) ? player.y : 0;
+    const pz = isFiniteNum(player.z) ? player.z : 0;
+    const pyaw = isFiniteNum(player.yaw) ? player.yaw : 0;
+
     if (!rp) {
       rp = createRemoteMesh(
         player.id,
@@ -1767,12 +2092,12 @@ function syncCoopRemotePlayersToScene({
         player.petId || "ember_fox"
       );
       rp.isDuelEnemy = isDuel;
-      rp.root.position.set(player.x || 0, player.y || 0, player.z || 0);
-      rp.root.rotation.y = player.yaw || 0;
-      rp.targetX = player.x || 0;
-      rp.targetY = player.y || 0;
-      rp.targetZ = player.z || 0;
-      rp.targetYaw = player.yaw || 0;
+      rp.root.position.set(px, py, pz);
+      rp.root.rotation.y = pyaw;
+      rp.targetX = px;
+      rp.targetY = py;
+      rp.targetZ = pz;
+      rp.targetYaw = pyaw;
       scene.add(rp.root);
       remoteMeshMap.set(player.id, rp);
     }
@@ -1794,10 +2119,10 @@ function syncCoopRemotePlayersToScene({
       applyPetSkin(rp.pet, rp.petId);
     }
 
-    rp.targetX = player.x || 0;
-    rp.targetY = player.y || 0;
-    rp.targetZ = player.z || 0;
-    rp.targetYaw = player.yaw || 0;
+    rp.targetX = px;
+    rp.targetY = py;
+    rp.targetZ = pz;
+    rp.targetYaw = pyaw;
 
     const blend = 1 - Math.exp(-13 * Math.min(0.08, Math.max(0.004, dt)));
     const distJump = Math.hypot(rp.targetX - rp.root.position.x, rp.targetZ - rp.root.position.z);

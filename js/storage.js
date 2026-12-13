@@ -20,84 +20,88 @@ var f3 = "ekspedisi_relik_progress_v2", h3 = "ekspedisi_relik_progression_v1", p
 function _isPlainObj(v) {
   return Boolean(v) && typeof v === "object" && !Array.isArray(v);
 }
+function sanitizeArmoryState(parsed) {
+  let def = createDefaultArmory();
+  if (!_isPlainObj(parsed)) return def;
+
+  let ownedChars = new Set(def.ownedCharacters);
+  if (Array.isArray(parsed.ownedCharacters)) {
+    parsed.ownedCharacters.forEach((id) => {
+      if (typeof id === "string" && CHARACTERS[id]) ownedChars.add(id);
+    });
+  }
+  let ownedPets = new Set(def.ownedPets);
+  if (Array.isArray(parsed.ownedPets)) {
+    parsed.ownedPets.forEach((id) => {
+      if (typeof id === "string" && PETS[id]) ownedPets.add(id);
+    });
+  }
+  let ownedWeapons = new Set(def.ownedWeapons);
+  if (Array.isArray(parsed.ownedWeapons)) {
+    parsed.ownedWeapons.forEach((id) => {
+      if (typeof id === "string" && WEAPONS[id]) ownedWeapons.add(id);
+    });
+  }
+  let selectedCharacter = typeof parsed.selectedCharacter === "string" && ownedChars.has(parsed.selectedCharacter)
+    ? parsed.selectedCharacter
+    : STARTER_CHARACTER_ID;
+  let selectedPet = typeof parsed.selectedPet === "string" && ownedPets.has(parsed.selectedPet)
+    ? parsed.selectedPet
+    : STARTER_PET_ID;
+  let equippedWeapon = typeof parsed.equippedWeapon === "string" && ownedWeapons.has(parsed.equippedWeapon)
+    ? parsed.equippedWeapon
+    : STARTER_WEAPON_ID;
+
+  let ownedSet = new Set(def.ownedItems);
+  if (Array.isArray(parsed.ownedItems)) {
+    parsed.ownedItems.forEach((id) => {
+      if (typeof id === "string" && EQUIPMENT_ITEMS[id]) ownedSet.add(id);
+    });
+  }
+  let equipped = { ...def.equipped };
+  let parsedEq = _isPlainObj(parsed.equipped) ? parsed.equipped : {};
+  EQUIPMENT_SLOTS.forEach((slotObj) => {
+    let cand = parsedEq[slotObj.id];
+    if (typeof cand === "string" && EQUIPMENT_ITEMS[cand] && EQUIPMENT_ITEMS[cand].slot === slotObj.id && ownedSet.has(cand)) {
+      equipped[slotObj.id] = cand;
+    }
+  });
+  let passives = { ...def.passives };
+  let parsedPassives = _isPlainObj(parsed.passives) ? parsed.passives : {};
+  SHOP_PASSIVES.forEach((p) => {
+    let num = Number(parsedPassives[p.id]);
+    let lv = Number.isFinite(num) ? Math.floor(num) : 0;
+    passives[p.id] = Math.max(0, Math.min(p.maxLevel, lv));
+  });
+  let rawShards = Number(parsed.relicShards);
+  let shards = Number.isFinite(rawShards) ? Math.min(9999999, Math.max(0, Math.floor(rawShards))) : 0;
+  let eggState = parsed.dragonEggState === "egg" || parsed.dragonEggState === "hatched" ? parsed.dragonEggState : "none";
+  if (eggState === "hatched") {
+    ownedPets.add("baby_dragon");
+  } else if (ownedPets.has("baby_dragon")) {
+    eggState = "hatched";
+  }
+  return {
+    relicShards: shards,
+    dragonEggState: eggState,
+    ownedCharacters: Array.from(ownedChars),
+    ownedPets: Array.from(ownedPets),
+    ownedWeapons: Array.from(ownedWeapons),
+    selectedCharacter,
+    selectedPet,
+    equippedWeapon,
+    ownedItems: Array.from(ownedSet),
+    equipped,
+    passives
+  };
+}
 function loadArmoryState() {
   let def = createDefaultArmory();
   try {
     let raw = localStorage.getItem(ARMORY_STORAGE_KEY);
     if (!raw) return def;
     let parsed = JSON.parse(raw);
-    if (!_isPlainObj(parsed)) return def;
-
-    let ownedChars = new Set(def.ownedCharacters);
-    if (Array.isArray(parsed.ownedCharacters)) {
-      parsed.ownedCharacters.forEach((id) => {
-        if (typeof id === "string" && CHARACTERS[id]) ownedChars.add(id);
-      });
-    }
-    let ownedPets = new Set(def.ownedPets);
-    if (Array.isArray(parsed.ownedPets)) {
-      parsed.ownedPets.forEach((id) => {
-        if (typeof id === "string" && PETS[id]) ownedPets.add(id);
-      });
-    }
-    let ownedWeapons = new Set(def.ownedWeapons);
-    if (Array.isArray(parsed.ownedWeapons)) {
-      parsed.ownedWeapons.forEach((id) => {
-        if (typeof id === "string" && WEAPONS[id]) ownedWeapons.add(id);
-      });
-    }
-    let selectedCharacter = typeof parsed.selectedCharacter === "string" && ownedChars.has(parsed.selectedCharacter)
-      ? parsed.selectedCharacter
-      : STARTER_CHARACTER_ID;
-    let selectedPet = typeof parsed.selectedPet === "string" && ownedPets.has(parsed.selectedPet)
-      ? parsed.selectedPet
-      : STARTER_PET_ID;
-    let equippedWeapon = typeof parsed.equippedWeapon === "string" && ownedWeapons.has(parsed.equippedWeapon)
-      ? parsed.equippedWeapon
-      : STARTER_WEAPON_ID;
-
-    let ownedSet = new Set(def.ownedItems);
-    if (Array.isArray(parsed.ownedItems)) {
-      parsed.ownedItems.forEach((id) => {
-        if (typeof id === "string" && EQUIPMENT_ITEMS[id]) ownedSet.add(id);
-      });
-    }
-    let equipped = { ...def.equipped };
-    let parsedEq = _isPlainObj(parsed.equipped) ? parsed.equipped : {};
-    EQUIPMENT_SLOTS.forEach((slotObj) => {
-      let cand = parsedEq[slotObj.id];
-      if (typeof cand === "string" && EQUIPMENT_ITEMS[cand] && EQUIPMENT_ITEMS[cand].slot === slotObj.id && ownedSet.has(cand)) {
-        equipped[slotObj.id] = cand;
-      }
-    });
-    let passives = { ...def.passives };
-    let parsedPassives = _isPlainObj(parsed.passives) ? parsed.passives : {};
-    SHOP_PASSIVES.forEach((p) => {
-      let num = Number(parsedPassives[p.id]);
-      let lv = Number.isFinite(num) ? Math.floor(num) : 0;
-      passives[p.id] = Math.max(0, Math.min(p.maxLevel, lv));
-    });
-    let rawShards = Number(parsed.relicShards);
-    let shards = Number.isFinite(rawShards) ? Math.max(0, Math.floor(rawShards)) : 0;
-    let eggState = parsed.dragonEggState === "egg" || parsed.dragonEggState === "hatched" ? parsed.dragonEggState : "none";
-    if (eggState === "hatched") {
-      ownedPets.add("baby_dragon");
-    } else if (ownedPets.has("baby_dragon")) {
-      eggState = "hatched";
-    }
-    return {
-      relicShards: shards,
-      dragonEggState: eggState,
-      ownedCharacters: Array.from(ownedChars),
-      ownedPets: Array.from(ownedPets),
-      ownedWeapons: Array.from(ownedWeapons),
-      selectedCharacter,
-      selectedPet,
-      equippedWeapon,
-      ownedItems: Array.from(ownedSet),
-      equipped,
-      passives
-    };
+    return sanitizeArmoryState(parsed);
   } catch {
     return def;
   }
@@ -105,7 +109,8 @@ function loadArmoryState() {
 function saveArmoryState(armory) {
   try {
     if (!_isPlainObj(armory)) return;
-    localStorage.setItem(ARMORY_STORAGE_KEY, JSON.stringify(armory));
+    let safe = sanitizeArmoryState(armory);
+    localStorage.setItem(ARMORY_STORAGE_KEY, JSON.stringify(safe));
   } catch {
   }
 }
@@ -242,13 +247,14 @@ function d3() {
           aura: Math.max(0, Math.min(Wi, Number.isFinite(Number(s.upgrades?.aura)) ? Math.floor(Number(s.upgrades?.aura)) : 0))
         }
       });
-    }), { aetherCrystals: Math.max(0, Number.isFinite(Number(a.aetherCrystals)) ? Math.floor(Number(a.aetherCrystals)) : t.aetherCrystals), characters: n, pets: i };
+    }), { aetherCrystals: Math.min(9999999, Math.max(0, Number.isFinite(Number(a.aetherCrystals)) ? Math.floor(Number(a.aetherCrystals)) : t.aetherCrystals)), characters: n, pets: i };
   } catch {
     return t;
   }
 }
 function SU(t) {
   try {
+    if (!_isPlainObj(t)) return;
     localStorage.setItem(h3, JSON.stringify(t));
   } catch {
   }
@@ -331,6 +337,7 @@ export {
   d3 as loadProgression,
   wU as loadUiLayout,
   bU as loadVaelUltiMode,
+  sanitizeArmoryState,
   sanitizePlayerName,
   saveArmoryState,
   yU as saveGraphicsQuality,

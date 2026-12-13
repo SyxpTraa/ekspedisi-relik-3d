@@ -1167,9 +1167,8 @@ function createArenaSealCrystal(index, x, z, isSoftwareGl = false) {
   let skyBeam = new T(new kt(0.28, 0.55, 14, 8, 1, true), pillarBeamMat);
   skyBeam.position.y = 7.6;
   skyBeam.visible = false;
-  // Energy tether beam linking seal to the Demon Dragon (positioned dynamically in world space)
+  // Energy tether beam linking seal to the Demon Dragon (cylinder along local Y to match d8=(0,1,0))
   let tetherGeo = new kt(0.11, 0.11, 1, 6, 1, true);
-  tetherGeo.rotateX(Math.PI / 2);
   let tetherMesh = new T(tetherGeo, tetherMat);
   tetherMesh.visible = false;
 
@@ -1185,6 +1184,7 @@ function createArenaSealCrystal(index, x, z, isSoftwareGl = false) {
     crystal,
     crystalMat,
     ring,
+    runeRing: ring,
     ringMat,
     skyBeam,
     pillarBeamMat,
@@ -1250,7 +1250,7 @@ function createDragonEggPickup(isSoftwareGl = false) {
 
   root.add(nest, eggGroup, groundRing, beacon);
   root.visible = false;
-  return { root, eggGroup, groundRing, ringMat, beacon, beaconMat, spawned: false, collected: false, x: 0, z: 0 };
+  return { root, eggGroup, groundRing, ringMesh: groundRing, ringMat, beacon, beaconMat, spawned: false, collected: false, x: 0, z: 0 };
 }
 
 function resetArrowSharedResources() {

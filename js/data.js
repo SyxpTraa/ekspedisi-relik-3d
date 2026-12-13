@@ -25,25 +25,47 @@ var STARTER_PET_ID = "ember_fox";
 var STARTER_WEAPON_ID = "sword";
 var CHARACTER_SHOP_COSTS = {
   ranger: 0,
-  paladin: 550,
-  bulwark: 640,
-  acrobat: 680,
-  mage: 720,
-  dragon_tamer: 960
+  paladin: 1800,
+  bulwark: 2400,
+  acrobat: 3000,
+  mage: 3800,
+  dragon_tamer: 5200
 };
 var PET_SHOP_COSTS = {
   ember_fox: 0,
-  frost_owl: 420,
-  emerald_wisp: 580,
-  shadow_bat: 760,
+  frost_owl: 1500,
+  emerald_wisp: 2300,
+  shadow_bat: 3400,
   baby_dragon: 0
 };
 var WEAPON_SHOP_COSTS = {
   sword: 0,
-  bow: 340,
-  hammer: 460,
-  staff: 580
+  bow: 1200,
+  hammer: 1850,
+  staff: 2600
 };
+var DUEL_REWARDS = {
+  win: { shards: 180, xp: 110, crystals: 50 },
+  lose: { shards: 75, xp: 45, crystals: 20 }
+};
+function getLevelShardRewards(level) {
+  let lv = Math.max(1, Math.min(20, Math.floor(Number(level) || 1)));
+  return {
+    relic: 18 + Math.floor((lv - 1) * 1.5),
+    mob: 12 + Math.floor((lv - 1) * 1),
+    boss: 65 + lv * 8,
+    seal: 35,
+    dragonEgg: 220,
+    victoryBase: 70 + lv * 22,
+    firstClearBonus: 80 + lv * 20,
+    coopTeamBonusMult: 1.3
+  };
+}
+function formatShards(amount) {
+  let n = Number(amount);
+  let safe = Number.isFinite(n) ? Math.max(0, Math.floor(n)) : 0;
+  return safe.toLocaleString("id-ID");
+}
 var EQUIPMENT_SLOTS = [
   { id: "weapon", label: "Senjata / Alat", starterId: "tool_relic_blade" },
   { id: "cloak", label: "Jubah / Mantel", starterId: "cloak_slate_wanderer" },
@@ -66,7 +88,7 @@ var EQUIPMENT_ITEMS = {
     id: "tool_titan_breaker",
     slot: "weapon",
     name: "Segel Pemecah Titan",
-    cost: 340,
+    cost: 1350,
     starter: false,
     weaponType: "hammer",
     accentHex: "#f59e0b",
@@ -78,7 +100,7 @@ var EQUIPMENT_ITEMS = {
     id: "tool_astral_conduit",
     slot: "weapon",
     name: "Konduit Aether Kuno",
-    cost: 520,
+    cost: 2450,
     starter: false,
     weaponType: "staff",
     accentHex: "#c084fc",
@@ -101,7 +123,7 @@ var EQUIPMENT_ITEMS = {
     id: "cloak_gale_weaver",
     slot: "cloak",
     name: "Mantel Angin Zamrud",
-    cost: 320,
+    cost: 1250,
     starter: false,
     accentHex: "#34d399",
     effectText: "+12% Lari · -18% CD Dash",
@@ -112,7 +134,7 @@ var EQUIPMENT_ITEMS = {
     id: "cloak_gilded_aegis",
     slot: "cloak",
     name: "Mantel Pelindung Emas",
-    cost: 490,
+    cost: 2250,
     starter: false,
     accentHex: "#fbbf24",
     effectText: "+140 HP · +80 Perisai · -10% CD",
@@ -134,7 +156,7 @@ var EQUIPMENT_ITEMS = {
     id: "core_tempest_eye",
     slot: "artifact",
     name: "Inti Mata Badai",
-    cost: 380,
+    cost: 1500,
     starter: false,
     accentHex: "#22d3ee",
     effectText: "-12% CD Skill & Dash · +15% Radius",
@@ -145,7 +167,7 @@ var EQUIPMENT_ITEMS = {
     id: "core_crimson_sun",
     slot: "artifact",
     name: "Inti Surya Gerhana",
-    cost: 580,
+    cost: 2750,
     starter: false,
     accentHex: "#fb7185",
     effectText: "+24% Skill · +1 Serang · +25% Ulti",
@@ -163,7 +185,7 @@ var SHOP_PASSIVES = [
     id: "swift_steps",
     name: "Langkah Gesit",
     maxLevel: 3,
-    costs: [180, 340, 540],
+    costs: [650, 1450, 2600],
     accentHex: "#34d399",
     effectText: "+5% Lari & -6% CD Dash / Lv"
   },
@@ -171,7 +193,7 @@ var SHOP_PASSIVES = [
     id: "arcane_flow",
     name: "Aliran Rune",
     maxLevel: 3,
-    costs: [210, 380, 600],
+    costs: [750, 1650, 2900],
     accentHex: "#38bdf8",
     effectText: "-7% CD & +7% Radius Skill / Lv"
   },
@@ -179,7 +201,7 @@ var SHOP_PASSIVES = [
     id: "shard_resonance",
     name: "Resonansi Relik",
     maxLevel: 3,
-    costs: [190, 360, 560],
+    costs: [700, 1550, 2750],
     accentHex: "#fbbf24",
     effectText: "+8% Ulti & +15% Shards / Lv"
   }
@@ -282,6 +304,7 @@ export {
   Yy as CHAPTERS,
   Sn as CHARACTERS,
   zl as DEFAULT_UI_LAYOUT,
+  DUEL_REWARDS,
   EQUIPMENT_ITEMS,
   EQUIPMENT_ITEMS_BY_SLOT,
   EQUIPMENT_SLOTS,
@@ -310,9 +333,11 @@ export {
   createDefaultArmory,
   AL as createDefaultProgression,
   di,
+  formatShards,
   bo as getCharacterCombatStats,
   nu as getCharacterXpRequired,
   getEquipmentModifiers,
+  getLevelShardRewards,
   cd as getPetCombatStats,
   uh as getPetXpRequired,
   getShopPassiveCost,
