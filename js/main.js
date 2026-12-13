@@ -163,7 +163,10 @@ import {
   parseRoomInviteFromUrl,
   clearRoomInviteFromUrl,
   syncCoopWorldSnapshot,
-  syncCoopRemotePlayersToScene
+  syncCoopRemotePlayersToScene,
+  syncCoopRemoteSummonsToScene,
+  clearCoopRemoteSummonPool,
+  disposeCoopRemoteSummonPool
 } from "./coop.js";
 import {
   GameMenus as o3,
@@ -1507,11 +1510,13 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
           et.active = true, et.life = 4.8, et.maxLife = 4.8, et.damage = Fe, et.orbitPhase = vt * 1.1, et.vx = Math.sin(Me) * 12, et.vy = 2.8, et.vz = Math.cos(Me) * 12, et.root.position.set(le + Math.sin(Me) * 1, _t + 1.8, ce + Math.cos(Me) * 1), et.root.rotation.y = Me, et.root.visible = true, vt += 1;
         }
         let ft = he.filter((bt) => !bt.defeated).sort((bt, et) => Math.hypot(bt.root.position.x - le, bt.root.position.z - ce) - Math.hypot(et.root.position.x - le, et.root.position.z - ce)), De = Math.max(3, Math.round(3.5 * we.ultiDamageMult));
+        let duelOppUlt = _getNearestDuelTarget(26);
         for (let bt = 0; bt < 3; bt++) {
           let et = L[bt], Me = le + Math.cos(bt / 3 * Math.PI * 2) * 5.8, je = ce + Math.sin(bt / 3 * Math.PI * 2) * 5.8;
-          ft[bt] && (Me = ft[bt].root.position.x, je = ft[bt].root.position.z);
+          if (ft[bt]) { Me = ft[bt].root.position.x; je = ft[bt].root.position.z; }
+          else if (bt === 0 && duelOppUlt) { Me = duelOppUlt.root.position.x; je = duelOppUlt.root.position.z; }
           let Je = Vt(Me, je);
-          et.life = 0.85, et.mat.color.setHex(14753096), et.mesh.position.set(Me, Je + 10, je), et.mesh.scale.setScalar(1.4), et.mesh.visible = true, et.mat.opacity = 0.9, wt(Me, Je + 1.4, je, "#e11d48"), he.forEach((ye) => {
+          et.life = 0.85, et.mat.color.setHex(14753096), et.mesh.position.set(Me, Je + 10, je), et.mesh.scale.setScalar(1.4), et.mesh.visible = true, et.mat.opacity = 0.9, wt(Me, Je + 1.4, je, "#e11d48"), _isDuelOnline() && _hitDuelOpponent(Me, je, 4.5, De, "ulti", 0.75, false), he.forEach((ye) => {
             if (!ye.defeated && Math.hypot(ye.root.position.x - Me, ye.root.position.z - je) <= 4.5) {
               ye.chillTimer = Math.max(ye.chillTimer, 3), Uo(ye, 2);
               let Ye = Math.max(0.01, Math.hypot(ye.root.position.x - le, ye.root.position.z - ce));
@@ -1533,7 +1538,14 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
           if (De.defeated) return;
           let bt = Math.hypot(De.root.position.x - le, De.root.position.z - ce);
           bt < Fe && (Fe = bt, pt = De);
-        }), pt) {
+        }), !pt && _isDuelOnline()) {
+          let opp = _getNearestDuelTarget(24);
+          if (opp) {
+            pt = opp;
+            Fe = Math.hypot(opp.root.position.x - le, opp.root.position.z - ce);
+          }
+        }
+        if (pt) {
           let De = pt;
           Jt = Math.atan2(De.root.position.x - le, De.root.position.z - ce);
         }
@@ -1631,7 +1643,15 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
       }), (() => {
         for (let si = 0; si < s0; si++) Th[si].life = 0;
         nl.visible = false;
+        clearCoopRemoteSummonPool(_remoteSummonPool);
+        reachedCheckpoints.clear();
+        sealsLit = 0;
+        dragonEggSpawned = false;
+        dragonEggCollected = false;
         At.forEach((rp) => {
+          rp.lastActionSeq = -1;
+          rp.hitFlashTimer = 0;
+          rp.remoteActionTimer = 0;
           rp.slashTimer = 0;
           rp.pulseTimer = 0;
           rp.remoteShieldTimer = 0;
@@ -1645,6 +1665,7 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
           rp.remoteBowRainTimer = 0;
           rp.remoteHammerQuakeTimer = 0;
           if (rp.hero) {
+            rp.hero.bodyGroup.visible = true;
             rp.hero.slashArcMesh && (rp.hero.slashArcMesh.visible = false);
             rp.hero.pulseRing && (rp.hero.pulseRing.visible = false);
             rp.hero.shieldDomeMesh && (rp.hero.shieldDomeMesh.visible = false);
@@ -2320,7 +2341,7 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
       destroyedObstacles: Ft,
       springArmState: _camSpringArm
     };
-    let Rd = 0, B1 = false, $S = 0, ew = 0, h0 = 0, tw = 0, U1 = 1 / 60, aw = new fm(), _frameIdx = 0, _simTick = 0, _lastMenuRender = 0, _lastRenderTime = 0, _tabHidden = typeof document < "u" && document.hidden, _AaPool = /* @__PURE__ */ new Set(), _YnPool = /* @__PURE__ */ new Map(), _QnPool = /* @__PURE__ */ new Set(), _dnPool = /* @__PURE__ */ new Set(), _meleeSlots = [], _ringSlots = [], _minionSlots = [], _emptyPopups = Object.freeze([]), _compactEnemyPool = [], _compactEnemyOut = [], _moveSyncPayload = { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, shieldActive: false, shieldHp: 0, shieldMaxHp: 0, shieldSec: 0, fortifyActive: false, flying: false, flightKind: "none", attacking: false }, _targetOut = { targetX: 0, targetY: 0, targetZ: 0, targetDist: 0, targetKind: "player", targetIndex: -1 }, _suspendLoop = () => {
+    let Rd = 0, B1 = false, $S = 0, ew = 0, h0 = 0, tw = 0, U1 = 1 / 60, aw = new fm(), _frameIdx = 0, _simTick = 0, _lastMenuRender = 0, _lastRenderTime = 0, _tabHidden = typeof document < "u" && document.hidden, _AaPool = /* @__PURE__ */ new Set(), _YnPool = /* @__PURE__ */ new Map(), _QnPool = /* @__PURE__ */ new Set(), _dnPool = /* @__PURE__ */ new Set(), _meleeSlots = [], _ringSlots = [], _minionSlots = [], _emptyPopups = Object.freeze([]), _compactEnemyPool = [], _compactEnemyOut = [], _remoteSummonPool = { g: [], t: [], u: [] }, _remoteSummonFactories = { g: LL, t: IL, u: HL }, _localSummonPool = Array.from({ length: 6 }, () => ({ k: "u", x: 0, y: 0, z: 0, yaw: 0, s: 1 })), _localSummonsOut = [], _moveSyncPayload = { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, shieldActive: false, shieldHp: 0, shieldMaxHp: 0, shieldSec: 0, fortifyActive: false, flying: false, flightKind: "none", attacking: false, summons: _localSummonsOut }, _targetOut = { targetX: 0, targetY: 0, targetZ: 0, targetDist: 0, targetKind: "player", targetIndex: -1 }, _suspendLoop = () => {
       _tabHidden = true;
       if (Rd) {
         cancelAnimationFrame(Rd);
@@ -2777,13 +2798,14 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
           if (!G.active) return;
           let J = Et - G.root.position.x, Q = Ot - G.root.position.z, B = Math.hypot(J, Q);
           B < (ea ? 13.5 : 11.5) && B > 0.6 && (G.root.position.x += J / B * 6.5 * v, G.root.position.z += Q / B * 6.5 * v);
-        }), Zt <= 0 && (Zt = 0.85, he.forEach((G) => {
+        }), Zt <= 0 && (Zt = 0.85, _isDuelOnline() && _hitDuelOpponent(Et, Ot, 5.8, 1.4, "skill", 0, false), he.forEach((G) => {
           G.defeated || Math.hypot(G.root.position.x - Et, G.root.position.z - Ot) < 5.8 && (G.chillTimer = Math.max(G.chillTimer, 2.8), en(G, 1, 0, 0, 1, false));
         }), Tt.forEach((G) => {
           G.active && Math.hypot(G.root.position.x - Et, G.root.position.z - Ot) < 5.8 && (G.chillTimer = Math.max(G.chillTimer, 2.8), _n(G, 1, 0, 0, 1, false));
         })), Pt === 0) {
           j.visible = false, Be.playDarkCurse(), xi = 0.28, wt(Et, j.position.y, Ot, "#e11d48");
           let G = Math.round((ea ? 6 : 4) * ft.skillDamageMult), J = ea ? 9 : 7.5, Q = 0;
+          _isDuelOnline() && _hitDuelOpponent(Et, Ot, J, G, "skill", 0.9, false);
           if (he.forEach((B) => {
             if (B.defeated) return;
             let ge = B.root.position.x - Et, D = B.root.position.z - Ot, F = Math.hypot(ge, D);
@@ -2811,7 +2833,7 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
       }
       if (Fa > 0) if (Fa = Math.max(0, Fa - v), Ua = Math.max(0, Ua - v), pn = Math.max(0, pn - v), xe.hitFlashTimer = Math.max(0, xe.hitFlashTimer - v), xe.hpBarGroup.lookAt(He.position), Fa === 0) xe.root.visible = false, wt(xe.root.position.x, xe.root.position.y + 1.2, xe.root.position.z, "#d97706");
       else {
-        let r = xe.root.position.x, G = xe.root.position.z, J = null, Q = 22;
+        let r = xe.root.position.x, G = xe.root.position.z, J = null, Q = 24;
         he.forEach((D) => {
           if (D.defeated) return;
           let F = Math.hypot(D.root.position.x - r, D.root.position.z - G);
@@ -2820,6 +2842,9 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
           if (!D.active) return;
           let F = Math.hypot(D.root.position.x - r, D.root.position.z - G);
           F < Q && (Q = F, J = { x: D.root.position.x, z: D.root.position.z });
+        }), _isDuelOnline() && At.forEach((rp) => {
+          let F = Math.hypot(rp.root.position.x - r, rp.root.position.z - G);
+          F < Q && (Q = F, J = { x: rp.root.position.x, z: rp.root.position.z });
         });
         let B = false;
         if (J) {
@@ -2832,6 +2857,7 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
           if (_e && dt <= 3.6 && Ua <= 0) {
             Ua = 2.05, pn = 0.36, Be.playHammerSlam(), xi = 0.16, ka(r, G, 4.2, 14251782), wt(r, Vt(r, G) + 0.6, G, "#f59e0b");
             let Oe = Math.min(4, 2 + Math.floor(ft.level * 0.2));
+            _isDuelOnline() && _hitDuelOpponent(r, G, 4.2, Oe, "summon_golem", 0.55, false);
             he.forEach((Qe) => {
               if (Qe.defeated) return;
               let Ke = Qe.root.position.x - r, Rt = Qe.root.position.z - G, $t = Math.hypot(Ke, Rt);
@@ -2861,7 +2887,7 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
       }
       if (mn > 0) if (mn = Math.max(0, mn - v), hi = Math.max(0, hi - v), pi = Math.max(0, pi - v), Le.hitFlashTimer = Math.max(0, Le.hitFlashTimer - v), Le.hpBarGroup.lookAt(He.position), mn === 0) Le.root.visible = false, wt(Le.root.position.x, Le.root.position.y + 0.9, Le.root.position.z, "#34d399");
       else {
-        let r = Le.root.position.x, G = Le.root.position.z, J = null, Q = null, B = null, ge = 24;
+        let r = Le.root.position.x, G = Le.root.position.z, J = null, Q = null, B = null, ge = 26;
         he.forEach((dt) => {
           if (dt.defeated) return;
           let Oe = Math.hypot(dt.root.position.x - r, dt.root.position.z - G);
@@ -2870,6 +2896,9 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
           if (!dt.active) return;
           let Oe = Math.hypot(dt.root.position.x - r, dt.root.position.z - G);
           Oe < ge && (ge = Oe, J = null, Q = dt, B = { x: dt.root.position.x, z: dt.root.position.z });
+        }), _isDuelOnline() && At.forEach((rp) => {
+          let Oe = Math.hypot(rp.root.position.x - r, rp.root.position.z - G);
+          Oe < ge && (ge = Oe, J = null, Q = null, B = { x: rp.root.position.x, z: rp.root.position.z });
         });
         let D = false;
         if (B) {
@@ -2884,6 +2913,7 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
             let Rt = Oe / Math.max(0.01, Ke), $t = Qe / Math.max(0.01, Ke);
             r = St.clamp(r + Rt * 1.4, -tt + 1, tt - 1), G = St.clamp(G + $t * 1.4, -tt + 1, tt - 1);
             let wa = Math.min(4, Math.max(2, Math.round(2.3 + ft.level * 0.16)));
+            _isDuelOnline() && _hitDuelOpponent(r, G, jo ? 4.4 : 2.9, wa, "summon_tiger", jo ? 0.45 : 0, false);
             jo ? (ka(r, G, 4.4, 16498468), wt(r, Vt(r, G) + 0.85, G, "#fbbf24"), he.forEach((Kn) => {
               if (Kn.defeated) return;
               let Na = Kn.root.position.x - r, Sa = Kn.root.position.z - G, si = Math.hypot(Na, Sa);
@@ -2931,6 +2961,9 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
           if (!D.active) return;
           let F = Math.hypot(D.root.position.x - r.root.position.x, D.root.position.z - r.root.position.z);
           F < Q && (Q = F, J = { x: D.root.position.x, y: D.root.position.y + 0.85, z: D.root.position.z });
+        }), _isDuelOnline() && At.forEach((rp) => {
+          let F = Math.hypot(rp.root.position.x - r.root.position.x, rp.root.position.z - r.root.position.z);
+          F < Q && (Q = F, J = { x: rp.root.position.x, y: rp.root.position.y + 1.2, z: rp.root.position.z });
         }), J && v > 0) {
           let D = J, F = D.x - r.root.position.x, it = D.y - r.root.position.y, dt = D.z - r.root.position.z, Oe = Math.max(0.01, Math.hypot(F, it, dt)), Qe = 19.5, Ke = 1 - Math.exp(-8.5 * v);
           r.vx += (F / Oe * Qe - r.vx) * Ke, r.vy += (it / Oe * Qe - r.vy) * Ke, r.vz += (dt / Oe * Qe - r.vz) * Ke;
@@ -2948,6 +2981,15 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
             break;
           }
         }
+        let duelBatHit = false;
+        if (!B && !ge && _isDuelOnline()) {
+          for (let [, rp] of At.entries()) {
+            if (Math.hypot(rp.root.position.x - r.root.position.x, rp.root.position.y + 1.2 - r.root.position.y, rp.root.position.z - r.root.position.z) < 1.55) {
+              duelBatHit = true;
+              break;
+            }
+          }
+        }
         if (B) {
           let D = B, F = r.root.position.x, it = r.root.position.y, dt = r.root.position.z;
           r.active = false, r.life = 0, r.root.visible = false, D.chillTimer = Math.max(D.chillTimer, 1.8), ka(F, dt, 2.2, 14753096), wt(F, it, dt, "#e11d48");
@@ -2958,6 +3000,10 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
           r.active = false, r.life = 0, r.root.visible = false, D.chillTimer = Math.max(D.chillTimer, 1.8), ka(F, dt, 2.2, 14753096), wt(F, it, dt, "#e11d48");
           let Oe = Math.max(0.01, Math.hypot(r.vx, r.vz));
           _n(D, r.damage, r.vx / Oe, r.vz / Oe, 5.5, false);
+        } else if (duelBatHit) {
+          let F = r.root.position.x, it = r.root.position.y, dt = r.root.position.z;
+          r.active = false, r.life = 0, r.root.visible = false, ka(F, dt, 2.2, 14753096), wt(F, it, dt, "#e11d48");
+          _hitDuelOpponent(F, dt, 2.4, r.damage, "summon_bat", 0.3, false);
         } else r.life <= 0 && (r.active = false, r.root.visible = false);
       });
       let Ps = ft.level >= 7 ? 2 : 1;
@@ -2967,7 +3013,7 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
           r.active = false, r.root.visible = false, r.hpBarGroup.visible = false, wt(r.root.position.x, r.root.position.y + 0.9, r.root.position.z, "#34d399");
           return;
         }
-        let J = r.root.position.x, Q = r.root.position.z, B = null, ge = null, D = null, F = 22;
+        let J = r.root.position.x, Q = r.root.position.z, B = null, ge = null, D = null, F = 24;
         he.forEach((Qe) => {
           if (Qe.defeated) return;
           let Ke = Math.hypot(Qe.root.position.x - J, Qe.root.position.z - Q);
@@ -2976,6 +3022,9 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
           if (!Qe.active) return;
           let Ke = Math.hypot(Qe.root.position.x - J, Qe.root.position.z - Q);
           Ke < F && (F = Ke, B = null, ge = Qe, D = { x: Qe.root.position.x, y: Qe.root.position.y, z: Qe.root.position.z });
+        }), _isDuelOnline() && At.forEach((rp) => {
+          let Ke = Math.hypot(rp.root.position.x - J, rp.root.position.z - Q);
+          Ke < F && (F = Ke, B = null, ge = null, D = { x: rp.root.position.x, y: rp.root.position.y, z: rp.root.position.z, isDuelTarget: true });
         });
         let it = false;
         if (D) {
@@ -2988,7 +3037,10 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
           if (_e && $t <= 2.85 && r.attackCooldown <= 0) {
             r.attackCooldown = 1.35, r.swingAnimTimer = 0.28, Be.playSwordSlash();
             let wa = Math.max(0.01, $t);
-            wt(Qe.x, Qe.y + 1, Qe.z, "#34d399"), B ? en(B, Ps, Ke / wa, Rt / wa, 5.5, false) : ge && _n(ge, Ps, Ke / wa, Rt / wa, 5.5, false);
+            wt(Qe.x, Qe.y + 1, Qe.z, "#34d399");
+            if (Qe.isDuelTarget) _hitDuelOpponent(J, Q, 3.1, Math.max(1.4, Ps), "summon_undead", 0, false);
+            else if (B) en(B, Ps, Ke / wa, Rt / wa, 5.5, false);
+            else if (ge) _n(ge, Ps, Ke / wa, Rt / wa, 5.5, false);
           }
         } else {
           let Qe = Jt + (G - 3) * 0.55, Ke = le + Math.sin(Qe) * 2.8, Rt = ce + Math.cos(Qe) * 2.8, $t = Ke - J, wa = Rt - Q, Kn = Math.hypot($t, wa);
@@ -3012,7 +3064,7 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
         Qo.scale.set(G, 0.85 + 0.15 * r, G), yh.forEach((B) => {
           B.mat.opacity = B.baseOpacity * r;
         });
-        let J = null, Q = 24;
+        let J = null, Q = 26;
         if (he.forEach((B) => {
           if (B.defeated) return;
           let ge = Math.hypot(B.root.position.x - Gn, B.root.position.z - Fn);
@@ -3021,6 +3073,9 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
           if (!B.active) return;
           let ge = Math.hypot(B.root.position.x - Gn, B.root.position.z - Fn);
           ge < Q && (Q = ge, J = { x: B.root.position.x, z: B.root.position.z });
+        }), _isDuelOnline() && At.forEach((rp) => {
+          let ge = Math.hypot(rp.root.position.x - Gn, rp.root.position.z - Fn);
+          ge < Q && (Q = ge, J = { x: rp.root.position.x, z: rp.root.position.z });
         }), J && Q > 0.8) {
           let B = J, ge = B.x - Gn, D = B.z - Fn;
           Gn += ge / Q * 6 * v, Fn += D / Q * 6 * v;
@@ -3054,7 +3109,7 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
             let it = Math.max(0.01, F);
             _n(B, vh, ge / it, D / it, 3.5, false);
           }
-        })), al === 0 && (Qo.visible = false, Be.playFireBurst(), ka(Gn, Fn, 7.2, 16347926), wt(Gn, Vt(Gn, Fn) + 1.4, Fn, "#ef4444"), he.forEach((B) => {
+        })), al === 0 && (Qo.visible = false, Be.playFireBurst(), ka(Gn, Fn, 7.2, 16347926), wt(Gn, Vt(Gn, Fn) + 1.4, Fn, "#ef4444"), _isDuelOnline() && _hitDuelOpponent(Gn, Fn, 7.2, vh * 2, "ulti", 0.85, false), he.forEach((B) => {
           if (B.defeated) return;
           let ge = B.root.position.x - Gn, D = B.root.position.z - Fn, F = Math.hypot(ge, D);
           if (F <= 7.2) {
@@ -3194,6 +3249,10 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
               if (!D.active || r.hitMinionSet.has(D)) return;
               let F = Math.hypot(D.root.position.x - r.mesh.position.x, D.root.position.z - r.mesh.position.z);
               F < ge && (ge = F, B = { x: D.root.position.x, y: D.root.position.y + 0.85, z: D.root.position.z });
+            }), _isDuelOnline() && At.forEach((rp) => {
+              if (r.hitSet.has(rp)) return;
+              let F = Math.hypot(rp.root.position.x - r.mesh.position.x, rp.root.position.z - r.mesh.position.z);
+              F < ge && (ge = F, B = { x: rp.root.position.x, y: rp.root.position.y + 1.2, z: rp.root.position.z });
             }), B) {
               let D = B, F = Math.max(1, Math.hypot(r.vx, r.vy, r.vz));
               wn.set(D.x - r.mesh.position.x, D.y - r.mesh.position.y, D.z - r.mesh.position.z).normalize().multiplyScalar(F);
@@ -4336,20 +4395,34 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
           angleDeltaFn: hh,
           dt: v
         });
-      } else if (At.size > 0) {
-        syncCoopRemotePlayersToScene({
+        syncCoopRemoteSummonsToScene({
           scene: I,
-          camera: He,
-          remoteMeshMap: At,
-          seenIdPool: _dnPool,
-          snapshot: null,
+          pool: _remoteSummonPool,
+          snapshot: Me,
           localPlayerId: Qt.current,
           isSoftwareGl: Ze,
-          createRemoteMesh: OL,
-          disposeTree: r8,
+          factories: _remoteSummonFactories,
           angleDeltaFn: hh,
+          elapsed: we,
           dt: v
         });
+      } else {
+        if (At.size > 0) {
+          syncCoopRemotePlayersToScene({
+            scene: I,
+            camera: He,
+            remoteMeshMap: At,
+            seenIdPool: _dnPool,
+            snapshot: null,
+            localPlayerId: Qt.current,
+            isSoftwareGl: Ze,
+            createRemoteMesh: OL,
+            disposeTree: r8,
+            angleDeltaFn: hh,
+            dt: v
+          });
+        }
+        clearCoopRemoteSummonPool(_remoteSummonPool);
       }
       if (rt.current === "online" && gt === "playing" && !oe && je - ew >= 66) {
         ew = je;
@@ -4367,6 +4440,24 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
         _moveSyncPayload.flying = De || bt;
         _moveSyncPayload.flightKind = De ? "dragon" : bt ? "witch" : "none";
         _moveSyncPayload.attacking = rl > 0;
+        let _sCount = 0;
+        if (Fa > 0 && xe.root.visible && _sCount < _localSummonPool.length) {
+          let rec = _localSummonPool[_sCount++];
+          rec.k = "g"; rec.x = Math.round(xe.root.position.x * 100) / 100; rec.y = Math.round(xe.root.position.y * 100) / 100; rec.z = Math.round(xe.root.position.z * 100) / 100; rec.yaw = Math.round(xe.root.rotation.y * 100) / 100; rec.s = jn ? 1.3 : 1;
+        }
+        if (mn > 0 && Le.root.visible && _sCount < _localSummonPool.length) {
+          let rec = _localSummonPool[_sCount++];
+          rec.k = "t"; rec.x = Math.round(Le.root.position.x * 100) / 100; rec.y = Math.round(Le.root.position.y * 100) / 100; rec.z = Math.round(Le.root.position.z * 100) / 100; rec.yaw = Math.round(Le.root.rotation.y * 100) / 100; rec.s = jo ? 1.42 : 1;
+        }
+        for (let uIdx = 0; uIdx < na.length && _sCount < _localSummonPool.length; uIdx++) {
+          let u0 = na[uIdx];
+          if (!u0.active || !u0.root.visible) continue;
+          let rec = _localSummonPool[_sCount++];
+          rec.k = "u"; rec.x = Math.round(u0.root.position.x * 100) / 100; rec.y = Math.round(u0.root.position.y * 100) / 100; rec.z = Math.round(u0.root.position.z * 100) / 100; rec.yaw = Math.round(u0.root.rotation.y * 100) / 100; rec.s = 1;
+        }
+        _localSummonsOut.length = _sCount;
+        for (let si = 0; si < _sCount; si++) _localSummonsOut[si] = _localSummonPool[si];
+        _moveSyncPayload.summons = _localSummonsOut;
         at.current.onPlayerMoveSync?.(_moveSyncPayload);
         if (isCoopHostRef.current && coopMatchModeRef.current === "coop3" && !fi.isPlaceholderMode()) {
           _compactEnemyOut.length = he.length;
@@ -4551,6 +4642,7 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
       window.removeEventListener("pagehide", _suspendLoop);
       window.removeEventListener("pageshow", _resumeLoop);
       ne.disposeRunMap();
+      disposeCoopRemoteSummonPool(_remoteSummonPool, I, r8);
       r8(I, true);
       _groundTexCache.forEach((tx) => tx.dispose());
       _groundTexCache.clear();
@@ -5547,6 +5639,15 @@ function SS() {
       onRoomState: (y) => {
         H(null), _(y);
         if (y?.matchMode) setCoopMatchMode(y.matchMode);
+        if (y && (y.status === "lobby" || y.status === "duel_result" || $.current.status === "duel_result")) {
+          Y((prev) => ({
+            ...prev,
+            selectedLevel: typeof y.levelId === "number" && y.levelId >= 1 && y.levelId <= 20 ? y.levelId : prev.selectedLevel,
+            coopPlayers: Array.isArray(y.players) ? y.players : prev.coopPlayers,
+            duelRound: y.duelRound || prev.duelRound,
+            duelScores: y.duelScores || prev.duelScores
+          }));
+        }
       },
       onRemoteAction: (pid, intent) => {
         t.current?.playRemoteAction?.(pid, intent);
@@ -5651,12 +5752,14 @@ function SS() {
             bestDuelStreak: Math.max(r0.bestDuelStreak, nextStreak)
           };
         });
+        let latestRoom = fi.getRoom();
         Y((prev) => ({
           ...prev,
           status: "duel_result",
           duelResult: res,
           duelRound: res.round || prev.duelRound,
           duelScores: res.scores || prev.duelScores,
+          coopPlayers: Array.isArray(latestRoom?.players) ? latestRoom.players : prev.coopPlayers,
           eventBanner: iWon ? `MENANG DUEL! +${formatShards(gainedDuelShards)} Shards · ${res.winnerName} menang!` : `KALAH DUEL · +${formatShards(gainedDuelShards)} Shards · ${res.winnerName} menang ronde ini!`
         }));
       },
@@ -5668,14 +5771,8 @@ function SS() {
         H(null), _(y), k(re), x(false);
         let mMode = y.matchMode || "coop3";
         setCoopMatchMode(mMode);
-        let ve = mMode === "duel1v1" ? 1 : Math.max(1, Math.min(20, Number(y.levelId) || 1)), xe = cn[ve] || cn[1], Le = $.current.selectedCharacter, Lt = $.current.selectedPet, na = c.current.characters[Le], Tt = c.current.pets[Lt], Fa = bo(Le, na);
+        let ve = Math.max(1, Math.min(20, Number(y.levelId) || 1)), xe = cn[ve] || cn[1], Le = $.current.selectedCharacter, Lt = $.current.selectedPet, na = c.current.characters[Le], Tt = c.current.pets[Lt], Fa = bo(Le, na);
         let fullMaxHp = Fa.maxHealth + (equipModsRef.current?.maxHealthBonus || 0);
-        let isNext = Boolean(meta?.isNextLevel);
-        let nextBanner = mMode === "duel1v1"
-          ? `DUEL 1 vs 1 Ronde ${y.duelRound || 1} (${y.code}) — Bertarung!`
-          : isNext
-            ? `Lanjut ke Level ${ve} (${y.code}) · ${xe.name}`
-            : `Co-op 3P Dimulai (${y.code}) · ${xe.name}`;
         let nextPatch = {
           status: "playing",
           selectedLevel: ve,
@@ -5689,6 +5786,40 @@ function SS() {
           maxHealth: fullMaxHp,
           mana: 100,
           maxMana: 100,
+          aegisShieldActive: false,
+          aegisSecondsLeft: 0,
+          aegisMaxSeconds: 0,
+          shieldHp: 0,
+          shieldMaxHp: 0,
+          shieldRatio: 0,
+          attackCooldownRatio: 0,
+          attackChainStep: 0,
+          dashCooldownRatio: 0,
+          weaponSkillCooldownRatio: 0,
+          skillCooldownRatio: 0,
+          shieldCooldownRatio: 0,
+          petCooldownRatio: 0,
+          comboCount: 0,
+          comboTimerRatio: 0,
+          ultiCharge: 0,
+          ultiCooldownSec: 0,
+          ultiCooldownRatio: 0,
+          speedBoostActive: false,
+          dragonFlightActive: false,
+          witchFlightActive: false,
+          undeadCount: 0,
+          poisoned: false,
+          rooted: false,
+          burned: false,
+          cursed: false,
+          chilled: false,
+          onIce: false,
+          nearCampfire: false,
+          inBlizzard: false,
+          inSkyAltar: false,
+          runeSwitchActivated: false,
+          objectivePrompt: null,
+          floatingPopups: [],
           relicsCollected: 0,
           totalRelics: mMode === "duel1v1" ? 0 : xe.relicTarget,
           collectedIds: [],
@@ -5729,12 +5860,13 @@ function SS() {
         });
       },
       onSnapshot: (y) => {
-        if (y && typeof y.levelId === "number" && y.matchMode !== "duel1v1" && y.levelId !== $.current.selectedLevel) {
+        if (y && typeof y.levelId === "number" && y.levelId !== $.current.selectedLevel) {
           return;
         }
         k(y);
         let re = fi.getPlayerId(), ve = y.players.find((Lt) => Lt.id === re) ?? null, xe = ve && !ve.downed && y.matchMode !== "duel1v1" ? y.players.find((Lt) => Lt.id !== re && Lt.connected && Lt.downed && Math.hypot(Lt.x - ve.x, Lt.z - ve.z) <= 4.2) ?? null : null, Le = $.current.status;
         if (y.matchMode === "duel1v1") {
+          if (Le === "duel_result") return;
           Y((Lt) => ({
             ...Lt,
             coopPlayers: y.players,

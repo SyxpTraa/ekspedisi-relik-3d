@@ -129,7 +129,30 @@ const ALLOWED_ACTION_KINDS = new Set([
   "ulti"
 ]);
 const ALLOWED_FLIGHT_KINDS = new Set(["none", "dragon", "witch"]);
+const ALLOWED_SUMMON_KINDS = new Set(["g", "t", "u"]);
 const _collectedRelicSetPool = new Set();
+
+function generateSessionId(code) {
+  return `${sanitizeRoomCode(code) || "RL"}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+}
+
+function sanitizeSummons(raw) {
+  if (!Array.isArray(raw) || raw.length === 0) return [];
+  const out = [];
+  for (let i = 0; i < raw.length && out.length < 6; i++) {
+    const s = raw[i];
+    if (!s || typeof s !== "object" || typeof s.k !== "string" || !ALLOWED_SUMMON_KINDS.has(s.k)) continue;
+    out.push({
+      k: s.k,
+      x: round2(clampNum(s.x, -120, 120, 0)),
+      y: round2(clampNum(s.y, -20, 60, 0)),
+      z: round2(clampNum(s.z, -120, 120, 0)),
+      yaw: round2(clampNum(s.yaw, -12.6, 12.6, 0)),
+      s: round2(clampNum(s.s, 0.5, 2.0, 1))
+    });
+  }
+  return out;
+}
 
 function isFiniteNum(v) {
   return typeof v === "number" && Number.isFinite(v);
@@ -296,6 +319,7 @@ function createPlayerRecord(overrides = {}) {
     flying: Boolean(overrides.flying),
     flightKind: overrides.flightKind || "none",
     attacking: Boolean(overrides.attacking),
+    summons: sanitizeSummons(overrides.summons),
     lastHurtAt: 0
   };
 }
@@ -328,6 +352,8 @@ class CoopSessionManager {
 
     this.mode = "idle"; // idle | peerjs | placeholder
     this.matchMode = "coop3"; // coop3 | duel1v1
+    this.sessionId = null;
+    this.roundId = 0;
     this.duelScores = {}; // playerId -> wins
     this.duelRound = 1;
     this.duelResult = null;
@@ -386,12 +412,41 @@ class CoopSessionManager {
     return this.room;
   }
 
+  getSessionId() {
+    return this.sessionId;
+  }
+
+  getRoundId() {
+    return this.roundId;
+  }
+
   getMatchMode() {
     return this.room?.matchMode || this.matchMode || "coop3";
   }
 
   isPlaceholderMode() {
     return this.mode === "placeholder";
+  }
+
+  _tagGameplayPacket(payload) {
+    return {
+      ...payload,
+      sessionId: this.sessionId,
+      roundId: this.roundId
+    };
+  }
+
+  _isValidSessionPacket(msg, requireExactRound = true) {
+    if (!msg || typeof msg !== "object") return false;
+    if (this.sessionId && typeof msg.sessionId === "string" && msg.sessionId !== this.sessionId) {
+      return false;
+    }
+    if (requireExactRound) {
+      if (this.roundId <= 0) return false;
+      const pktRound = isFiniteNum(msg.roundId) ? msg.roundId : (isFiniteNum(msg.snapshot?.roundId) ? msg.snapshot.roundId : (isFiniteNum(msg.state?.roundId) ? msg.state.roundId : null));
+      if (pktRound === null || pktRound !== this.roundId) return false;
+    }
+    return true;
   }
 
   isOnlinePeerMode() {
@@ -460,13 +515,15 @@ class CoopSessionManager {
     if (!this.room) return null;
     const allPlayers = [this.localPlayer, ...Array.from(this.remotePlayers.values())]
       .sort((a, b) => a.slot - b.slot)
-      .map((p) => ({ ...p }));
+      .map((p) => ({ ...p, summons: sanitizeSummons(p.summons) }));
     this.room.players = allPlayers;
     this.room.maxPlayers = this.room.matchMode === "duel1v1" ? 2 : 3;
     this.room.scalingMult = this.room.matchMode === "duel1v1"
       ? 1
       : Number((1 + Math.max(0, allPlayers.length - 1) * 0.35).toFixed(2));
     this.room.inviteUrl = buildRoomInviteUrl(this.room.code, this.room.matchMode);
+    this.room.sessionId = this.sessionId;
+    this.room.roundId = this.roundId;
     this.room.duelScores = { ...this.duelScores };
     this.room.duelRound = this.duelRound;
     return { ...this.room, players: allPlayers };
@@ -491,7 +548,7 @@ class CoopSessionManager {
     if (!state) return;
     this.events.onRoomState?.(state);
     if (this.isHost && this.mode === "peerjs") {
-      this._broadcastToGuests({ type: "coop:room_state", room: state });
+      this._broadcastToGuests({ type: "coop:room_state", sessionId: this.sessionId, roundId: this.roundId, room: state });
       const connectedCount = state.players.filter((p) => p.connected).length;
       if (state.status === "lobby") {
         this._setStatus(connectedCount > 1 ? "connected" : "waiting");
@@ -516,11 +573,13 @@ class CoopSessionManager {
     this.duelScores = {};
     this.duelRound = 1;
     this.duelResult = null;
+    this.roundId = 0;
     this.latencyMs = 0;
 
     const matchMode = normalizeMatchMode(payload.matchMode || payload.mode || "coop3");
     this.matchMode = matchMode;
     const roomCode = generateRoomCode();
+    this.sessionId = generateSessionId(roomCode);
     const peerId = makeRoomPeerId(roomCode);
 
     this.localPlayer = createPlayerRecord({
@@ -561,6 +620,8 @@ class CoopSessionManager {
       }
       this.room = {
         code: roomCode,
+        sessionId: this.sessionId,
+        roundId: this.roundId,
         hostId: openedId,
         matchMode,
         mode: "peerjs",
@@ -685,11 +746,11 @@ class CoopSessionManager {
 
         const builtRoom = this._buildRoomState();
         try {
-          conn.send({ type: "coop:welcome", playerId: assignedPlayerId, room: builtRoom });
+          conn.send({ type: "coop:welcome", sessionId: this.sessionId, roundId: this.roundId, playerId: assignedPlayerId, room: builtRoom });
           if (this.room.status === "playing") {
             const rejoinSnap = this._composeHostSnapshot();
-            conn.send({ type: "coop:game_started", room: builtRoom, snapshot: rejoinSnap });
-            conn.send({ type: "coop:mission_state", state: this._buildMissionStatePayload() });
+            conn.send(this._tagGameplayPacket({ type: "coop:game_started", levelId: this.room.levelId, room: builtRoom, snapshot: rejoinSnap }));
+            conn.send(this._tagGameplayPacket({ type: "coop:mission_state", state: this._buildMissionStatePayload() }));
           }
         } catch {}
         this._setStatus("connected");
@@ -743,11 +804,16 @@ class CoopSessionManager {
         break;
       }
       case "coop:ready": {
+        if (!this._isValidSessionPacket(msg, false)) return;
         player.ready = Boolean(msg.ready);
         this._emitRoomState();
+        if (this.room.status === "duel_result" && player.ready) {
+          this.events.onBanner?.(`${player.name} siap untuk ronde berikutnya!`);
+        }
         break;
       }
       case "coop:loadout": {
+        if (!this._isValidSessionPacket(msg, false)) return;
         if (typeof msg.characterId === "string" && msg.characterId.length <= 24) player.characterId = msg.characterId;
         if (typeof msg.weaponId === "string" && msg.weaponId.length <= 24) player.weaponId = msg.weaponId;
         if (typeof msg.petId === "string" && msg.petId.length <= 24) player.petId = msg.petId;
@@ -755,12 +821,15 @@ class CoopSessionManager {
         if (isFiniteNum(msg.charLevel)) player.level = Math.max(1, Math.min(99, Math.round(msg.charLevel)));
         if (isFiniteNum(msg.maxHp)) {
           player.maxHp = Math.round(clampNum(msg.maxHp, 100, 9999, 400));
-          if (this.room.status === "lobby") player.hp = player.maxHp;
+          if (this.room.status === "lobby" || this.room.status === "duel_result") {
+            player.hp = player.maxHp;
+          }
         }
         this._emitRoomState();
         break;
       }
       case "coop:player_state": {
+        if (this.room.status !== "playing" || !this._isValidSessionPacket(msg, true)) return;
         if (isFiniteNum(msg.x)) player.x = round2(clampNum(msg.x, -120, 120, player.x));
         if (isFiniteNum(msg.y)) player.y = round2(clampNum(msg.y, -20, 60, player.y));
         if (isFiniteNum(msg.z)) player.z = round2(clampNum(msg.z, -120, 120, player.z));
@@ -784,6 +853,9 @@ class CoopSessionManager {
           player.flightKind = msg.flightKind;
         }
         if (typeof msg.attacking === "boolean") player.attacking = msg.attacking;
+        if (Array.isArray(msg.summons)) {
+          player.summons = sanitizeSummons(msg.summons);
+        }
         if (this.room.matchMode === "coop3" && isFiniteNum(msg.hp)) {
           player.hp = Math.round(clampNum(msg.hp, 0, player.maxHp, player.hp));
           player.downed = player.hp <= 0;
@@ -791,6 +863,7 @@ class CoopSessionManager {
         break;
       }
       case "coop:action": {
+        if (this.room.status !== "playing" || !this._isValidSessionPacket(msg, true)) return;
         const intent = sanitizeActionIntent(msg.intent, player, senderId);
         player.x = intent.x;
         player.y = intent.y;
@@ -814,17 +887,17 @@ class CoopSessionManager {
           player.shieldSec = 0;
           this._broadcastHostSnapshotNow();
         }
-        const relay = {
+        const relay = this._tagGameplayPacket({
           type: "coop:remote_action",
           playerId: senderId,
           intent
-        };
+        });
         this.events.onRemoteAction?.(senderId, relay.intent);
         this._broadcastToGuests(relay, senderId);
         break;
       }
       case "coop:hit_enemy": {
-        if (this.room.matchMode !== "coop3") return;
+        if (this.room.matchMode !== "coop3" || this.room.status !== "playing" || !this._isValidSessionPacket(msg, true)) return;
         const enemyIdx = Number(msg.enemyIdx);
         if (!Number.isInteger(enemyIdx) || enemyIdx < 0 || enemyIdx > 128) return;
         this.events.onHostEnemyHit?.({
@@ -839,7 +912,7 @@ class CoopSessionManager {
         break;
       }
       case "coop:collect_relic": {
-        if (this.room.matchMode !== "coop3") return;
+        if (this.room.matchMode !== "coop3" || this.room.status !== "playing" || !this._isValidSessionPacket(msg, true)) return;
         const rid = typeof msg.relicId === "string" ? msg.relicId.slice(0, 48) : "";
         if (rid && !this.hostWorldState.collectedRelics.includes(rid)) {
           this.hostWorldState.collectedRelics.push(rid);
@@ -849,6 +922,7 @@ class CoopSessionManager {
         break;
       }
       case "coop:destroy_obstacle": {
+        if (this.room.status !== "playing" || !this._isValidSessionPacket(msg, true)) return;
         const oid = typeof msg.obstacleId === "string" ? msg.obstacleId.slice(0, 48) : "";
         if (oid && !this.hostWorldState.destroyedObstacles.includes(oid)) {
           this.hostWorldState.destroyedObstacles.push(oid);
@@ -857,19 +931,19 @@ class CoopSessionManager {
         break;
       }
       case "coop:seal_lit": {
-        if (this.room.matchMode !== "coop3" || this.hostWorldState.status !== "playing") return;
+        if (this.room.matchMode !== "coop3" || this.hostWorldState.status !== "playing" || !this._isValidSessionPacket(msg, true)) return;
         const sealId = Number(msg.sealId);
         if (!Number.isInteger(sealId) || sealId < 0 || sealId > 3) return;
         this.events.onHostSealLit?.(sealId, senderId);
         break;
       }
       case "coop:collect_dragon_egg": {
-        if (this.room.matchMode !== "coop3" || this.hostWorldState.status !== "playing") return;
+        if (this.room.matchMode !== "coop3" || this.hostWorldState.status !== "playing" || !this._isValidSessionPacket(msg, true)) return;
         this.events.onHostDragonEggCollected?.(senderId);
         break;
       }
       case "coop:checkpoint_reached": {
-        if (this.room.matchMode !== "coop3" || this.hostWorldState.status !== "playing") return;
+        if (this.room.matchMode !== "coop3" || this.hostWorldState.status !== "playing" || !this._isValidSessionPacket(msg, true)) return;
         const cpId = typeof msg.checkpointId === "string" ? msg.checkpointId.slice(0, 32) : "";
         if (cpId && !this.hostWorldState.checkpointsReached.includes(cpId)) {
           this.hostWorldState.checkpointsReached = sanitizeCheckpoints([...this.hostWorldState.checkpointsReached, cpId]);
@@ -879,7 +953,7 @@ class CoopSessionManager {
         break;
       }
       case "coop:enter_portal": {
-        if (this.room.matchMode !== "coop3" || this.hostWorldState.status !== "playing") return;
+        if (this.room.matchMode !== "coop3" || this.hostWorldState.status !== "playing" || !this._isValidSessionPacket(msg, true)) return;
         if (typeof this.events.onHostPortalEnter === "function") {
           this.events.onHostPortalEnter(senderId);
         } else if (this.hostWorldState.portalAwakened) {
@@ -888,7 +962,7 @@ class CoopSessionManager {
         break;
       }
       case "coop:player_damaged": {
-        if (this.room.matchMode !== "coop3") return;
+        if (this.room.matchMode !== "coop3" || this.room.status !== "playing" || !this._isValidSessionPacket(msg, true)) return;
         const dmg = Math.round(clampNum(msg.damage, 1, 999, 1));
         player.hp = Math.max(0, player.hp - dmg);
         if (player.hp <= 0 && !player.downed) {
@@ -900,28 +974,30 @@ class CoopSessionManager {
         break;
       }
       case "coop:revive_tick": {
-        if (this.room.matchMode !== "coop3") return;
+        if (this.room.matchMode !== "coop3" || this.room.status !== "playing" || !this._isValidSessionPacket(msg, true)) return;
         if (typeof msg.targetPlayerId !== "string") return;
         const target = this._getPlayerById(msg.targetPlayerId);
         if (target && target.downed) {
           target.downed = false;
           target.bleedoutSec = 0;
           target.hp = Math.max(120, Math.round(target.maxHp * 0.55));
-          this._broadcastToGuests({ type: "coop:banner", text: `${player.name} menghidupkan ${target.name}!` });
+          this._broadcastToGuests({ type: "coop:banner", sessionId: this.sessionId, text: `${player.name} menghidupkan ${target.name}!` });
           this.events.onBanner?.(`${player.name} menghidupkan ${target.name}!`);
           this._broadcastHostSnapshotNow();
         }
         break;
       }
       case "coop:pvp_hit": {
-        if (this.room.matchMode !== "duel1v1" || this.room.status !== "playing" || this.duelResult) return;
+        if (this.room.matchMode !== "duel1v1" || this.room.status !== "playing" || this.duelResult || !this._isValidSessionPacket(msg, true)) return;
         this._applyAuthoritativePvpHit(senderId, msg);
         break;
       }
       case "coop:rematch": {
-        if (this.room.matchMode === "duel1v1") {
-          this.duelRound += 1;
-          this.startGame();
+        if (!this._isValidSessionPacket(msg, false)) return;
+        if (this.room.matchMode === "duel1v1" && this.room.status === "duel_result") {
+          player.ready = true;
+          this._emitRoomState();
+          this.events.onBanner?.(`${player.name} siap untuk Ronde ${this.duelRound + 1}!`);
         }
         break;
       }
@@ -986,7 +1062,7 @@ class CoopSessionManager {
       target.hp = Math.max(0, target.hp - rawDmg);
     }
 
-    const evt = {
+    const evt = this._tagGameplayPacket({
       type: "coop:pvp_damage",
       attackerId: attacker.id,
       attackerName: attacker.name,
@@ -1004,7 +1080,7 @@ class CoopSessionManager {
       dirX: round2(hit.dirX || 0),
       dirZ: round2(hit.dirZ || 0),
       stunSec: round2(hit.stunSec || 0)
-    };
+    });
 
     this.events.onPvpDamage?.(evt);
     this._broadcastToGuests(evt);
@@ -1021,6 +1097,23 @@ class CoopSessionManager {
     const loser = this._getPlayerById(loserId);
     this.duelScores[winnerId] = (this.duelScores[winnerId] || 0) + 1;
     this.room.status = "duel_result";
+    // Reset transient combat state & guest ready flags so players can switch Hero cleanly before next round
+    this.localPlayer.ready = true;
+    this.localPlayer.summons = [];
+    this.localPlayer.shieldActive = false;
+    this.localPlayer.shieldHp = 0;
+    this.localPlayer.shieldSec = 0;
+    this.localPlayer.flying = false;
+    this.localPlayer.flightKind = "none";
+    for (const p of this.remotePlayers.values()) {
+      p.ready = false;
+      p.summons = [];
+      p.shieldActive = false;
+      p.shieldHp = 0;
+      p.shieldSec = 0;
+      p.flying = false;
+      p.flightKind = "none";
+    }
     const result = {
       winnerId,
       winnerName: winner?.name || "Pemenang",
@@ -1028,12 +1121,15 @@ class CoopSessionManager {
       loserName: loser?.name || "Lawan",
       reason,
       round: this.duelRound,
+      roundId: this.roundId,
       scores: { ...this.duelScores }
     };
     this.duelResult = result;
     this.hostWorldState.status = "duel_result";
-    const msg = { type: "coop:duel_result", result, room: this._buildRoomState() };
+    const builtRoom = this._buildRoomState();
+    const msg = this._tagGameplayPacket({ type: "coop:duel_result", result, room: builtRoom });
     this._broadcastToGuests(msg);
+    this.events.onRoomState?.(builtRoom);
     this.events.onDuelResult?.(result);
     this._broadcastHostSnapshotNow();
   }
@@ -1223,6 +1319,8 @@ class CoopSessionManager {
         this.playerId = typeof msg.playerId === "string" ? msg.playerId : this.playerId;
         this.localPlayer.id = this.playerId;
         this.room = msg.room && typeof msg.room === "object" ? msg.room : null;
+        this.sessionId = typeof msg.sessionId === "string" ? msg.sessionId : (typeof this.room?.sessionId === "string" ? this.room.sessionId : null);
+        this.roundId = isFiniteNum(msg.roundId) ? msg.roundId : (isFiniteNum(this.room?.roundId) ? this.room.roundId : 0);
         if (this.room?.matchMode) this.matchMode = normalizeMatchMode(this.room.matchMode);
         this._setStatus("connected");
         this._startGuestHeartbeat();
@@ -1236,6 +1334,8 @@ class CoopSessionManager {
       }
       case "coop:room_state": {
         if (!msg.room || typeof msg.room !== "object") return;
+        if (!this._isValidSessionPacket(msg, false)) return;
+        if (!this.sessionId && typeof msg.room.sessionId === "string") this.sessionId = msg.room.sessionId;
         this.room = msg.room;
         this.matchMode = normalizeMatchMode(msg.room.matchMode);
         this._syncRemoteMapFromPlayers(Array.isArray(msg.room.players) ? msg.room.players : []);
@@ -1244,8 +1344,14 @@ class CoopSessionManager {
       }
       case "coop:next_level":
       case "coop:game_started": {
+        if (!this._isValidSessionPacket(msg, false)) return;
+        const incomingRound = isFiniteNum(msg.roundId) ? msg.roundId : (isFiniteNum(msg.snapshot?.roundId) ? msg.snapshot.roundId : (this.roundId + 1));
+        if (incomingRound < this.roundId) return;
+        this.roundId = incomingRound;
+        if (typeof msg.sessionId === "string") this.sessionId = msg.sessionId;
         const isNextLevel = msg.type === "coop:next_level" || Boolean(msg.isNextLevel);
         this.duelResult = null;
+        this.localPlayer.summons = [];
         if (msg.room && typeof msg.room === "object") {
           this.room = msg.room;
           this.matchMode = normalizeMatchMode(msg.room.matchMode);
@@ -1257,13 +1363,16 @@ class CoopSessionManager {
           this.snapshot = msg.snapshot;
           this._syncRemoteMapFromPlayers(Array.isArray(msg.snapshot.players) ? msg.snapshot.players : []);
         }
-        this.events.onGameStarted?.(this.room, this.snapshot, { isNextLevel });
+        this.events.onGameStarted?.(this.room, this.snapshot, { isNextLevel, roundId: this.roundId });
         break;
       }
       case "coop:mission_state": {
+        if (!this._isValidSessionPacket(msg, true)) return;
         const st = msg.state;
         if (!st || typeof st !== "object") return;
         const cleanState = {
+          sessionId: this.sessionId,
+          roundId: this.roundId,
           levelId: Math.max(1, Math.min(20, Number(st.levelId) || this.room?.levelId || 1)),
           sealStates: sanitizeSealStates(st.sealStates),
           sealsLit: Math.max(0, Math.min(4, Math.round(Number(st.sealsLit) || 0))),
@@ -1308,12 +1417,14 @@ class CoopSessionManager {
       }
       case "coop:snapshot": {
         if (!msg.snapshot || typeof msg.snapshot !== "object" || !Array.isArray(msg.snapshot.players)) return;
+        if (!this._isValidSessionPacket(msg, true)) return;
         this.snapshot = msg.snapshot;
         this._syncRemoteMapFromPlayers(msg.snapshot.players);
         this.events.onSnapshot?.(msg.snapshot);
         break;
       }
       case "coop:remote_action": {
+        if (!this._isValidSessionPacket(msg, true)) return;
         if (typeof msg.playerId === "string" && msg.playerId !== this.playerId && msg.intent && typeof msg.intent === "object") {
           const remoteP = this.remotePlayers.get(msg.playerId) || null;
           this.events.onRemoteAction?.(msg.playerId, sanitizeActionIntent(msg.intent, remoteP, msg.playerId));
@@ -1321,18 +1432,26 @@ class CoopSessionManager {
         break;
       }
       case "coop:pvp_damage": {
+        if (!this._isValidSessionPacket(msg, true)) return;
         if (typeof msg.targetId === "string") {
           this.events.onPvpDamage?.(msg);
         }
         break;
       }
       case "coop:duel_result": {
+        if (!this._isValidSessionPacket(msg, true)) return;
         this.duelResult = msg.result && typeof msg.result === "object" ? msg.result : null;
-        if (msg.room && typeof msg.room === "object") this.room = msg.room;
+        this.localPlayer.summons = [];
+        if (msg.room && typeof msg.room === "object") {
+          this.room = msg.room;
+          this._syncRemoteMapFromPlayers(Array.isArray(msg.room.players) ? msg.room.players : []);
+          this.events.onRoomState?.(msg.room);
+        }
         if (this.duelResult) this.events.onDuelResult?.(this.duelResult);
         break;
       }
       case "coop:banner": {
+        if (!this._isValidSessionPacket(msg, false)) return;
         if (typeof msg.text === "string" && msg.text.length > 0) this.events.onBanner?.(msg.text.slice(0, 180));
         break;
       }
@@ -1388,7 +1507,7 @@ class CoopSessionManager {
               z: round2(p.z),
               yaw: round2(p.yaw)
             };
-            this._broadcastToGuests({ type: "coop:remote_action", playerId: p.id, intent: expiryIntent }, p.id);
+            this._broadcastToGuests(this._tagGameplayPacket({ type: "coop:remote_action", playerId: p.id, intent: expiryIntent }), p.id);
             if (p.id !== this.playerId) {
               this.events.onRemoteAction?.(p.id, expiryIntent);
             }
@@ -1439,8 +1558,16 @@ class CoopSessionManager {
     if (this.isHost) {
       this._emitRoomState();
     } else if (this.hostConn && this.hostConn.open) {
-      this.hostConn.send({ type: "coop:ready", ready: this.localPlayer.ready });
+      this.hostConn.send({ type: "coop:ready", sessionId: this.sessionId, ready: this.localPlayer.ready });
     }
+  }
+
+  setRoomLevel(levelId) {
+    if (!this.isHost || !this.room) return;
+    if (this.room.status !== "lobby" && this.room.status !== "duel_result") return;
+    const cleanLv = Math.max(1, Math.min(20, Math.round(Number(levelId) || 1)));
+    this.room.levelId = cleanLv;
+    this._emitRoomState();
   }
 
   selectLoadout(loadout = {}) {
@@ -1453,7 +1580,9 @@ class CoopSessionManager {
     if (loadout.charLevel) this.localPlayer.level = Math.max(1, Number(loadout.charLevel) || 1);
     if (loadout.maxHp) {
       this.localPlayer.maxHp = Math.max(100, Math.round(Number(loadout.maxHp) || 400));
-      if (this.room?.status === "lobby") this.localPlayer.hp = this.localPlayer.maxHp;
+      if (this.room?.status === "lobby" || this.room?.status === "duel_result") {
+        this.localPlayer.hp = this.localPlayer.maxHp;
+      }
     }
     if (this._lastJoinPayload) {
       this._lastJoinPayload = {
@@ -1474,6 +1603,7 @@ class CoopSessionManager {
     } else if (this.hostConn && this.hostConn.open) {
       this.hostConn.send({
         type: "coop:loadout",
+        sessionId: this.sessionId,
         characterId: this.localPlayer.characterId,
         weaponId: this.localPlayer.weaponId,
         petId: this.localPlayer.petId,
@@ -1486,6 +1616,7 @@ class CoopSessionManager {
 
   _startAuthoritativeLevel({ isNextLevel = false } = {}) {
     if (!this.room || !this.isHost) return false;
+    this.roundId += 1;
     this.duelResult = null;
     this.room.status = "playing";
     const allPlayers = [this.localPlayer, ...Array.from(this.remotePlayers.values())].sort((a, b) => a.slot - b.slot);
@@ -1510,6 +1641,7 @@ class CoopSessionManager {
       p.flying = false;
       p.flightKind = "none";
       p.attacking = false;
+      p.summons = [];
       p.lastHurtAt = 0;
     });
 
@@ -1535,14 +1667,14 @@ class CoopSessionManager {
     const initialSnap = this._composeHostSnapshot();
     this.snapshot = initialSnap;
 
-    this._broadcastToGuests({
+    this._broadcastToGuests(this._tagGameplayPacket({
       type: isNextLevel ? "coop:next_level" : "coop:game_started",
       isNextLevel: Boolean(isNextLevel),
       levelId: this.room.levelId,
       room: roomState,
       snapshot: initialSnap
-    });
-    this.events.onGameStarted?.(roomState, initialSnap, { isNextLevel: Boolean(isNextLevel) });
+    }));
+    this.events.onGameStarted?.(roomState, initialSnap, { isNextLevel: Boolean(isNextLevel), roundId: this.roundId });
     return true;
   }
 
@@ -1600,11 +1732,16 @@ class CoopSessionManager {
   requestRematch() {
     if (!this.room) return;
     if (this.isHost) {
+      if (this.room.matchMode === "duel1v1" && this.remotePlayers.size < 1) {
+        this.events.onError?.("Lawan sudah keluar dari room.");
+        return;
+      }
       this.duelRound += 1;
       this.startGame();
     } else if (this.hostConn && this.hostConn.open) {
-      this.hostConn.send({ type: "coop:rematch" });
-      this.events.onBanner?.("Mengirim permintaan Rematch ke Host...");
+      this.localPlayer.ready = true;
+      this.hostConn.send({ type: "coop:rematch", sessionId: this.sessionId });
+      this.events.onBanner?.("Status Siap tanding ulang terkirim — menunggu Host mulai!");
     }
   }
 
@@ -1613,14 +1750,19 @@ class CoopSessionManager {
     this._lastJoinPayload = null;
     this._reconnectAttempts = 0;
     if (this.hostConn && this.hostConn.open) {
-      try { this.hostConn.send({ type: "coop:leave" }); } catch {}
+      try { this.hostConn.send({ type: "coop:leave", sessionId: this.sessionId }); } catch {}
     }
     this._destroyPeer();
     this.mode = "idle";
     this.isHost = false;
+    this.sessionId = null;
+    this.roundId = 0;
     this.room = null;
     this.snapshot = null;
+    this.duelScores = {};
+    this.duelRound = 1;
     this.duelResult = null;
+    this.localPlayer.summons = [];
     this.remotePlayers.clear();
     this.latencyMs = null;
     this._setStatus("disconnected");
@@ -1648,6 +1790,9 @@ class CoopSessionManager {
     if (typeof state.flying === "boolean") this.localPlayer.flying = state.flying;
     if (typeof state.flightKind === "string") this.localPlayer.flightKind = state.flightKind;
     if (typeof state.attacking === "boolean") this.localPlayer.attacking = state.attacking;
+    if (Array.isArray(state.summons)) {
+      this.localPlayer.summons = sanitizeSummons(state.summons);
+    }
 
     // In Co-op 3P, local HP mirrors gameplay HP; in Duel 1v1, Host controls HP authoritatively
     if (this.getMatchMode() !== "duel1v1" && typeof state.hp === "number") {
@@ -1658,12 +1803,12 @@ class CoopSessionManager {
       this.localPlayer.maxHp = Math.round(state.maxHp);
     }
 
-    if (this.mode === "peerjs" && !this.isHost && this.hostConn && this.hostConn.open) {
+    if (this.mode === "peerjs" && !this.isHost && this.hostConn && this.hostConn.open && this.roundId > 0) {
       const now = Date.now();
       if (now - this._lastLocalSendAt >= SNAPSHOT_INTERVAL_MS) {
         this._lastLocalSendAt = now;
         try {
-          this.hostConn.send({
+          this.hostConn.send(this._tagGameplayPacket({
             type: "coop:player_state",
             x: this.localPlayer.x,
             y: this.localPlayer.y,
@@ -1680,8 +1825,9 @@ class CoopSessionManager {
             fortifyActive: this.localPlayer.fortifyActive,
             flying: this.localPlayer.flying,
             flightKind: this.localPlayer.flightKind,
-            attacking: this.localPlayer.attacking
-          });
+            attacking: this.localPlayer.attacking,
+            summons: this.localPlayer.summons
+          }));
         } catch {}
       }
     }
@@ -1721,6 +1867,8 @@ class CoopSessionManager {
 
   _buildMissionStatePayload() {
     return {
+      sessionId: this.sessionId,
+      roundId: this.roundId,
       levelId: this.room?.levelId || 1,
       sealStates: sanitizeSealStates(this.hostWorldState.sealStates),
       sealsLit: this.hostWorldState.sealsLit || 0,
@@ -1743,7 +1891,7 @@ class CoopSessionManager {
     this.updateHostWorldState(partial);
     const payload = this._buildMissionStatePayload();
     if (immediate) {
-      this._broadcastToGuests({ type: "coop:mission_state", state: payload });
+      this._broadcastToGuests(this._tagGameplayPacket({ type: "coop:mission_state", state: payload }));
       this.events.onMissionState?.(payload);
       this._broadcastHostSnapshotNow();
     }
@@ -1761,6 +1909,7 @@ class CoopSessionManager {
         equipped: sanitizeEquipped(p.equipped),
         level: p.level,
         slot: p.slot,
+        ready: Boolean(p.ready),
         connected: p.connected,
         x: round2(p.x),
         y: round2(p.y),
@@ -1780,11 +1929,14 @@ class CoopSessionManager {
         fortifyActive: Boolean(p.fortifyActive),
         flying: Boolean(p.flying),
         flightKind: p.flightKind || "none",
-        attacking: Boolean(p.attacking)
+        attacking: Boolean(p.attacking),
+        summons: sanitizeSummons(p.summons)
       }));
 
     return {
       mode: this.mode,
+      sessionId: this.sessionId,
+      roundId: this.roundId,
       matchMode: this.room?.matchMode || "coop3",
       hostId: this.room?.hostId || this.playerId,
       levelId: this.room?.levelId || 1,
@@ -1814,17 +1966,17 @@ class CoopSessionManager {
     if (!this.isHost || !this.room || this.mode !== "peerjs") return;
     const snap = this._composeHostSnapshot();
     this.snapshot = snap;
-    this._broadcastToGuests({ type: "coop:snapshot", snapshot: snap });
+    this._broadcastToGuests(this._tagGameplayPacket({ type: "coop:snapshot", snapshot: snap }));
     this.events.onSnapshot?.(snap);
   }
 
   sendPvpHit(hit = {}) {
-    if (this.mode !== "peerjs" || this.getMatchMode() !== "duel1v1") return;
+    if (this.mode !== "peerjs" || this.getMatchMode() !== "duel1v1" || this.roundId <= 0) return;
     if (this.isHost) {
       this._applyAuthoritativePvpHit(this.playerId, hit);
     } else if (this.hostConn && this.hostConn.open) {
       try {
-        this.hostConn.send({ type: "coop:pvp_hit", ...hit });
+        this.hostConn.send(this._tagGameplayPacket({ type: "coop:pvp_hit", ...hit }));
       } catch {}
     }
   }
@@ -1842,6 +1994,7 @@ class CoopSessionManager {
 
     if (this.isHost) {
       if (msg.type === "coop:action") {
+        if (this.room?.status !== "playing" || this.roundId <= 0) return;
         const intent = sanitizeActionIntent(msg.intent, this.localPlayer, this.playerId);
         if (intent.kind === "shield") {
           const shHp = Math.min(420, Math.max(60, Math.round(Number(intent.shieldHp) || 180)));
@@ -1861,11 +2014,11 @@ class CoopSessionManager {
           this.localPlayer.shieldSec = 0;
           this._broadcastHostSnapshotNow();
         }
-        this._broadcastToGuests({
+        this._broadcastToGuests(this._tagGameplayPacket({
           type: "coop:remote_action",
           playerId: this.playerId,
           intent
-        });
+        }));
       } else if (msg.type === "coop:collect_relic" && msg.relicId) {
         if (!this.hostWorldState.collectedRelics.includes(msg.relicId)) {
           this.hostWorldState.collectedRelics.push(msg.relicId);
@@ -1897,7 +2050,7 @@ class CoopSessionManager {
           target.downed = false;
           target.bleedoutSec = 0;
           target.hp = Math.max(120, Math.round(target.maxHp * 0.55));
-          this._broadcastToGuests({ type: "coop:banner", text: `${this.localPlayer.name} menghidupkan ${target.name}!` });
+          this._broadcastToGuests({ type: "coop:banner", sessionId: this.sessionId, text: `${this.localPlayer.name} menghidupkan ${target.name}!` });
           this.events.onBanner?.(`${this.localPlayer.name} menghidupkan ${target.name}!`);
           this._broadcastHostSnapshotNow();
         }
@@ -1905,10 +2058,10 @@ class CoopSessionManager {
       return;
     }
 
-    // Guest sends to Host
+    // Guest sends to Host (tagged with current sessionId & roundId)
     if (this.hostConn && this.hostConn.open) {
       try {
-        this.hostConn.send(msg);
+        this.hostConn.send(this._tagGameplayPacket(msg));
       } catch {}
     }
   }
@@ -2465,6 +2618,136 @@ function syncCoopRemotePlayersToScene({
   }
 }
 
+function clearCoopRemoteSummonPool(pool) {
+  if (!pool) return;
+  for (const kind of ["g", "t", "u"]) {
+    const arr = pool[kind];
+    if (!Array.isArray(arr)) continue;
+    for (let i = 0; i < arr.length; i++) {
+      const entry = arr[i];
+      if (entry && entry.mesh?.root) {
+        entry.mesh.root.visible = false;
+        entry.inUse = false;
+      }
+    }
+  }
+}
+
+function disposeCoopRemoteSummonPool(pool, scene, disposeTree) {
+  if (!pool) return;
+  for (const kind of ["g", "t", "u"]) {
+    const arr = pool[kind];
+    if (!Array.isArray(arr)) continue;
+    for (let i = 0; i < arr.length; i++) {
+      const entry = arr[i];
+      if (entry && entry.mesh?.root) {
+        scene?.remove(entry.mesh.root);
+        disposeTree?.(entry.mesh.root, false);
+      }
+    }
+    arr.length = 0;
+  }
+}
+
+function syncCoopRemoteSummonsToScene({
+  scene,
+  pool,
+  snapshot,
+  localPlayerId,
+  isSoftwareGl,
+  factories,
+  angleDeltaFn,
+  elapsed = 0,
+  dt = 0.016
+}) {
+  if (!pool) return;
+  if (!snapshot || snapshot.status !== "playing") {
+    clearCoopRemoteSummonPool(pool);
+    return;
+  }
+  const caps = { g: 2, t: 2, u: 8 };
+  const used = { g: 0, t: 0, u: 0 };
+  const blend = 1 - Math.exp(-13 * Math.min(0.08, Math.max(0.004, dt)));
+
+  const players = Array.isArray(snapshot.players) ? snapshot.players : [];
+  for (let pi = 0; pi < players.length; pi++) {
+    const p = players[pi];
+    if (!p || p.id === localPlayerId || !p.connected || !Array.isArray(p.summons)) continue;
+    for (let si = 0; si < p.summons.length; si++) {
+      const s = p.summons[si];
+      if (!s || !ALLOWED_SUMMON_KINDS.has(s.k)) continue;
+      const idx = used[s.k];
+      if (idx >= caps[s.k]) continue;
+      used[s.k] = idx + 1;
+
+      if (!pool[s.k]) pool[s.k] = [];
+      let entry = pool[s.k][idx];
+      if (!entry) {
+        const creator = factories?.[s.k];
+        if (typeof creator !== "function") continue;
+        const mesh = creator(isSoftwareGl);
+        if (!mesh || !mesh.root) continue;
+        if (mesh.hpBarGroup) mesh.hpBarGroup.visible = false;
+        mesh.root.visible = false;
+        scene.add(mesh.root);
+        entry = { mesh, inUse: false };
+        pool[s.k][idx] = entry;
+      }
+
+      const root = entry.mesh.root;
+      const sx = isFiniteNum(s.x) ? s.x : 0;
+      const sy = isFiniteNum(s.y) ? s.y : 0;
+      const sz = isFiniteNum(s.z) ? s.z : 0;
+      const syaw = isFiniteNum(s.yaw) ? s.yaw : 0;
+      const sScale = isFiniteNum(s.s) ? s.s : 1;
+
+      if (!entry.inUse || !root.visible || Math.hypot(sx - root.position.x, sz - root.position.z) > 10) {
+        root.position.set(sx, sy, sz);
+        root.rotation.y = syaw;
+      } else {
+        root.position.x += (sx - root.position.x) * blend;
+        root.position.y += (sy - root.position.y) * blend;
+        root.position.z += (sz - root.position.z) * blend;
+        const dYaw = typeof angleDeltaFn === "function" ? angleDeltaFn(root.rotation.y, syaw) : (syaw - root.rotation.y);
+        root.rotation.y += dYaw * blend;
+      }
+      root.scale.setScalar(sScale);
+      root.visible = true;
+      entry.inUse = true;
+
+      // Lightweight stride animation (zero allocations)
+      const phase = elapsed * 10 + idx * 1.3;
+      if (s.k === "t" && entry.mesh.frontLeftLeg) {
+        const stride = Math.sin(phase * 1.4) * 0.52;
+        entry.mesh.frontLeftLeg.rotation.x = stride;
+        entry.mesh.frontRightLeg.rotation.x = stride;
+        entry.mesh.backLeftLeg.rotation.x = -stride;
+        entry.mesh.backRightLeg.rotation.x = -stride;
+        if (entry.mesh.tailPivot) entry.mesh.tailPivot.rotation.y = Math.sin(phase) * 0.4;
+      } else if (entry.mesh.leftLegPivot) {
+        const stride = Math.sin(phase) * 0.42;
+        entry.mesh.leftLegPivot.rotation.x = stride;
+        entry.mesh.rightLegPivot.rotation.x = -stride;
+        if (entry.mesh.leftArmPivot) entry.mesh.leftArmPivot.rotation.x = -stride * 0.6;
+        if (entry.mesh.rightArmPivot) entry.mesh.rightArmPivot.rotation.x = stride * 0.6;
+      }
+    }
+  }
+
+  // Hide unused pool entries
+  for (const kind of ["g", "t", "u"]) {
+    const arr = pool[kind];
+    if (!Array.isArray(arr)) continue;
+    for (let i = used[kind]; i < arr.length; i++) {
+      const entry = arr[i];
+      if (entry && entry.mesh?.root) {
+        entry.mesh.root.visible = false;
+        entry.inUse = false;
+      }
+    }
+  }
+}
+
 const coopClient = new CoopSessionManager();
 
 export {
@@ -2477,5 +2760,8 @@ export {
   getConnectionStatusLabel,
   setPeerCtorForTest,
   syncCoopWorldSnapshot,
-  syncCoopRemotePlayersToScene
+  syncCoopRemotePlayersToScene,
+  syncCoopRemoteSummonsToScene,
+  clearCoopRemoteSummonPool,
+  disposeCoopRemoteSummonPool
 };
