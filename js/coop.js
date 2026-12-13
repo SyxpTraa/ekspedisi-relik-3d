@@ -3,7 +3,7 @@ import { COOP_COLOR_PRESETS, animatePlayerCharacter } from "./player.js";
 import { applyHeroSkin, applyPetSkin } from "./entities.js";
 
 const DEFAULT_PEER_PREFIX = "ekspedisi-relik-3d-v1-";
-const SNAPSHOT_INTERVAL_MS = 55; // ~18 Hz smooth throttled WebRTC sync
+const SNAPSHOT_INTERVAL_MS = 66; // ~15 Hz mobile-friendly throttled WebRTC sync
 const HEARTBEAT_INTERVAL_MS = 3000;
 const PLAYER_SLOT_COLORS = [
   COOP_COLOR_PRESETS.player1,
@@ -80,15 +80,13 @@ function makeRoomPeerId(code) {
   return `${DEFAULT_PEER_PREFIX}${sanitizeRoomCode(code)}`;
 }
 
+const PUBLIC_APP_BASE_URL = "https://syxptraa.github.io/ekspedisi-relik-3d/";
+
 function buildRoomInviteUrl(code, mode = "coop3") {
   const cleanCode = sanitizeRoomCode(code);
   const cleanMode = normalizeMatchMode(mode);
   if (!cleanCode) return "";
-  if (typeof window === "undefined" || !window.location) {
-    return `?room=${cleanCode}&mode=${cleanMode}`;
-  }
-  const base = `${window.location.origin}${window.location.pathname}`;
-  return `${base}?room=${encodeURIComponent(cleanCode)}&mode=${encodeURIComponent(cleanMode)}`;
+  return `${PUBLIC_APP_BASE_URL}?room=${encodeURIComponent(cleanCode)}&mode=${encodeURIComponent(cleanMode)}`;
 }
 
 function parseRoomInviteFromUrl(searchStr) {
@@ -162,6 +160,9 @@ function createPlayerRecord(overrides = {}) {
     downed: Boolean(overrides.downed),
     bleedoutSec: round2(overrides.bleedoutSec ?? 0),
     shieldActive: Boolean(overrides.shieldActive),
+    shieldHp: Math.max(0, Math.round(Number(overrides.shieldHp) || 0)),
+    shieldMaxHp: Math.max(0, Math.round(Number(overrides.shieldMaxHp) || 0)),
+    shieldSec: round2(overrides.shieldSec ?? 0),
     fortifyActive: Boolean(overrides.fortifyActive),
     flying: Boolean(overrides.flying),
     attacking: Boolean(overrides.attacking),
@@ -575,11 +576,20 @@ class CoopSessionManager {
         if (typeof msg.vx === "number") player.vx = round2(msg.vx);
         if (typeof msg.vz === "number") player.vz = round2(msg.vz);
         if (typeof msg.mana === "number") player.mana = Math.round(msg.mana);
-        if (typeof msg.shieldActive === "boolean") player.shieldActive = msg.shieldActive;
+        if (this.room.matchMode !== "duel1v1") {
+          if (typeof msg.shieldActive === "boolean") player.shieldActive = msg.shieldActive;
+          if (typeof msg.shieldHp === "number") player.shieldHp = Math.max(0, Math.round(msg.shieldHp));
+          if (typeof msg.shieldMaxHp === "number") player.shieldMaxHp = Math.max(0, Math.round(msg.shieldMaxHp));
+          if (typeof msg.shieldSec === "number") player.shieldSec = Math.max(0, round2(msg.shieldSec));
+        } else if (msg.shieldActive === false && player.shieldActive) {
+          player.shieldActive = false;
+          player.shieldHp = 0;
+          player.shieldSec = 0;
+        }
         if (typeof msg.fortifyActive === "boolean") player.fortifyActive = msg.fortifyActive;
         if (typeof msg.flying === "boolean") player.flying = msg.flying;
         if (typeof msg.attacking === "boolean") player.attacking = msg.attacking;
-        // In Co-op 3P, accept client's HP updates (e.g. from heals/mobs); in Duel 1v1, Host owns HP authoritatively.
+        // In Co-op 3P, accept client's HP updates (e.g. from heals/mobs); in Duel 1v1, Host owns HP & shield HP authoritatively.
         if (this.room.matchMode === "coop3" && typeof msg.hp === "number") {
           player.hp = Math.max(0, Math.min(player.maxHp, Math.round(msg.hp)));
           player.downed = player.hp <= 0;
@@ -587,10 +597,26 @@ class CoopSessionManager {
         break;
       }
       case "coop:action": {
+        const intent = msg.intent || {};
+        if (intent.kind === "shield") {
+          const shHp = Math.min(420, Math.max(60, Math.round(Number(intent.shieldHp) || 180)));
+          const shMax = Math.max(shHp, Math.min(420, Math.round(Number(intent.shieldMaxHp) || shHp)));
+          const shDur = Math.min(7, Math.max(1, round2(Number(intent.shieldDuration) || 5.5)));
+          player.shieldActive = true;
+          player.shieldHp = shHp;
+          player.shieldMaxHp = shMax;
+          player.shieldSec = shDur;
+          this._broadcastHostSnapshotNow();
+        } else if (intent.kind === "shield_break") {
+          player.shieldActive = false;
+          player.shieldHp = 0;
+          player.shieldSec = 0;
+          this._broadcastHostSnapshotNow();
+        }
         const relay = {
           type: "coop:remote_action",
           playerId: senderId,
-          intent: msg.intent || {}
+          intent
         };
         this.events.onRemoteAction?.(senderId, relay.intent);
         this._broadcastToGuests(relay, senderId);
@@ -701,14 +727,38 @@ class CoopSessionManager {
 
     let rawDmg = Math.max(8, Math.min(260, Math.round(Number(hit.damage) || 24)));
     let blocked = false;
-    if (target.shieldActive) {
-      blocked = true;
-      rawDmg = 0;
-    } else if (target.fortifyActive) {
-      rawDmg = Math.max(4, Math.round(rawDmg * 0.55));
+    let shieldBroken = false;
+    let shieldAbsorbed = 0;
+    if (target.shieldActive && target.shieldHp > 0) {
+      const prevSh = target.shieldHp;
+      const effDmg = target.fortifyActive ? Math.max(4, Math.round(rawDmg * 0.7)) : rawDmg;
+      shieldAbsorbed = Math.min(prevSh, effDmg);
+      target.shieldHp = Math.max(0, prevSh - effDmg);
+      target.lastHurtAt = now;
+      if (target.shieldHp <= 0) {
+        shieldBroken = true;
+        target.shieldActive = false;
+        target.shieldHp = 0;
+        target.shieldSec = 0;
+        const overflow = Math.max(0, effDmg - prevSh);
+        rawDmg = overflow >= 12 ? Math.round(overflow * 0.4) : 0;
+        blocked = rawDmg === 0;
+      } else {
+        blocked = true;
+        rawDmg = 0;
+      }
+    } else {
+      if (target.shieldActive) {
+        target.shieldActive = false;
+        target.shieldHp = 0;
+        target.shieldSec = 0;
+      }
+      if (target.fortifyActive) {
+        rawDmg = Math.max(4, Math.round(rawDmg * 0.55));
+      }
     }
 
-    if (!blocked) {
+    if (rawDmg > 0) {
       target.lastHurtAt = now;
       target.hp = Math.max(0, target.hp - rawDmg);
     }
@@ -721,6 +771,10 @@ class CoopSessionManager {
       targetName: target.name,
       damage: rawDmg,
       blocked,
+      shieldBroken,
+      shieldAbsorbed,
+      targetShieldHp: target.shieldHp,
+      targetShieldMaxHp: target.shieldMaxHp,
       targetHp: target.hp,
       targetMaxHp: target.maxHp,
       sourceSkill: String(hit.sourceSkill || "attack"),
@@ -992,8 +1046,21 @@ class CoopSessionManager {
 
   _startHostLoops() {
     this._clearTimers();
+    const stepSec = SNAPSHOT_INTERVAL_MS / 1000;
     this._snapshotTimer = setInterval(() => {
       if (!this.isHost || !this.room || this.room.status !== "playing") return;
+      const all = [this.localPlayer, ...this.remotePlayers.values()];
+      for (let i = 0; i < all.length; i++) {
+        const p = all[i];
+        if (p.shieldActive) {
+          p.shieldSec = Math.max(0, round2((p.shieldSec || 0) - stepSec));
+          if (p.shieldSec <= 0 || p.shieldHp <= 0) {
+            p.shieldActive = false;
+            p.shieldHp = 0;
+            p.shieldSec = 0;
+          }
+        }
+      }
       this._broadcastHostSnapshotNow();
     }, SNAPSHOT_INTERVAL_MS);
   }
@@ -1081,6 +1148,9 @@ class CoopSessionManager {
       p.downed = false;
       p.bleedoutSec = 0;
       p.shieldActive = false;
+      p.shieldHp = 0;
+      p.shieldMaxHp = 0;
+      p.shieldSec = 0;
       p.fortifyActive = false;
       p.attacking = false;
       p.lastHurtAt = 0;
@@ -1160,7 +1230,16 @@ class CoopSessionManager {
     if (typeof state.vx === "number") this.localPlayer.vx = round2(state.vx);
     if (typeof state.vz === "number") this.localPlayer.vz = round2(state.vz);
     if (typeof state.mana === "number") this.localPlayer.mana = Math.round(state.mana);
-    if (typeof state.shieldActive === "boolean") this.localPlayer.shieldActive = state.shieldActive;
+    if (this.getMatchMode() !== "duel1v1" || !this.isHost) {
+      if (typeof state.shieldActive === "boolean") this.localPlayer.shieldActive = state.shieldActive;
+      if (typeof state.shieldHp === "number") this.localPlayer.shieldHp = Math.max(0, Math.round(state.shieldHp));
+      if (typeof state.shieldMaxHp === "number") this.localPlayer.shieldMaxHp = Math.max(0, Math.round(state.shieldMaxHp));
+      if (typeof state.shieldSec === "number") this.localPlayer.shieldSec = Math.max(0, round2(state.shieldSec));
+    } else if (state.shieldActive === false && this.localPlayer.shieldActive) {
+      this.localPlayer.shieldActive = false;
+      this.localPlayer.shieldHp = 0;
+      this.localPlayer.shieldSec = 0;
+    }
     if (typeof state.fortifyActive === "boolean") this.localPlayer.fortifyActive = state.fortifyActive;
     if (typeof state.flying === "boolean") this.localPlayer.flying = state.flying;
     if (typeof state.attacking === "boolean") this.localPlayer.attacking = state.attacking;
@@ -1190,6 +1269,9 @@ class CoopSessionManager {
             hp: this.localPlayer.hp,
             mana: this.localPlayer.mana,
             shieldActive: this.localPlayer.shieldActive,
+            shieldHp: this.localPlayer.shieldHp,
+            shieldMaxHp: this.localPlayer.shieldMaxHp,
+            shieldSec: this.localPlayer.shieldSec,
             fortifyActive: this.localPlayer.fortifyActive,
             flying: this.localPlayer.flying,
             attacking: this.localPlayer.attacking
@@ -1235,7 +1317,10 @@ class CoopSessionManager {
         mana: Math.round(p.mana),
         downed: Boolean(p.downed),
         bleedoutSec: round2(p.bleedoutSec),
-        shieldActive: Boolean(p.shieldActive),
+        shieldActive: Boolean(p.shieldActive && (p.shieldHp === undefined || p.shieldHp > 0)),
+        shieldHp: Math.max(0, Math.round(p.shieldHp || 0)),
+        shieldMaxHp: Math.max(0, Math.round(p.shieldMaxHp || 0)),
+        shieldSec: round2(p.shieldSec || 0),
         flying: Boolean(p.flying),
         attacking: Boolean(p.attacking)
       }));
@@ -1293,10 +1378,26 @@ class CoopSessionManager {
 
     if (this.isHost) {
       if (msg.type === "coop:action") {
+        const intent = msg.intent || {};
+        if (intent.kind === "shield") {
+          const shHp = Math.min(420, Math.max(60, Math.round(Number(intent.shieldHp) || 180)));
+          const shMax = Math.max(shHp, Math.min(420, Math.round(Number(intent.shieldMaxHp) || shHp)));
+          const shDur = Math.min(7, Math.max(1, round2(Number(intent.shieldDuration) || 5.5)));
+          this.localPlayer.shieldActive = true;
+          this.localPlayer.shieldHp = shHp;
+          this.localPlayer.shieldMaxHp = shMax;
+          this.localPlayer.shieldSec = shDur;
+          this._broadcastHostSnapshotNow();
+        } else if (intent.kind === "shield_break") {
+          this.localPlayer.shieldActive = false;
+          this.localPlayer.shieldHp = 0;
+          this.localPlayer.shieldSec = 0;
+          this._broadcastHostSnapshotNow();
+        }
         this._broadcastToGuests({
           type: "coop:remote_action",
           playerId: this.playerId,
-          intent: msg.intent || {}
+          intent
         });
       } else if (msg.type === "coop:collect_relic" && msg.relicId) {
         if (!this.hostWorldState.collectedRelics.includes(msg.relicId)) {
@@ -1682,10 +1783,23 @@ function syncCoopRemotePlayersToScene({
     // Hit flash feedback on PvP hit
     rp.hero.bodyGroup.visible = rp.hitFlashTimer > 0 ? Math.floor(rp.hitFlashTimer * 24) % 2 === 0 : true;
 
-    // Remote shield dome & downed ring
+    // Remote shield dome & downed ring (reuses single dome mesh/material, tint & flicker by durability)
     if (rp.hero.shieldDomeMesh) {
-      rp.hero.shieldDomeMesh.visible = Boolean(player.shieldActive);
-      if (player.shieldActive) rp.hero.shieldDomeMesh.rotation.y += dt * 1.6;
+      const shActive = Boolean(player.shieldActive) && (player.shieldMaxHp ? (player.shieldHp || 0) > 0 : true);
+      rp.hero.shieldDomeMesh.visible = shActive;
+      if (shActive) {
+        const shRatio = player.shieldMaxHp > 0 ? Math.max(0, Math.min(1, (player.shieldHp || 0) / player.shieldMaxHp)) : 1;
+        const lowSh = shRatio <= 0.3 || (player.shieldSec > 0 && player.shieldSec <= 1.2);
+        rp.hero.shieldDomeMesh.rotation.y += dt * (lowSh ? 3.2 : 1.5);
+        const sPulse = lowSh ? 0.96 + Math.sin(rp.animTime * 20) * 0.045 : 1.0 + Math.sin(rp.animTime * 7) * 0.02;
+        rp.hero.shieldDomeMesh.scale.setScalar(sPulse);
+        if (rp.hero.shieldDomeMaterial) {
+          rp.hero.shieldDomeMaterial.color.setHex(shRatio <= 0.3 ? 0xf43f5e : shRatio <= 0.6 ? 0xf97316 : 0xfbbf24);
+          rp.hero.shieldDomeMaterial.opacity = lowSh
+            ? 0.16 + Math.abs(Math.sin(rp.animTime * 18)) * 0.28
+            : 0.2 + shRatio * 0.14 + Math.sin(rp.animTime * 8) * 0.05;
+        }
+      }
     }
     rp.downedRing.visible = Boolean(player.downed);
     if (player.downed) {

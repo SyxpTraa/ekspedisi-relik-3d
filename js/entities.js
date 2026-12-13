@@ -415,6 +415,10 @@ function _getSentinelShared() {
       telegraphInnerGeo: _markShared(new ti(0.24, 0.88, 24)),
       telegraphBorderGeo: _markShared(new ti(0.88, 1.04, 28)),
       telegraphBorderMat: _markShared(new sa({ color: 0xfef08a, transparent: true, opacity: 0.92, side: la, depthWrite: false, blending: pm })),
+      contactShadowGeoBoss: _markShared(new THREE.CircleGeometry(1.35, 16)),
+      contactShadowGeoMob: _markShared(new THREE.CircleGeometry(0.72, 16)),
+      contactShadowMatBoss: _markShared(new sa({ color: 0x050811, transparent: true, opacity: 0.44, depthWrite: false })),
+      contactShadowMatMob: _markShared(new sa({ color: 0x050811, transparent: true, opacity: 0.34, depthWrite: false })),
     };
   }
   return _sentinelShared;
@@ -985,8 +989,8 @@ function NL(t, e, a, n, i = false, o = 4, s = i ? "boss" : "sentinel", l = "stan
   z.position.z = 0.01, se.add(z), se.visible = i, u.add(se);
   let Y = new T(sh.baseRingGeo, new sa({ color: M, transparent: true, opacity: i ? 0.62 : 0.38, side: la, depthWrite: false, blending: pm }));
   Y.rotation.x = -Math.PI / 2, Y.position.y = 0.06, u.add(Y);
-  let flightShadowMat = new sa({ color: 0x050811, transparent: true, opacity: i ? 0.42 : 0.3, depthWrite: false });
-  let flightShadowMesh = new T(new THREE.CircleGeometry(i ? 1.35 : 0.72, 16), flightShadowMat);
+  let flightShadowMat = i ? sh.contactShadowMatBoss : sh.contactShadowMatMob;
+  let flightShadowMesh = new T(i ? sh.contactShadowGeoBoss : sh.contactShadowGeoMob, flightShadowMat);
   flightShadowMesh.rotation.x = -Math.PI / 2;
   flightShadowMesh.position.y = 0.035;
   u.add(flightShadowMesh);

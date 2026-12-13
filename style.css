@@ -20,14 +20,12 @@
 
 .ruins-panel {
   position: relative;
-  background: linear-gradient(165deg, rgba(16, 21, 31, 0.82) 0%, rgba(9, 12, 19, 0.88) 100%);
-  border: 1px solid rgba(245, 190, 86, 0.26);
+  background: linear-gradient(165deg, rgba(14, 19, 29, 0.94) 0%, rgba(8, 11, 18, 0.96) 100%);
+  border: 1px solid rgba(245, 190, 86, 0.28);
   box-shadow:
-    0 24px 60px -14px rgba(0, 0, 0, 0.78),
-    0 0 0 1px rgba(255, 255, 255, 0.04) inset,
-    0 1px 0 0 rgba(251, 191, 36, 0.22) inset;
-  -webkit-backdrop-filter: blur(16px) saturate(1.15);
-  backdrop-filter: blur(16px) saturate(1.15);
+    0 20px 48px -14px rgba(0, 0, 0, 0.8),
+    0 0 0 1px rgba(255, 255, 255, 0.05) inset,
+    0 1px 0 0 rgba(251, 191, 36, 0.24) inset;
 }
 
 .ruins-panel::before {
@@ -103,20 +101,16 @@
 }
 
 .ruins-hud {
-  background: linear-gradient(180deg, rgba(13, 18, 28, 0.80) 0%, rgba(9, 13, 21, 0.86) 100%);
-  border: 1px solid rgba(245, 190, 86, 0.20);
+  background: linear-gradient(180deg, rgba(12, 17, 27, 0.91) 0%, rgba(8, 12, 20, 0.94) 100%);
+  border: 1px solid rgba(245, 190, 86, 0.24);
   box-shadow:
-    0 10px 28px -10px rgba(0, 0, 0, 0.72),
+    0 8px 22px -10px rgba(0, 0, 0, 0.76),
     0 1px 0 rgba(255, 255, 255, 0.05) inset;
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
 }
 
 .ruins-hud-subtle {
-  background: rgba(10, 14, 22, 0.72);
-  border: 1px solid rgba(148, 163, 184, 0.20);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
+  background: rgba(10, 14, 23, 0.88);
+  border: 1px solid rgba(148, 163, 184, 0.24);
 }
 
 .ruins-slider {
@@ -323,11 +317,9 @@
 }
 
 .lobby-card {
-  background: linear-gradient(180deg, rgba(13, 19, 31, 0.88) 0%, rgba(9, 13, 22, 0.92) 100%);
-  border: 1px solid rgba(245, 190, 86, 0.24);
-  box-shadow: 0 10px 28px -10px rgba(0, 0, 0, 0.78), 0 1px 0 rgba(255, 255, 255, 0.06) inset;
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
+  background: linear-gradient(180deg, rgba(12, 18, 30, 0.92) 0%, rgba(8, 12, 21, 0.95) 100%);
+  border: 1px solid rgba(245, 190, 86, 0.26);
+  box-shadow: 0 8px 22px -10px rgba(0, 0, 0, 0.78), 0 1px 0 rgba(255, 255, 255, 0.06) inset;
   border-radius: 14px;
 }
 
@@ -459,14 +451,15 @@
   inset: 0;
   z-index: 45;
   pointer-events: auto;
-  touch-action: manipulation;
+  touch-action: pan-y;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
-  background: radial-gradient(circle at 50% 42%, rgba(9, 13, 21, 0.36) 0%, rgba(5, 8, 14, 0.82) 100%);
-  -webkit-backdrop-filter: blur(4px);
-  backdrop-filter: blur(4px);
+  padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  background: radial-gradient(circle at 50% 42%, rgba(8, 12, 20, 0.56) 0%, rgba(4, 7, 13, 0.88) 100%);
 }
 
 .entry-card {
@@ -475,6 +468,7 @@
   border-radius: 20px;
   padding: 22px;
   pointer-events: auto;
+  margin: auto 0;
 }
 
 .ruins-input {
@@ -535,6 +529,8 @@
   display: flex;
   gap: 6px;
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-x pan-y;
   padding-bottom: 2px;
   scrollbar-width: none;
 }
@@ -671,13 +667,18 @@
 
 .hud-editor-dock {
   position: fixed;
-  top: max(10px, env(safe-area-inset-top));
+  top: max(8px, env(safe-area-inset-top));
   left: 50%;
   transform: translateX(-50%);
   z-index: 46;
-  width: min(94vw, 440px);
+  width: min(calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right) - 16px), 440px);
+  max-height: calc(100dvh - 16px);
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+  overscroll-behavior-y: contain;
   border-radius: 16px;
-  padding: 10px 12px;
+  padding: 0;
   pointer-events: auto;
 }
 
@@ -729,5 +730,183 @@
 .dragon-egg-btn:active {
   transform: scale(0.97);
 }
+
+/* === Touch-Action Separation: 3D Canvas vs Scrollable Menus === */
+canvas {
+  touch-action: none;
+}
+
+.scroll-touch,
+.menu-scroll-overlay,
+.menu-scroll-panel,
+.lobby-settings-menu,
+.hud-top-dropdown {
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+  overscroll-behavior-y: contain;
+}
+
+.scroll-touch button,
+.scroll-touch a,
+.scroll-touch label,
+.menu-scroll-panel button,
+.menu-scroll-panel a,
+.lobby-settings-menu button,
+.hud-top-dropdown button {
+  touch-action: pan-y;
+}
+
+.ruins-slider {
+  touch-action: pan-x;
+}
+
+/* === Top Dropdowns & Scrollable Panels Safe Area === */
+.lobby-settings-menu {
+  position: fixed;
+  top: max(62px, calc(env(safe-area-inset-top) + 52px));
+  right: max(12px, env(safe-area-inset-right));
+  max-width: calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right) - 24px);
+  max-height: calc(100dvh - max(74px, env(safe-area-inset-top) + 64px));
+  overflow-y: auto;
+}
+
+.hud-top-dropdown {
+  max-height: calc(100dvh - max(64px, env(safe-area-inset-top) + 56px));
+  max-width: calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right) - 16px);
+  overflow-y: auto;
+}
+
+/* Avoid unnecessary hover transforms on touch devices to keep scrolling smooth */
+@media (hover: none) {
+  .ruins-btn-gold:hover {
+    filter: none;
+    transform: none;
+  }
+}
+
+/* === Mobile Landscape: Scrollable Top Menus, Safe Area & Compact HUD === */
+@media (orientation: landscape) and (max-height: 520px) {
+  .lobby-tl {
+    top: max(8px, env(safe-area-inset-top));
+    left: max(10px, env(safe-area-inset-left));
+    gap: 5px;
+  }
+
+  .lobby-tr {
+    top: max(8px, env(safe-area-inset-top));
+    right: max(10px, env(safe-area-inset-right));
+    gap: 5px;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-x;
+    scrollbar-width: none;
+    max-width: calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right) - 210px);
+  }
+
+  .lobby-tr::-webkit-scrollbar {
+    display: none;
+  }
+
+  .lobby-profile-btn {
+    padding: 5px 10px 5px 6px;
+    gap: 8px;
+  }
+
+  .lobby-avatar {
+    width: 30px;
+    height: 30px;
+    font-size: 12px;
+  }
+
+  .lobby-currency {
+    padding: 4px 8px;
+    font-size: 11px;
+  }
+
+  .lobby-icon-btn {
+    width: 34px;
+    height: 34px;
+    flex-shrink: 0;
+  }
+
+  .lobby-bl {
+    bottom: max(8px, env(safe-area-inset-bottom));
+    left: max(10px, env(safe-area-inset-left));
+    gap: 6px;
+  }
+
+  .lobby-br {
+    bottom: max(8px, env(safe-area-inset-bottom));
+    right: max(10px, env(safe-area-inset-right));
+    gap: 6px;
+  }
+
+  .lobby-settings-menu {
+    top: max(48px, calc(env(safe-area-inset-top) + 42px));
+    right: max(10px, env(safe-area-inset-right));
+    max-height: calc(100dvh - max(56px, env(safe-area-inset-top) + 50px));
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y;
+    overscroll-behavior-y: contain;
+  }
+
+  .hud-top-dropdown {
+    max-height: calc(100dvh - max(54px, env(safe-area-inset-top) + 48px));
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y;
+    overscroll-behavior-y: contain;
+  }
+
+  .hud-editor-dock {
+    top: max(8px, env(safe-area-inset-top));
+    max-height: calc(100dvh - 16px);
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y;
+    overscroll-behavior-y: contain;
+  }
+
+  .entry-backdrop {
+    align-items: flex-start;
+    padding: max(8px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  }
+
+  .entry-card {
+    margin: 0 auto;
+    padding: 14px 16px;
+    max-height: calc(100dvh - 16px);
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y;
+    overscroll-behavior-y: contain;
+  }
+
+  .menu-scroll-overlay {
+    overflow: hidden;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+  }
+
+  .menu-scroll-inner {
+    min-height: 0 !important;
+    height: 100%;
+    align-items: flex-start !important;
+    padding: 0 !important;
+  }
+
+  .menu-scroll-panel {
+    max-height: calc(100dvh - 16px);
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y;
+    overscroll-behavior-y: contain;
+  }
+}
+
 
 

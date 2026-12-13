@@ -130,7 +130,7 @@ function xU() {
     if (t === "low" || t === "medium" || t === "high") return t;
   } catch {
   }
-  return ES() ? "medium" : "high";
+  return ES() ? "low" : "medium";
 }
 function yU(t) {
   try {

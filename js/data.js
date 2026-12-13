@@ -115,8 +115,8 @@ var EQUIPMENT_ITEMS = {
     cost: 490,
     starter: false,
     accentHex: "#fbbf24",
-    effectText: "+140 HP Maks · -10% CD Skill",
-    stats: { maxHealthBonus: 140, skillCooldownMult: 0.9 },
+    effectText: "+140 HP · +80 Perisai · -10% CD",
+    stats: { maxHealthBonus: 140, shieldHpBonus: 80, skillCooldownMult: 0.9 },
     visual: { cloakColor: 0x7c2d12, accentColor: 0xfbbf24, accentEmissive: 0xd97706 }
   },
   core_amber_prism: {
@@ -219,10 +219,11 @@ function getEquipmentModifiers(equipped, passives) {
   let cItem = EQUIPMENT_ITEMS[eq.cloak] || EQUIPMENT_ITEMS.cloak_slate_wanderer;
   let aItem = EQUIPMENT_ITEMS[eq.artifact] || EQUIPMENT_ITEMS.core_amber_prism;
   let items = [wItem, cItem, aItem];
-  let maxHealthBonus = 0, weaponDamageBonus = 0, moveSpeedMult = 1, dashCooldownMult = 1, skillCooldownMult = 1, skillDamageBonus = 0, skillRadiusMult = 1, ultiChargeMult = 1, orbMagnetBonus = 0, interactRangeBonus = 0;
+  let maxHealthBonus = 0, shieldHpBonus = 0, weaponDamageBonus = 0, moveSpeedMult = 1, dashCooldownMult = 1, skillCooldownMult = 1, skillDamageBonus = 0, skillRadiusMult = 1, ultiChargeMult = 1, orbMagnetBonus = 0, interactRangeBonus = 0;
   for (let i = 0; i < items.length; i++) {
     let st = items[i].stats || {};
     if (st.maxHealthBonus) maxHealthBonus += st.maxHealthBonus;
+    if (st.shieldHpBonus) shieldHpBonus += st.shieldHpBonus;
     if (st.weaponDamageBonus) weaponDamageBonus += st.weaponDamageBonus;
     if (st.moveSpeedMult) moveSpeedMult *= st.moveSpeedMult;
     if (st.dashCooldownMult) dashCooldownMult *= st.dashCooldownMult;
@@ -248,6 +249,7 @@ function getEquipmentModifiers(equipped, passives) {
     cloakItem: cItem,
     artifactItem: aItem,
     maxHealthBonus,
+    shieldHpBonus,
     weaponDamageBonus,
     moveSpeedMult: Number(moveSpeedMult.toFixed(3)),
     dashCooldownMult: Number(dashCooldownMult.toFixed(3)),

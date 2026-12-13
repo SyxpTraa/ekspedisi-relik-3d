@@ -24,6 +24,9 @@ import {
   getArmorPlateTexture,
 } from './world.js';
 
+const _scratchColorA = new THREE.Color();
+const _scratchColorB = new THREE.Color();
+
 /**
  * Profil proporsi fisik & postur nyata antar-karakter agar setiap hero memiliki
  * siluet tubuh & ritme gerak yang jelas berbeda (bukan sekadar ganti warna/topi).
@@ -1314,7 +1317,7 @@ export function applyPlayerCharacterStyle(
   hero.coopPalette = palette;
 
   const tunicColor = palette.tintTunic
-    ? new THREE.Color(charData.tunicColor).lerp(new THREE.Color(palette.secondaryColor), 0.48).getHex()
+    ? _scratchColorA.setHex(charData.tunicColor).lerp(_scratchColorB.setHex(palette.secondaryColor), 0.48).getHex()
     : charData.tunicColor;
   hero.clothMat.color.setHex(tunicColor);
   hero.scarfMat.color.setHex(eq?.cloakColor ?? charData.capeColor);
