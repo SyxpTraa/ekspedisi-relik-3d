@@ -298,9 +298,181 @@ function getEquipmentModifiers(equipped, passives) {
     }
   };
 }
+var PUBLIC_GAME_URL = "https://syxptraa.github.io/ekspedisi-relik-3d/";
+var COOP_ROLES = {
+  vanguard: {
+    id: "vanguard",
+    label: "Benteng & Segel",
+    shortLabel: "Benteng",
+    accentHex: "#f59e0b",
+    shortBonus: "+18% Perisai · Segel +30% cepat",
+    tacticalTip: "Tahan garis depan, pancing bos, dan nyalakan segel arena lebih cepat.",
+    shieldDurMult: 1.18,
+    sealChargeMult: 1.3,
+    moveSpeedMult: 1.0,
+    manaRegenBonus: 0,
+    skillRadiusMult: 1.0
+  },
+  skirmisher: {
+    id: "skirmisher",
+    label: "Pelari Relik & Lincah",
+    shortLabel: "Lincah",
+    accentHex: "#10b981",
+    shortBonus: "+8% Gerak · Segel +12% cepat",
+    tacticalTip: "Rebut relik jauh, hindari serangan area, dan kejar celah bos.",
+    shieldDurMult: 1.0,
+    sealChargeMult: 1.12,
+    moveSpeedMult: 1.08,
+    manaRegenBonus: 0,
+    skillRadiusMult: 1.0
+  },
+  controller: {
+    id: "controller",
+    label: "Pengendali Area",
+    shortLabel: "Area",
+    accentHex: "#e11d48",
+    shortBonus: "+12% Radius Skill · +20% Mana",
+    tacticalTip: "Sapukan kerumunan penjaga & bantu kendalikan ruang arena tim.",
+    shieldDurMult: 1.0,
+    sealChargeMult: 1.0,
+    moveSpeedMult: 1.0,
+    manaRegenBonus: 0.2,
+    skillRadiusMult: 1.12
+  }
+};
+var HERO_COOP_ROLE_MAP = {
+  paladin: "vanguard",
+  bulwark: "vanguard",
+  ranger: "skirmisher",
+  acrobat: "skirmisher",
+  mage: "controller",
+  dragon_tamer: "controller"
+};
+function getHeroCoopRole(characterId) {
+  let roleId = HERO_COOP_ROLE_MAP[characterId] || "skirmisher";
+  return COOP_ROLES[roleId] || COOP_ROLES.skirmisher;
+}
+var DAILY_MISSION_TEMPLATES = [
+  {
+    id: "daily_boss_clear",
+    title: "Tumbangkan Boss / Selesaikan Level",
+    desc: "Kalahkan 1 Boss atau selesaikan 1 level di mode Solo maupun Co-op.",
+    target: 1,
+    rewardShards: 320,
+    rewardCrystals: 60,
+    events: ["boss_defeated", "level_clear"]
+  },
+  {
+    id: "daily_mabar_session",
+    title: "Aksi Mabar Co-op / Duel 1v1",
+    desc: "Selesaikan 1 sesi Co-op 3P atau 1 ronde Duel 1 vs 1 bersama teman.",
+    target: 1,
+    rewardShards: 380,
+    rewardCrystals: 75,
+    events: ["coop_clear", "duel_played"]
+  },
+  {
+    id: "daily_relic_gear",
+    title: "Pemburu Relik & Loadout",
+    desc: "Kumpulkan 4 Relik Kuno, pasang Equipment, atau tetaskan/ganti Pet.",
+    target: 4,
+    rewardShards: 260,
+    rewardCrystals: 50,
+    events: ["relic_collected", "gear_action"]
+  }
+];
+var ACHIEVEMENT_BADGES = [
+  {
+    id: "speed_runner",
+    title: "Penakluk Cepat",
+    desc: "Selesaikan 1 level di bawah 02:30",
+    accentHex: "#38bdf8"
+  },
+  {
+    id: "boss_slayer",
+    title: "Pemburu Boss",
+    desc: "Kalahkan total 3 Boss",
+    accentHex: "#f43f5e"
+  },
+  {
+    id: "duel_champ",
+    title: "Juara Duel",
+    desc: "Menangkan minimal 1 Duel 1 vs 1",
+    accentHex: "#fbbf24"
+  },
+  {
+    id: "coop_ally",
+    title: "Pejuang Co-op",
+    desc: "Selesaikan minimal 1 Level Co-op",
+    accentHex: "#22d3ee"
+  },
+  {
+    id: "dragon_tamer_badge",
+    title: "Pawang Naga",
+    desc: "Tetaskan Telur Naga menjadi Naga Kecil",
+    accentHex: "#f97316"
+  },
+  {
+    id: "relic_collector",
+    title: "Kolektor Relik",
+    desc: "Selesaikan 4 Level atau miliki 3 Pet",
+    accentHex: "#34d399"
+  }
+];
+function formatSummaryTime(sec) {
+  let s = Math.max(0, Math.floor(Number(sec) || 0));
+  let m = Math.floor(s / 60);
+  let r = s % 60;
+  return `${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}`;
+}
+function buildMatchSummaryShareText({
+  mode = "solo",
+  levelId = 1,
+  levelName = "",
+  elapsedSeconds = 0,
+  defeatedCount = 0,
+  bossDefeatedCount = 0,
+  heroName = "Kael",
+  roleLabel = "",
+  earnedShards = 0,
+  roomCode = "",
+  duelWinnerName = "",
+  duelLoserName = "",
+  duelRound = 1,
+  duelScoreText = "",
+  duelIWon = false,
+  isNewRecord = false
+} = {}) {
+  let cleanCode = typeof roomCode === "string" ? roomCode.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6) : "";
+  let inviteMode = mode === "duel1v1" ? "duel1v1" : "coop3";
+  let link = cleanCode ? `${PUBLIC_GAME_URL}?room=${cleanCode}&mode=${inviteMode}` : PUBLIC_GAME_URL;
+  if (mode === "duel1v1") {
+    let header = duelIWon ? "MENANG DUEL 1v1 · Ekspedisi Relik 3D" : "HASIL DUEL 1v1 · Ekspedisi Relik 3D";
+    let lines = [
+      header,
+      `Pemenang: ${duelWinnerName || "Petualang"} vs ${duelLoserName || "Lawan"} (Ronde ${duelRound})`,
+      duelScoreText ? `Skor: ${duelScoreText}` : "",
+      `Hero: ${heroName} · Hadiah: +${formatShards(earnedShards)} Shards`,
+      `Ayo tanding ulang: ${link}`
+    ].filter(Boolean);
+    return lines.join("\n");
+  }
+  let modeLabel = mode === "coop3" ? "Co-op 3P" : "Solo";
+  let lines = [
+    `${modeLabel} SELESAI · Ekspedisi Relik 3D`,
+    `Level ${levelId}${levelName ? ` (${levelName})` : ""}${isNewRecord ? " · REKOR BARU!" : ""}`,
+    `Waktu: ${formatSummaryTime(elapsedSeconds)} · Penjaga: ${defeatedCount} · Boss: ${bossDefeatedCount}`,
+    `Hero: ${heroName}${roleLabel ? ` (${roleLabel})` : ""} · +${formatShards(earnedShards)} Shards`,
+    `Main bareng: ${link}`
+  ];
+  return lines.join("\n");
+}
 export {
+  ACHIEVEMENT_BADGES,
   AL,
   CHARACTER_SHOP_COSTS,
+  COOP_ROLES,
+  DAILY_MISSION_TEMPLATES,
   Yy as CHAPTERS,
   Sn as CHARACTERS,
   zl as DEFAULT_UI_LAYOUT,
@@ -308,10 +480,12 @@ export {
   EQUIPMENT_ITEMS,
   EQUIPMENT_ITEMS_BY_SLOT,
   EQUIPMENT_SLOTS,
+  HERO_COOP_ROLE_MAP,
   Ky,
   cn as LEVELS,
   PET_SHOP_COSTS,
   di as PETS,
+  PUBLIC_GAME_URL,
   Ul as RELICS,
   SHOP_PASSIVES,
   STARTER_CHARACTER_ID,
@@ -328,6 +502,7 @@ export {
   Wi,
   Yy,
   bo,
+  buildMatchSummaryShareText,
   cd,
   cn,
   createDefaultArmory,
@@ -337,6 +512,7 @@ export {
   bo as getCharacterCombatStats,
   nu as getCharacterXpRequired,
   getEquipmentModifiers,
+  getHeroCoopRole,
   getLevelShardRewards,
   cd as getPetCombatStats,
   uh as getPetXpRequired,

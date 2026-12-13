@@ -1,6 +1,7 @@
 import * as PeerMod from "peerjs";
 import { COOP_COLOR_PRESETS, animatePlayerCharacter } from "./player.js";
 import { applyHeroSkin, applyPetSkin } from "./entities.js";
+import { EQUIPMENT_ITEMS, getEquipmentModifiers } from "./data.js";
 
 const DEFAULT_PEER_PREFIX = "ekspedisi-relik-3d-v1-";
 const SNAPSHOT_INTERVAL_MS = 66; // ~15 Hz mobile-friendly throttled WebRTC sync
@@ -214,6 +215,25 @@ function getConnectionStatusLabel(status, latencyMs = null) {
   }
 }
 
+function sanitizeEquipped(raw) {
+  const src = raw && typeof raw === "object" ? raw : {};
+  const weapon = typeof src.weapon === "string" && EQUIPMENT_ITEMS[src.weapon]?.slot === "weapon"
+    ? src.weapon
+    : "tool_relic_blade";
+  const cloak = typeof src.cloak === "string" && EQUIPMENT_ITEMS[src.cloak]?.slot === "cloak"
+    ? src.cloak
+    : "cloak_slate_wanderer";
+  const artifact = typeof src.artifact === "string" && EQUIPMENT_ITEMS[src.artifact]?.slot === "artifact"
+    ? src.artifact
+    : "core_amber_prism";
+  return { weapon, cloak, artifact };
+}
+
+function getEquippedVisualKey(raw) {
+  const eq = sanitizeEquipped(raw);
+  return `${eq.weapon}|${eq.cloak}|${eq.artifact}`;
+}
+
 function createPlayerRecord(overrides = {}) {
   const maxHp = Math.max(100, Math.round(Number(overrides.maxHp) || 400));
   return {
@@ -222,6 +242,7 @@ function createPlayerRecord(overrides = {}) {
     characterId: overrides.characterId || "ranger",
     weaponId: overrides.weaponId || "sword",
     petId: overrides.petId || "ember_fox",
+    equipped: sanitizeEquipped(overrides.equipped),
     level: Math.max(1, Math.round(Number(overrides.level) || 1)),
     slot: overrides.slot ?? 0,
     ready: Boolean(overrides.ready),
@@ -476,6 +497,7 @@ class CoopSessionManager {
       characterId: payload.characterId || "ranger",
       weaponId: payload.weaponId || "sword",
       petId: payload.petId || "ember_fox",
+      equipped: sanitizeEquipped(payload.equipped),
       level: payload.charLevel || payload.level || 1,
       maxHp: payload.maxHp || 400,
       slot: 0,
@@ -613,6 +635,7 @@ class CoopSessionManager {
           characterId: typeof msg.characterId === "string" ? msg.characterId.slice(0, 24) : "ranger",
           weaponId: typeof msg.weaponId === "string" ? msg.weaponId.slice(0, 24) : "sword",
           petId: typeof msg.petId === "string" ? msg.petId.slice(0, 24) : "ember_fox",
+          equipped: sanitizeEquipped(msg.equipped),
           level: clampNum(msg.charLevel ?? msg.level, 1, 99, 1),
           maxHp: clampNum(msg.maxHp, 100, 9999, 400),
           slot: freeSlot,
@@ -696,6 +719,7 @@ class CoopSessionManager {
         if (typeof msg.characterId === "string" && msg.characterId.length <= 24) player.characterId = msg.characterId;
         if (typeof msg.weaponId === "string" && msg.weaponId.length <= 24) player.weaponId = msg.weaponId;
         if (typeof msg.petId === "string" && msg.petId.length <= 24) player.petId = msg.petId;
+        if (msg.equipped && typeof msg.equipped === "object") player.equipped = sanitizeEquipped(msg.equipped);
         if (isFiniteNum(msg.charLevel)) player.level = Math.max(1, Math.min(99, Math.round(msg.charLevel)));
         if (isFiniteNum(msg.maxHp)) {
           player.maxHp = Math.round(clampNum(msg.maxHp, 100, 9999, 400));
@@ -1043,6 +1067,7 @@ class CoopSessionManager {
         characterId: payload.characterId || "ranger",
         weaponId: payload.weaponId || "sword",
         petId: payload.petId || "ember_fox",
+        equipped: sanitizeEquipped(payload.equipped),
         level: payload.charLevel || payload.level || 1,
         maxHp: payload.maxHp || 400,
         slot: 1,
@@ -1064,6 +1089,7 @@ class CoopSessionManager {
           characterId: this.localPlayer.characterId,
           weaponId: this.localPlayer.weaponId,
           petId: this.localPlayer.petId,
+          equipped: this.localPlayer.equipped,
           charLevel: this.localPlayer.level,
           maxHp: this.localPlayer.maxHp
         });
@@ -1174,17 +1200,22 @@ class CoopSessionManager {
         this.events.onRoomState?.(msg.room);
         break;
       }
+      case "coop:next_level":
       case "coop:game_started": {
+        const isNextLevel = msg.type === "coop:next_level" || Boolean(msg.isNextLevel);
         this.duelResult = null;
         if (msg.room && typeof msg.room === "object") {
           this.room = msg.room;
           this.matchMode = normalizeMatchMode(msg.room.matchMode);
         }
+        if (this.room && isFiniteNum(msg.levelId)) {
+          this.room.levelId = Math.max(1, Math.min(20, Math.round(msg.levelId)));
+        }
         if (msg.snapshot && typeof msg.snapshot === "object") {
           this.snapshot = msg.snapshot;
           this._syncRemoteMapFromPlayers(Array.isArray(msg.snapshot.players) ? msg.snapshot.players : []);
         }
-        this.events.onGameStarted?.(this.room, this.snapshot);
+        this.events.onGameStarted?.(this.room, this.snapshot, { isNextLevel });
         break;
       }
       case "coop:mission_state": {
@@ -1370,10 +1401,24 @@ class CoopSessionManager {
     if (loadout.characterId) this.localPlayer.characterId = loadout.characterId;
     if (loadout.weaponId) this.localPlayer.weaponId = loadout.weaponId;
     if (loadout.petId) this.localPlayer.petId = loadout.petId;
+    if (loadout.equipped && typeof loadout.equipped === "object") {
+      this.localPlayer.equipped = sanitizeEquipped(loadout.equipped);
+    }
     if (loadout.charLevel) this.localPlayer.level = Math.max(1, Number(loadout.charLevel) || 1);
     if (loadout.maxHp) {
       this.localPlayer.maxHp = Math.max(100, Math.round(Number(loadout.maxHp) || 400));
       if (this.room?.status === "lobby") this.localPlayer.hp = this.localPlayer.maxHp;
+    }
+    if (this._lastJoinPayload) {
+      this._lastJoinPayload = {
+        ...this._lastJoinPayload,
+        characterId: this.localPlayer.characterId,
+        weaponId: this.localPlayer.weaponId,
+        petId: this.localPlayer.petId,
+        equipped: this.localPlayer.equipped,
+        charLevel: this.localPlayer.level,
+        maxHp: this.localPlayer.maxHp
+      };
     }
     if (this.isHost && this.room && typeof loadout.levelId === "number") {
       this.room.levelId = Math.max(1, Math.min(20, loadout.levelId));
@@ -1381,22 +1426,20 @@ class CoopSessionManager {
     if (this.mode === "placeholder" || this.isHost) {
       this._emitRoomState();
     } else if (this.hostConn && this.hostConn.open) {
-      this.hostConn.send({ type: "coop:loadout", ...loadout });
+      this.hostConn.send({
+        type: "coop:loadout",
+        characterId: this.localPlayer.characterId,
+        weaponId: this.localPlayer.weaponId,
+        petId: this.localPlayer.petId,
+        equipped: this.localPlayer.equipped,
+        charLevel: this.localPlayer.level,
+        maxHp: this.localPlayer.maxHp
+      });
     }
   }
 
-  startGame() {
-    if (!this.room) return;
-    if (this.mode === "placeholder") {
-      this._startPlaceholderMatch();
-      return;
-    }
-    if (!this.isHost) return;
-    if (this.room.matchMode === "duel1v1" && this.remotePlayers.size < 1) {
-      this.events.onError?.("Duel 1 vs 1 membutuhkan 2 pemain di dalam room.");
-      return;
-    }
-
+  _startAuthoritativeLevel({ isNextLevel = false } = {}) {
+    if (!this.room || !this.isHost) return false;
     this.duelResult = null;
     this.room.status = "playing";
     const allPlayers = [this.localPlayer, ...Array.from(this.remotePlayers.values())].sort((a, b) => a.slot - b.slot);
@@ -1407,6 +1450,8 @@ class CoopSessionManager {
       p.y = 0;
       p.z = sp.z;
       p.yaw = sp.yaw;
+      p.vx = 0;
+      p.vz = 0;
       p.hp = p.maxHp;
       p.mana = 100;
       p.downed = false;
@@ -1416,6 +1461,8 @@ class CoopSessionManager {
       p.shieldMaxHp = 0;
       p.shieldSec = 0;
       p.fortifyActive = false;
+      p.flying = false;
+      p.flightKind = "none";
       p.attacking = false;
       p.lastHurtAt = 0;
     });
@@ -1441,16 +1488,54 @@ class CoopSessionManager {
     this.snapshot = initialSnap;
 
     this._broadcastToGuests({
-      type: "coop:game_started",
+      type: isNextLevel ? "coop:next_level" : "coop:game_started",
+      isNextLevel: Boolean(isNextLevel),
+      levelId: this.room.levelId,
       room: roomState,
       snapshot: initialSnap
     });
-    this.events.onGameStarted?.(roomState, initialSnap);
+    this.events.onGameStarted?.(roomState, initialSnap, { isNextLevel: Boolean(isNextLevel) });
+    return true;
+  }
+
+  startGame() {
+    if (!this.room) return;
+    if (this.mode === "placeholder") {
+      this._startPlaceholderMatch(false);
+      return;
+    }
+    if (!this.isHost) return;
+    if (this.room.matchMode === "duel1v1" && this.remotePlayers.size < 1) {
+      this.events.onError?.("Duel 1 vs 1 membutuhkan 2 pemain di dalam room.");
+      return;
+    }
+    this._startAuthoritativeLevel({ isNextLevel: false });
+  }
+
+  advanceNextLevel() {
+    if (!this.room) return false;
+    if (this.room.matchMode === "duel1v1") return false;
+    const currentLevel = Math.max(1, Math.min(20, Number(this.room.levelId) || 1));
+    if (currentLevel >= 20) {
+      this.events.onBanner?.("Semua 20 Level Ancient Ruin telah diselesaikan!");
+      return false;
+    }
+    if (this.mode === "placeholder") {
+      this.room.levelId = Math.min(20, currentLevel + 1);
+      this._startPlaceholderMatch(true);
+      return true;
+    }
+    if (!this.isHost) {
+      this.events.onBanner?.("Hanya Host yang dapat melanjutkan ke level berikutnya.");
+      return false;
+    }
+    this.room.levelId = Math.min(20, currentLevel + 1);
+    return this._startAuthoritativeLevel({ isNextLevel: true });
   }
 
   restartLevel() {
     if (this.mode === "placeholder") {
-      this._startPlaceholderMatch();
+      this._startPlaceholderMatch(false);
       return;
     }
     if (this.room?.matchMode === "duel1v1") {
@@ -1458,7 +1543,7 @@ class CoopSessionManager {
       return;
     }
     if (this.isHost) {
-      this.startGame();
+      this._startAuthoritativeLevel({ isNextLevel: false });
     } else {
       this.events.onBanner?.("Hanya Host yang dapat mengulang level.");
     }
@@ -1617,6 +1702,7 @@ class CoopSessionManager {
         characterId: p.characterId,
         weaponId: p.weaponId,
         petId: p.petId,
+        equipped: sanitizeEquipped(p.equipped),
         level: p.level,
         slot: p.slot,
         connected: p.connected,
@@ -1785,8 +1871,9 @@ class CoopSessionManager {
       characterId: localInfo.characterId || "ranger",
       weaponId: localInfo.weaponId || "sword",
       petId: localInfo.petId || "ember_fox",
+      equipped: sanitizeEquipped(localInfo.equipped),
       level: localInfo.level || 1,
-      maxHp: 460,
+      maxHp: localInfo.maxHp || 460,
       slot: 0,
       ready: true
     });
@@ -1827,26 +1914,46 @@ class CoopSessionManager {
     this.events.onBanner?.(`Room Uji Lokal ${roomCode} aktif (Bot pendamping).`);
   }
 
-  _startPlaceholderMatch() {
+  _startPlaceholderMatch(isNextLevel = false) {
     if (!this.room) return;
     this.room.status = "playing";
+    const allPlayers = [this.localPlayer, ...Array.from(this.remotePlayers.values())];
+    allPlayers.forEach((p, idx) => {
+      const sp = getSpawnForSlot(idx, "coop3");
+      p.x = sp.x;
+      p.y = 0;
+      p.z = sp.z;
+      p.yaw = sp.yaw;
+      p.hp = p.maxHp;
+      p.mana = 100;
+      p.downed = false;
+      p.bleedoutSec = 0;
+      p.shieldActive = false;
+      p.shieldHp = 0;
+      p.shieldSec = 0;
+    });
     const snap = {
       mode: "placeholder",
       matchMode: "coop3",
       hostId: this.playerId,
       levelId: this.room.levelId,
       status: "playing",
-      players: [this.localPlayer, ...Array.from(this.remotePlayers.values())].map((p) => ({ ...p })),
+      players: allPlayers.map((p) => ({ ...p, equipped: sanitizeEquipped(p.equipped) })),
       enemies: [],
       collectedRelics: [],
       destroyedObstacles: [],
+      sealStates: [false, false, false, false],
+      sealsLit: 0,
+      dragonSealed: false,
+      dragonEggSpawned: false,
+      dragonEggCollected: false,
       defeatedCount: 0,
       bossDefeatedCount: 0,
       bossTarget: 1,
       portalAwakened: false
     };
     this.snapshot = snap;
-    this.events.onGameStarted?.(this._buildRoomState(), snap);
+    this.events.onGameStarted?.(this._buildRoomState(), snap, { isNextLevel: Boolean(isNextLevel) });
   }
 
   stepPlaceholderSync(dt, getTerrainY) {
@@ -2082,6 +2189,7 @@ function syncCoopRemotePlayersToScene({
     const pz = isFiniteNum(player.z) ? player.z : 0;
     const pyaw = isFiniteNum(player.yaw) ? player.yaw : 0;
 
+    const nextEqKey = getEquippedVisualKey(player.equipped);
     if (!rp) {
       rp = createRemoteMesh(
         player.id,
@@ -2092,6 +2200,9 @@ function syncCoopRemotePlayersToScene({
         player.petId || "ember_fox"
       );
       rp.isDuelEnemy = isDuel;
+      rp.equippedKey = nextEqKey;
+      const initEqVis = getEquipmentModifiers(sanitizeEquipped(player.equipped), null).visuals;
+      applyHeroSkin(rp.hero, rp.characterId, slotColor, initEqVis);
       rp.root.position.set(px, py, pz);
       rp.root.rotation.y = pyaw;
       rp.targetX = px;
@@ -2102,11 +2213,13 @@ function syncCoopRemotePlayersToScene({
       remoteMeshMap.set(player.id, rp);
     }
 
-    // Sync character/weapon/pet changes dynamically
-    if (rp.characterId !== player.characterId || rp.isDuelEnemy !== isDuel) {
+    // Sync character/weapon/pet/equipment changes dynamically (zero per-frame allocations)
+    if (rp.characterId !== player.characterId || rp.isDuelEnemy !== isDuel || rp.equippedKey !== nextEqKey) {
       rp.characterId = player.characterId || "ranger";
       rp.isDuelEnemy = isDuel;
-      applyHeroSkin(rp.hero, rp.characterId, slotColor);
+      rp.equippedKey = nextEqKey;
+      const eqVis = getEquipmentModifiers(sanitizeEquipped(player.equipped), null).visuals;
+      applyHeroSkin(rp.hero, rp.characterId, slotColor, eqVis);
     }
     if (rp.weaponId !== player.weaponId) {
       rp.weaponId = player.weaponId || "sword";

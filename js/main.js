@@ -86,7 +86,8 @@ import {
   formatShards,
   getEquipmentModifiers,
   getLevelShardRewards,
-  getShopPassiveCost
+  getShopPassiveCost,
+  getHeroCoopRole
 } from "./data.js";
 import {
   createPetModel as Zy,
@@ -136,7 +137,20 @@ import {
   savePlayerName,
   sanitizeArmoryState,
   hasSavedPlayerProfile,
-  PLAYER_NAME_STORAGE_KEY as x3
+  PLAYER_NAME_STORAGE_KEY as x3,
+  loadDailyMissions,
+  saveDailyMissions,
+  advanceDailyMissions,
+  claimDailyMissionReward,
+  loadPlayerRecords,
+  savePlayerRecords,
+  evaluateAchievementBadges,
+  loadQuickGuideDismissed,
+  saveQuickGuideDismissed,
+  encodeSaveBackupCode,
+  decodeSaveBackupCode,
+  applyImportedSaveBundle,
+  resetAllSavedDataSafe
 } from "./storage.js";
 import {
   coopClient as fi,
@@ -153,7 +167,9 @@ import {
   UpgradeModal as l3,
   CoopModal as a3,
   EquipmentModal,
-  ShopModal
+  ShopModal,
+  MissionsRecordsModal,
+  SaveBackupModal
 } from "./ui.js";
 var jL = jsxRuntime, wn = new Ee(), dh = new Ee(), Qy = new Ee(), d8 = new Ee(0, 1, 0), gS = new Ee(0, 0, 1), fh = new qs(), iu = new Mn(), ou = new Ee(), XL = new Ee(), YL = new da(16707722), KL = new da(3718648);
 function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n, selectedLevel: i, equippedWeapon: o, equipmentVisuals: eqVis = null, vaelUltiMode: s, charStats: l, petStats: c, portalAwakened: u, bossDefeated: h, needsHeal: p, muted: f, graphicsQuality: m = "high", cameraSensitivity: camSensProp = 1, coopMode: M = "offline", coopMatchMode = "coop3", isCoopHost = false, coopSnapshot: w = null, localCoopPlayerId: x = null, downed: d = false, onRelicCollected: g, onEnemyDefeated: S, onBossRespawned: E, onHealPickup: C, onDamageTaken: A, onPortalReached: b, onEventMessage: _, onTickHud: N, onWebglStateChange: k, onPlayerMoveSync: V, onCoopActionIntent: te, onCoopHitEnemy: q, onCoopDestroyObstacle: H, onCoopPvpHit, onCoopSyncHostWorld, onCoopSealLit, onCoopCollectDragonEgg, onArenaSealLit, onDragonEggSpawned, onDragonEggCollected, controlsRef: se }) {
@@ -233,7 +249,7 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
     let _initLow = nt.current === "low";
     let Ze = /SwiftShader|llvmpipe|softpipe|Software|Basic Render/i.test(ra), Nt = new oh({ antialias: !Ze && !It && !_initLow, powerPreference: It || _initLow ? "low-power" : "default" });
     Nt.outputColorSpace = ci, Nt.toneMapping = nd, Nt.toneMappingExposure = 1.14;
-    Nt.setPixelRatio(Ze ? 1 : Math.min(window.devicePixelRatio || 1, It ? (_initLow ? 1.0 : 1.25) : (_initLow ? 1.2 : 1.5))), Nt.setSize(ze.clientWidth, ze.clientHeight), Nt.shadowMap.enabled = !Ze && !It && !_initLow, Nt.shadowMap.type = Qf, Nt.domElement.style.display = "block", Nt.domElement.style.width = "100%", Nt.domElement.style.height = "100%", Nt.domElement.style.touchAction = "none", ze.appendChild(Nt.domElement);
+    Nt.setPixelRatio(Ze ? 1 : Math.min(window.devicePixelRatio || 1, It ? (_initLow ? 1.0 : 1.25) : (_initLow ? 1.2 : 1.5))), Nt.setSize(ze.clientWidth, ze.clientHeight), Nt.shadowMap.enabled = !Ze && !It && !_initLow, Nt.shadowMap.type = Qf, Nt.domElement.classList.add("gameplay-canvas-3d"), Nt.domElement.style.display = "block", Nt.domElement.style.width = "100%", Nt.domElement.style.height = "100%", Nt.domElement.style.touchAction = "none", ze.appendChild(Nt.domElement);
     let zt = cn[fe.current], I = new Pl();
     I.background = new da(zt.skyHex);
     let R = new Qp(zt.skyHex, It ? Math.min(0.0122, Math.max(0.0095, zt.fogDensity * 0.88)) : Math.max(0.011, zt.fogDensity));
@@ -513,7 +529,14 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
       if (nl.instanceColor) nl.instanceColor.needsUpdate = true;
     }
     Yt(fe.current), aa(nt.current), jt.current = Yt, Ze || Nt.compile(I, He);
-    let Jl = 0, H3 = 1, Ql = [], il = (v, oe, we, gt, _e, pt = false) => {
+    let Jl = 0, _hitstopCd = 0, _triggerImpactFeel = (shake = 0.2, stopSec = 0.032) => {
+      if (shake > 0) xi = Math.max(xi, shake);
+      if (stopSec > 0 && _hitstopCd <= 0) {
+        let cap = rt.current === "online" ? 0.024 : (It ? 0.034 : 0.046);
+        Jl = Math.max(Jl, Math.min(cap, stopSec));
+        _hitstopCd = 0.24;
+      }
+    }, H3 = 1, Ql = [], il = (v, oe, we, gt, _e, pt = false) => {
       Ql.length >= 24 && Ql.shift(), Ql.push({ id: H3++, text: v, x: oe + (Math.random() - 0.5) * 0.5, y: we, z: gt + (Math.random() - 0.5) * 0.5, vy: pt ? 2.6 : 1.9, colorHex: _e, isCrit: pt, life: pt ? 0.95 : 0.78, maxLife: pt ? 0.95 : 0.78 });
     }, _h = (v, oe) => {
       let we = wh.find((pt) => !pt.active);
@@ -590,6 +613,7 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
         ka(sx, sz, v.isBoss ? 3.4 : 2.5, wasTelegraphing || isCounter ? 0xfbbf24 : 0x38bdf8, 0.34);
         wt(sx, sy, sz, wasTelegraphing || isCounter ? "#fbbf24" : "#38bdf8");
         il(wasTelegraphing || isCounter ? "COUNTER STAGGER!" : "STAGGER!", sx, sy + 0.85, sz, "#fbbf24", wasTelegraphing || isCounter);
+        _triggerImpactFeel(wasTelegraphing || isCounter ? 0.24 : 0.14, wasTelegraphing || isCounter ? 0.036 : 0.022);
         I1(wasTelegraphing || isCounter ? 6 : 3, true, wasTelegraphing || isCounter ? 8 : 3);
       }
     }, _lightArenaSeal = (seal, fromHost = false) => {
@@ -677,7 +701,8 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
       v.hpBarGroup.visible = v.hp > 0, v.hpFillMesh.scale.x = Math.max(0.01, ft), v.hpFillMesh.position.x = -(1 - ft) * 0.37, I1(pt ? 2 : 0, true, pt ? 2 : 0), v.hp <= 0 ? (v.active = false, v.life = 0, v.root.visible = false, v.hpBarGroup.visible = false, un = Math.min(As, un + 4), pt && Tn <= 0 && (ro = Math.min(100, ro + 2 * (ultiCooldown > 0 ? 0.2 : 1))), Be.playEnemyDefeat(), wt(Fe, v.root.position.y + 0.85, vt, "#fbbf24")) : (Be.playEnemyHit(), wt(Fe, v.root.position.y + 0.75, vt, "#38bdf8"));
     }, _calcShieldDurability = (baseHp = 180) => {
       let bonus = (W.current?.shieldHpBonus || 0) + Math.max(0, (W.current?.maxHealth || 400) - 400) * 0.25;
-      return Math.max(80, Math.round(baseHp + bonus));
+      let roleMult = W.current?.shieldDurMult || 1;
+      return Math.max(80, Math.round((baseHp + bonus) * roleMult));
     }, _activateShield = (durationSec, baseHp) => {
       let dur = _calcShieldDurability(baseHp);
       oo = Math.max(oo, durationSec);
@@ -699,7 +724,7 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
           ka(le, ce, 2.4, 0xfbbf24, 0.28);
           wt(le, _t + 1.15, ce, "#fb7185");
           _spawnArcaneBurstTrails(le, _t + 1.05, ce, 0xfbbf24, 5, 2.1, 1.3);
-          xi = Math.max(xi, 0.22);
+          _triggerImpactFeel(0.26, 0.036);
           Be.playHammerSlam();
           il("PERISAI PECAH!", le, _t + 2.25, ce, "#fb7185", true);
           at.current.onEventMessage("Perisai hancur menahan serangan!");
@@ -805,6 +830,7 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
           hitAny = true;
           rp.hitFlashTimer = 0.22;
           I1(grantUlti ? 3 : 1, true, grantUlti ? 6 : 2);
+          if (sourceSkill !== "attack" || rawDamage >= 4) _triggerImpactFeel(0.22, 0.024);
           Be.playEnemyHit();
           wt(rp.root.position.x, rp.root.position.y + 1.25, rp.root.position.z, "#fb7185");
           at.current.onCoopPvpHit?.({ targetId: rp.id, damage: pvpDmg, sourceSkill, dirX: nx, dirZ: nz, stunSec });
@@ -818,6 +844,7 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
         let bt = he.indexOf(v);
         v.hitFlashTimer = 0.16;
         il(`${Fe}`, v.root.position.x, v.root.position.y + (v.isBoss ? 2.8 : 2.1), v.root.position.z, "#38bdf8", Fe >= 6);
+        if (Fe >= 6 || _e >= 11) _triggerImpactFeel(0.16, 0.022);
         I1(pt ? 3 : 0, true, pt ? 4 : 0);
         Be.playEnemyHit(), $y(12), wt(v.root.position.x, v.root.position.y + 1.2, v.root.position.z, "#38bdf8");
         bt >= 0 && at.current.onCoopHitEnemy?.(bt, Fe, we, gt, _e);
@@ -836,12 +863,12 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
       let vt = v.isBoss ? 0.42 : v.archetype === "juggernaut" ? 0.6 : 1;
       v.knockVelX = we * _e * vt, v.knockVelZ = gt * _e * vt;
       let ft = Fe >= 6 || _e >= 11;
-      il(`${Fe}${ft ? "!" : ""}`, v.root.position.x, v.root.position.y + (v.isBoss ? 2.8 : 2.1), v.root.position.z, ft ? "#fbbf24" : "#e2e8f0", ft), ft && Jl <= 0 && (Jl = 0.032);
+      il(`${Fe}${ft ? "!" : ""}`, v.root.position.x, v.root.position.y + (v.isBoss ? 2.8 : 2.1), v.root.position.z, ft ? "#fbbf24" : "#e2e8f0", ft), ft && !fromRemote && _triggerImpactFeel(0.16, 0.03);
       if (!fromRemote) I1(pt ? 3 : 0, true, pt ? 4 : 0);
       let De = v.hp / v.maxHp;
-      v.hpBarGroup.visible = v.hp > 0 && (v.isBoss || v.hp < v.maxHp), v.hpFillMesh.scale.x = Math.max(0.01, De), v.hpFillMesh.position.x = -(1 - De) * 0.53, v.isBoss && !v.enraged && v.hp > 0 && v.hp <= v.maxHp * 0.55 && (v.enraged = true, v.skillCooldown = Math.min(v.skillCooldown, 0.7), Be.playBossEnrage(), xi = 0.32, ka(v.root.position.x, v.root.position.z, 7.2, 16007006), wt(v.root.position.x, v.root.position.y + 1.8, v.root.position.z, "#f43f5e"), at.current.onEventMessage("AWAS! Boss memasuki Fase Murka — serangan lebih cepat & ganas!"));
+      v.hpBarGroup.visible = v.hp > 0 && (v.isBoss || v.hp < v.maxHp), v.hpFillMesh.scale.x = Math.max(0.01, De), v.hpFillMesh.position.x = -(1 - De) * 0.53, v.isBoss && !v.enraged && v.hp > 0 && v.hp <= v.maxHp * 0.55 && (v.enraged = true, v.skillCooldown = Math.min(v.skillCooldown, 0.7), Be.playBossEnrage(), _triggerImpactFeel(0.32, 0.034), ka(v.root.position.x, v.root.position.z, 7.2, 16007006), wt(v.root.position.x, v.root.position.y + 1.8, v.root.position.z, "#f43f5e"), at.current.onEventMessage("AWAS! Boss memasuki Fase Murka — serangan lebih cepat & ganas!"));
       if (v.hp <= 0) {
-        v.defeated = true, v.pendingSkill = null, v.pendingMelee = false, v.meleeWindupTimer = 0, v.coreEyeGroup && v.coreEyeGroup.scale.setScalar(1), v.telegraphMesh.visible = false, v.respawnTimer = v.isBoss ? (fe.current === 10 ? 9999 : 20) : cn[fe.current].sentinelRespawnSec, v.root.visible = false, v.hpBarGroup.visible = false, un = Math.min(As, un + 8), pt && Tn <= 0 && (ro = Math.min(100, ro + 5 * (ultiCooldown > 0 ? 0.2 : 1))), Jl = Math.max(Jl, v.isBoss ? 0.055 : 0.036);
+        v.defeated = true, v.pendingSkill = null, v.pendingMelee = false, v.meleeWindupTimer = 0, v.coreEyeGroup && v.coreEyeGroup.scale.setScalar(1), v.telegraphMesh.visible = false, v.respawnTimer = v.isBoss ? (fe.current === 10 ? 9999 : 20) : cn[fe.current].sentinelRespawnSec, v.root.visible = false, v.hpBarGroup.visible = false, un = Math.min(As, un + 8), pt && Tn <= 0 && (ro = Math.min(100, ro + 5 * (ultiCooldown > 0 ? 0.2 : 1))), _triggerImpactFeel(v.isBoss ? 0.34 : 0.16, v.isBoss ? 0.046 : 0.032);
         v.isBoss ? (_h(v.root.position.x - 0.9, v.root.position.z), _h(v.root.position.x + 0.9, v.root.position.z)) : Math.random() < 0.28 && _h(v.root.position.x, v.root.position.z);
         if (fe.current === 10 && v.isBoss && v.bossVariant === "demon_dragon") {
           Be.playQuestComplete();
@@ -1544,7 +1571,10 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
         Be.playSwordWave(true), bladeTempestTimer = 3.6, bladeTempestTick = 0, ts = Math.max(ts, 4.2), Zi = Math.max(Zi, 1.4), ka(le, ce, 5.4, 0x06b6d4, 0.42), wt(le, _t + 1.1, ce, "#06b6d4");
         at.current.onEventMessage("ULTI: Badai Seribu Bilah! Putaran bilah sian melesatkan sabit penembus ke segala arah (3.6 dtk)!");
       }
-    }, N3 = () => {
+    }, N3 = (overrideLevelId = null) => {
+      if (typeof overrideLevelId === "number" && overrideLevelId >= 1 && overrideLevelId <= 20) {
+        fe.current = overrideLevelId;
+      }
       le = 0, ce = 5.5, _t = Vt(le, ce), Vn = 0, Jt = Math.PI, ni = true, $o = -1.2, es = 5.2, Mr = _t + 1.5, ec = 1.4, So = 0, l0 = 0, js = 0, ol = 0, Js = 0, fu = 0, hu = 0, pu = 0, ts = 0, oo = 0, shieldHp = 0, shieldMaxHp = 0, shieldMaxDuration = 0, shieldFlashTimer = 0, fortifyTimer = 0, bladeTempestTimer = 0, bladeTempestTick = 0, ultiCooldown = 0, ultiCooldownMax = 18, as = 0, Ch = 0, so = 0, Bo = 0, Rh = 0, ns = 0, Qs = 0, c0 = 8, is = false, mu = false, Td = false, tc = false, gu = 0, xu = 0, u0 = 0, Ki = null, Ql.length = 0, Jl = 0, Tn = 0, ii = 0, d0 = false, sl = 0, Ah = 0, ve.root.visible = false, ve.breathConeMesh.visible = false, y.witchWingsGroup.visible = false, Fa = 0, Ua = 0, pn = 0, jn = false, xe.hp = xe.maxHp, xe.hitFlashTimer = 0, xe.root.visible = false, mn = 0, hi = 0, pi = 0, jo = false, Le.hp = Le.maxHp, Le.hitFlashTimer = 0, Le.root.visible = false, Lt.forEach((v) => {
         v.active = false, v.life = 0, v.root.visible = false;
       }), na.forEach((v) => {
@@ -2306,7 +2336,8 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
       if (_e) {
         C1 += v;
         let r = tc ? 2.4 : 1;
-        un = Math.min(As, un + (3.2 + De.manaRegenPerSec) * r * v);
+        let roleManaMult = 1 + (W.current?.coopManaRegenBonus || 0);
+        un = Math.min(As, un + (3.2 + De.manaRegenPerSec) * roleManaMult * r * v);
       }
       for (let r = Ql.length - 1; r >= 0; r--) {
         let G = Ql[r];
@@ -2428,7 +2459,7 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
       shieldFlashTimer = Math.max(0, shieldFlashTimer - v);
       if (ol = Math.max(0, ol - v), fu = Math.max(0, fu - v * Me), hu = Math.max(0, hu - v * Me), pu = Math.max(0, pu - v * Me), ts = Math.max(0, ts - v), oo = Math.max(0, oo - v), _hadShield && (oo <= 0 || shieldHp <= 0) && _breakShield(shieldHp <= 0 ? "broken" : "expired"), so = Math.max(0, so - v), ns = Math.max(0, ns - v), Qs = Math.max(0, Qs - v), _e && (oo <= 0 || shieldHp <= 0) ? (as > 0 && (as = Math.max(0, as - v), Ch -= v, Ch <= 0 && (Ch = 0.9, wt(le, _t + 1, ce, "#10b981"), at.current.onDamageTaken(36))), Bo > 0 && (Bo = Math.max(0, Bo - v), Rh -= v, Rh <= 0 && (Rh = 0.85, wt(le, _t + 1, ce, "#f97316"), at.current.onDamageTaken(42)))) : oo > 0 && shieldHp > 0 && (as = 0, so = 0, Bo = 0, ns = 0), de.current !== "dragon_tamer" ? Tn = 0 : _e && Tn > 0 && (Tn = Math.max(0, Tn - v), Tn === 0 && (d0 = false, Vn = -1.2)), de.current !== "mage" ? ii = 0 : _e && ii > 0 && (ii = Math.max(0, ii - v), ii === 0 && (Vn = -1.2)), sl = Math.max(0, sl - v), ac = Math.max(0, ac - v), _d > 0 && (_d = Math.max(0, _d - v), _d === 0 && (Lh = 0)), rl = Math.max(0, rl - v), wo = Math.max(0, wo - v), wo === 0 && (oi = "none"), Sh = Math.max(0, Sh - v), Sd > 0 && _e && (Sd = Math.max(0, Sd - v), Sd === 0)) {
         let r = St.clamp(le + b1 * 1.9, -tt + 1.5, tt - 1.5), G = St.clamp(ce + M1 * 1.9, -tt + 1.5, tt - 1.5), J = Vt(r, G);
-        xi = 0.42, Be.playHammerSlam(), ka(r, G, 6.4, 16096779), ka(r, G, 3.8, 16707722), wt(r, J + 0.85, G, "#f59e0b"), _checkSealHit(r, G, 6.4), Jn.forEach((Q) => {
+        _triggerImpactFeel(0.4, 0.038), Be.playHammerSlam(), ka(r, G, 6.4, 16096779), ka(r, G, 3.8, 16707722), wt(r, J + 0.85, G, "#f59e0b"), _checkSealHit(r, G, 6.4), Jn.forEach((Q) => {
           !Q.active || !Q.isEnemy || Math.hypot(Q.mesh.position.x - r, Q.mesh.position.z - G) < 6.4 && (Q.active = false, Q.mesh.visible = false);
         }), _isDuelOnline() && _hitDuelOpponent(r, G, 6.4, E1, "weapon_skill", 0.75, false), he.forEach((Q) => {
           if (Q.defeated) return;
@@ -3044,7 +3075,8 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
         } else {
           r.timer -= v;
           let J = 1 - Math.max(0, r.timer) / r.duration;
-          if (r.ringMesh.scale.setScalar(r.radius * (0.34 + J * 0.66)), r.ringMat.opacity = 0.44 + J * 0.5, r.borderMesh.visible = true, _e && r.zoneKind === "abyss" && oo <= 0) {
+          let impendPulse = J > 0.72 ? (1 + Math.sin(oe * 38) * 0.055) : 1;
+          if (r.ringMesh.scale.setScalar(r.radius * (0.28 + J * 0.72)), r.ringMat.opacity = Math.min(0.96, 0.48 + J * 0.48 + (J > 0.72 ? 0.08 : 0)), r.borderMesh.visible = true, r.borderMesh.scale.setScalar(r.radius * impendPulse), _e && r.zoneKind === "abyss" && oo <= 0) {
             let Q = r.x - le, B = r.z - ce, ge = Math.hypot(Q, B);
             ge < r.radius * 2.2 && ge > 0.45 && (le += Q / ge * 2.35 * v, ce += B / ge * 2.35 * v);
           }
@@ -3434,22 +3466,33 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
       });
       if (fe.current === 10) {
         let lv10Dragon = he.find((e0) => e0 && e0.isBoss && e0.bossVariant === "demon_dragon" && !e0.defeated);
+        let _sealRoleMult = (rt.current === "online" && coopMatchModeRef.current !== "duel1v1") ? getHeroCoopRole(de.current).sealChargeMult : 1;
         for (let sIdx = 0; sIdx < arenaSeals.length; sIdx++) {
           let seal = arenaSeals[sIdx];
           if (!seal || !seal.root) continue;
           if (seal.crystal) {
-            seal.crystal.rotation.y += v * (seal.lit ? 3.2 : 1.1);
-            seal.crystal.position.y = 3.25 + Math.sin(oe * (seal.lit ? 3.8 : 2.0) + sIdx) * 0.16;
+            seal.crystal.rotation.y += v * (seal.lit ? 3.2 : (1.1 + seal.chargeProgress * 3.0));
+            seal.crystal.position.y = 3.25 + Math.sin(oe * (seal.lit ? 3.8 : 2.2) + sIdx) * (seal.lit ? 0.16 : 0.22);
           }
           let sRing = seal.ring || seal.runeRing;
-          if (sRing) sRing.rotation.z += v * (seal.lit ? 2.6 : 0.7);
+          if (sRing) {
+            sRing.rotation.z += v * (seal.lit ? 2.6 : (0.85 + seal.chargeProgress * 2.8));
+            let ringPulse = seal.lit ? 1.05 : (1.0 + seal.chargeProgress * 0.36 + Math.sin(oe * 5.5 + sIdx) * 0.08);
+            sRing.scale.setScalar(ringPulse);
+          }
           if (_e && !seal.lit) {
             let sd = Math.hypot(le - seal.x, ce - seal.z);
-            if (sd <= 2.75 && Math.abs(_t - seal.root.position.y) < 3.0) {
-              seal.chargeProgress += v / 0.85;
+            if (sd <= 2.95 && Math.abs(_t - seal.root.position.y) < 3.0) {
+              let prevPct = Math.floor(seal.chargeProgress * 2);
+              seal.chargeProgress += (v / 0.85) * _sealRoleMult;
+              let nextPct = Math.floor(seal.chargeProgress * 2);
+              if (nextPct > prevPct && seal.chargeProgress < 1) {
+                ka(seal.x, seal.z, 3.2, 0x38bdf8, 0.32);
+                il("MENYEGEL 50%...", seal.x, seal.root.position.y + 2.6, seal.z, "#38bdf8");
+              }
               if (seal.chargeProgress >= 1) _lightArenaSeal(seal);
             } else {
-              seal.chargeProgress = Math.max(0, seal.chargeProgress - v * 0.5);
+              seal.chargeProgress = Math.max(0, seal.chargeProgress - v * 0.45);
             }
           }
           if (seal.tetherMesh) {
@@ -3662,13 +3705,15 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
               }
               if (r.flightTimer <= 0) {
                 r.flightState = "swoop_telegraph";
-                r.flightTimer = 1.1;
+                r.flightTimer = 1.25;
                 r.swoopStartX = D;
                 r.swoopStartZ = F;
                 r.swoopTargetX = Oe;
                 r.swoopTargetZ = Ke;
                 Be.playDragonRoar();
-                er(Oe, Ke, 4.2, 1.1, isIceDrg ? 0x38bdf8 : 0xf43f5e, r.enraged ? 2 : 1, true, isIceDrg ? "frost" : "inferno", 2.8);
+                ka(Oe, Ke, 4.8, isIceDrg ? 0x38bdf8 : 0xf43f5e, 0.55);
+                er(Oe, Ke, 4.4, 1.25, isIceDrg ? 0x38bdf8 : 0xf43f5e, r.enraged ? 2 : 1, true, isIceDrg ? "frost" : "inferno", 2.8);
+                at.current.onEventMessage(isIceDrg ? "AWAS! Naga Es menukik — segera Dash menjauh dari lingkaran target!" : "AWAS! Naga Iblis menukik — hindari zona merah di tanah!");
               }
             } else if (r.flightState === "swoop_telegraph") {
               r.flightTimer -= v;
@@ -3760,10 +3805,11 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
             let Sa = -1.6 * Na;
             r.armLeftPivot.rotation.x = Sa, r.armRightPivot.rotation.x = Sa;
           }
-          if (r.jawPivot && (r.jawPivot.rotation.x = 0.15 + Na * 0.4), r.pendingSkill === "slam") {
-            let Sa = r.isBoss ? 6 : r.archetype === "juggernaut" ? 5 : 4.2;
-            r.telegraphMesh.visible = true, r.telegraphMesh.scale.setScalar(0.8 + Na * (Sa - 0.8)), r.telegraphMat.opacity = 0.4 + Na * 0.55;
-          } else r.telegraphMesh.visible = true, r.telegraphMesh.scale.setScalar(1.1 + Math.sin(Na * 14) * 0.28), r.telegraphMat.opacity = 0.76;
+          if (r.jawPivot && (r.jawPivot.rotation.x = 0.15 + Na * 0.4), r.pendingSkill === "slam" || r.pendingSkill === "shock_nova" || r.pendingSkill === "blizzard_nova" || r.pendingSkill === "inferno_ring" || r.pendingSkill === "root_quake" || r.pendingSkill === "abyss_vortex") {
+            let Sa = r.pendingSkill === "slam" ? (r.isBoss ? 6.2 : r.archetype === "juggernaut" ? 5 : 4.2) : (r.isBoss ? 5.8 : 4.4);
+            let pulse = Na > 0.7 ? (1 + Math.sin(oe * 42) * 0.06) : 1;
+            r.telegraphMesh.visible = true, r.telegraphMesh.scale.setScalar((0.8 + Na * (Sa - 0.8)) * pulse), r.telegraphMat.opacity = Math.min(0.96, 0.44 + Na * 0.52);
+          } else r.telegraphMesh.visible = true, r.telegraphMesh.scale.setScalar(1.15 + Math.sin(Na * 16) * 0.32), r.telegraphMat.opacity = 0.82;
           if (r.castingTimer <= 0) {
             let Sa = r.pendingSkill;
             r.pendingSkill = null, r.telegraphMesh.visible = false;
@@ -4204,6 +4250,7 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
       try {
       _frameIdx++;
       let v = Math.min(aw.getDelta(), 0.05), we = aw.getElapsedTime(), _e = gt === "playing" && !oe, pt = cn[fe.current] || cn[1], Fe = pt.biomeId, vt = W.current, ft = pe.current, De = _e && Tn > 0, bt = _e && ii > 0, et = Ue.current;
+      _hitstopCd = Math.max(0, _hitstopCd - v);
       if (!oe) if (Jl > 0) Jl = Math.max(0, Jl - v);
       else for (h0 = Math.min(0.1, h0 + v); h0 >= U1; ) U3(U1), h0 -= U1;
       if (rt.current === "online" && _e && fi.isPlaceholderMode()) {
@@ -4474,6 +4521,12 @@ function SS() {
   let [armory, setArmory] = React.useState(() => loadArmoryState()), armoryRef = React.useRef(armory);
   armoryRef.current = armory;
   let [showEquipment, setShowEquipment] = React.useState(false), [showShop, setShowShop] = React.useState(false), [shopInitialTab, setShopInitialTab] = React.useState("character"), [shopFeedback, setShopFeedback] = React.useState(null), shopFeedbackTimerRef = React.useRef(null);
+  let [showMissionsModal, setShowMissionsModal] = React.useState(false), [showBackupModal, setShowBackupModal] = React.useState(false);
+  let [dailyMissions, setDailyMissions] = React.useState(() => loadDailyMissions()), dailyMissionsRef = React.useRef(dailyMissions);
+  dailyMissionsRef.current = dailyMissions;
+  let [playerRecords, setPlayerRecords] = React.useState(() => loadPlayerRecords()), playerRecordsRef = React.useRef(playerRecords);
+  playerRecordsRef.current = playerRecords;
+  let [quickGuideDismissed, setQuickGuideDismissed] = React.useState(() => loadQuickGuideDismissed());
   let sealStatesRef = React.useRef([false, false, false, false]), coopMatchSettledRef = React.useRef(false);
   let [profileReady, setProfileReady] = React.useState(() => hasSavedPlayerProfile()), [selectedMode, setSelectedMode] = React.useState("solo"), [coopMatchMode, setCoopMatchMode] = React.useState("coop3");
   let [u, h] = React.useState(() => wU()), [camSens, setCamSens] = React.useState(() => loadCameraSensitivity()), [p, f] = React.useState(false), [m, M] = React.useState(false), [w, x] = React.useState(false), [d, g] = React.useState(() => vU()), [S, E] = React.useState("disconnected"), [C, A] = React.useState(null), [b, _] = React.useState(null), [N, k] = React.useState(null), [V, te] = React.useState(null), [q, H] = React.useState(null), [se, O] = React.useState(() => ES() ? "joystick" : "desktopDock"), Z = React.useRef({ widgetId: null, startX: 0, startY: 0, origOffsetX: 0, origOffsetY: 0 }), [z, Y] = React.useState(() => {
@@ -4482,7 +4535,7 @@ function SS() {
     let initPetId = initArm.selectedPet || STARTER_PET_ID;
     let initWeaponId = initArm.equippedWeapon || STARTER_WEAPON_ID;
     let xe = bo(initCharId, re.characters[initCharId]), Le = cn[1], initMaxHp = xe.maxHealth + initMods.maxHealthBonus;
-    return { status: "menu", selectedCharacter: initCharId, selectedPet: initPetId, selectedLevel: 1, charLevel: re.characters[initCharId].level, petLevel: re.pets[initPetId].level, aetherCrystals: re.aetherCrystals, relicShards: initArm.relicShards, earnedXpThisRun: 0, earnedCrystalsThisRun: 0, earnedShardsThisRun: 0, health: initMaxHp, maxHealth: initMaxHp, mana: 100, maxMana: 100, relicsCollected: 0, totalRelics: Le.relicTarget, collectedIds: [], defeatedCount: 0, bossDefeatedCount: 0, bossDefeated: false, sealsLit: 0, sealTarget: 0, dragonEggSpawned: false, dragonEggCollected: false, equippedWeapon: initWeaponId, attackCooldownRatio: 0, attackChainStep: 0, portalAwakened: false, elapsedSeconds: 0, bestTimesByLevel: y.bestTimesByLevel, completedLevels: y.completedLevels, dashCooldownRatio: 0, weaponSkillCooldownRatio: 0, skillCooldownRatio: 0, shieldCooldownRatio: 0, aegisSecondsLeft: 0, aegisMaxSeconds: 0, shieldHp: 0, shieldMaxHp: 0, shieldRatio: 0, petCooldownRatio: 0, comboCount: 0, comboTimerRatio: 0, ultiCharge: 0, ultiCooldownSec: 0, ultiCooldownRatio: 0, speedBoostActive: false, aegisShieldActive: false, dragonFlightActive: false, witchFlightActive: false, vaelUltiMode: bU(), undeadCount: 0, poisoned: false, rooted: false, burned: false, cursed: false, chilled: false, onIce: false, nearCampfire: false, inBlizzard: false, inSkyAltar: false, runeSwitchActivated: false, objectivePrompt: null, graphicsQuality: xU(), coopMode: "offline", coopMatchMode: "coop3", coopRoomCode: null, coopPlayers: [], duelResult: null, duelRound: 1, duelScores: {}, downed: false, bleedoutSec: 0, nearbyDownedAlly: null, minimap: null, floatingPopups: [], nearestTarget: { label: Ul[0].name, distanceMeters: 34, bearingDeg: 0, colorHex: Ul[0].colorHex }, eventBanner: null, muted: false, webglLost: false, webglUnsupported: false };
+    return { status: "menu", selectedCharacter: initCharId, selectedPet: initPetId, selectedLevel: 1, charLevel: re.characters[initCharId].level, petLevel: re.pets[initPetId].level, aetherCrystals: re.aetherCrystals, relicShards: initArm.relicShards, earnedXpThisRun: 0, earnedCrystalsThisRun: 0, earnedShardsThisRun: 0, isNewRecordThisRun: false, health: initMaxHp, maxHealth: initMaxHp, mana: 100, maxMana: 100, relicsCollected: 0, totalRelics: Le.relicTarget, collectedIds: [], defeatedCount: 0, bossDefeatedCount: 0, bossDefeated: false, sealsLit: 0, sealTarget: 0, dragonEggSpawned: false, dragonEggCollected: false, equippedWeapon: initWeaponId, attackCooldownRatio: 0, attackChainStep: 0, portalAwakened: false, elapsedSeconds: 0, bestTimesByLevel: y.bestTimesByLevel, completedLevels: y.completedLevels, dashCooldownRatio: 0, weaponSkillCooldownRatio: 0, skillCooldownRatio: 0, shieldCooldownRatio: 0, aegisSecondsLeft: 0, aegisMaxSeconds: 0, shieldHp: 0, shieldMaxHp: 0, shieldRatio: 0, petCooldownRatio: 0, comboCount: 0, comboTimerRatio: 0, ultiCharge: 0, ultiCooldownSec: 0, ultiCooldownRatio: 0, speedBoostActive: false, aegisShieldActive: false, dragonFlightActive: false, witchFlightActive: false, vaelUltiMode: bU(), undeadCount: 0, poisoned: false, rooted: false, burned: false, cursed: false, chilled: false, onIce: false, nearCampfire: false, inBlizzard: false, inSkyAltar: false, runeSwitchActivated: false, objectivePrompt: null, graphicsQuality: xU(), coopMode: "offline", coopMatchMode: "coop3", coopRoomCode: null, coopPlayers: [], duelResult: null, duelRound: 1, duelScores: {}, downed: false, bleedoutSec: 0, nearbyDownedAlly: null, minimap: null, floatingPopups: [], nearestTarget: { label: Ul[0].name, distanceMeters: 34, bearingDeg: 0, colorHex: Ul[0].colorHex }, eventBanner: null, muted: false, webglLost: false, webglUnsupported: false };
   }), $ = React.useRef(z);
   $.current = z;
   let equipMods = React.useMemo(() => getEquipmentModifiers(armory.equipped, armory.passives), [armory.equipped, armory.passives]);
@@ -4490,20 +4543,27 @@ function SS() {
   equipModsRef.current = equipMods;
   let ie = React.useMemo(() => {
     let base = bo(z.selectedCharacter, s.characters[z.selectedCharacter]);
+    let inCoop3 = z.coopMode === "online" && z.coopMatchMode !== "duel1v1";
+    let role = getHeroCoopRole(z.selectedCharacter);
+    let moveMult = equipMods.moveSpeedMult * (inCoop3 ? role.moveSpeedMult : 1);
+    let radiusMult = equipMods.skillRadiusMult * (inCoop3 ? role.skillRadiusMult : 1);
     return {
       ...base,
       maxHealth: base.maxHealth + equipMods.maxHealthBonus,
       shieldHpBonus: equipMods.shieldHpBonus || 0,
-      moveSpeed: Number((base.moveSpeed * equipMods.moveSpeedMult).toFixed(2)),
+      shieldDurMult: inCoop3 ? role.shieldDurMult : 1,
+      coopManaRegenBonus: inCoop3 ? role.manaRegenBonus : 0,
+      coopRoleId: role.id,
+      moveSpeed: Number((base.moveSpeed * moveMult).toFixed(2)),
       weaponDamageBonus: base.weaponDamageBonus + equipMods.weaponDamageBonus,
       dashCooldown: Math.max(0.85, Number((base.dashCooldown * equipMods.dashCooldownMult).toFixed(2))),
       skillCooldown: Math.max(4.5, Number((base.skillCooldown * equipMods.skillCooldownMult).toFixed(2))),
       skillDamageMult: Number((base.skillDamageMult + equipMods.skillDamageBonus).toFixed(3)),
       orbMagnetRadius: Number((base.orbMagnetRadius + equipMods.orbMagnetBonus).toFixed(2)),
-      skillRadiusMult: equipMods.skillRadiusMult,
+      skillRadiusMult: Number(radiusMult.toFixed(3)),
       interactRangeBonus: equipMods.interactRangeBonus
     };
-  }, [z.selectedCharacter, s.characters, equipMods]), de = React.useMemo(() => {
+  }, [z.selectedCharacter, z.coopMode, z.coopMatchMode, s.characters, equipMods]), de = React.useMemo(() => {
     let base = cd(z.selectedPet, s.pets[z.selectedPet]);
     return {
       ...base,
@@ -4517,6 +4577,8 @@ function SS() {
   }, [armory]), React.useEffect(() => {
     TU(u);
   }, [u]);
+  let achievementBadges = React.useMemo(() => evaluateAchievementBadges(playerRecords, armory), [playerRecords, armory]);
+  let unclaimedMissionsCount = React.useMemo(() => (dailyMissions?.missions || []).filter((it) => it.progress >= it.target && !it.claimed).length, [dailyMissions]);
   let Se = React.useCallback((y) => {
     e.current && window.clearTimeout(e.current), Y((re) => ({ ...re, eventBanner: y })), e.current = window.setTimeout(() => {
       Y((re) => ({ ...re, eventBanner: null }));
@@ -4550,6 +4612,142 @@ function SS() {
     Y((prev) => ({ ...prev, relicShards: next.relicShards, earnedShardsThisRun: prev.earnedShardsThisRun + gained }));
     return gained;
   }, [commitArmory]);
+  let recordDailyEvent = React.useCallback((eventType, amount = 1) => {
+    let res = advanceDailyMissions(dailyMissionsRef.current, eventType, amount);
+    if (!res.changed) return;
+    dailyMissionsRef.current = res.state;
+    setDailyMissions(res.state);
+    saveDailyMissions(res.state);
+    if (res.newlyCompleted.length > 0) {
+      Se(`Misi Harian selesai: ${res.newlyCompleted[0].title}! Klaim hadiah di menu Misi.`);
+    }
+  }, [Se]);
+  let updatePlayerRecords = React.useCallback((mutator) => {
+    let cur = playerRecordsRef.current;
+    let next = typeof mutator === "function" ? mutator(cur) : cur;
+    if (!next) return cur;
+    playerRecordsRef.current = next;
+    setPlayerRecords(next);
+    savePlayerRecords(next);
+    return next;
+  }, []);
+  let handleClaimDailyMission = React.useCallback((missionId) => {
+    let res = claimDailyMissionReward(dailyMissionsRef.current, missionId);
+    if (!res.claimed || !res.reward) return;
+    dailyMissionsRef.current = res.state;
+    setDailyMissions(res.state);
+    saveDailyMissions(res.state);
+    let rw = res.reward;
+    let curArm = armoryRef.current;
+    let nextArm = commitArmory({ ...curArm, relicShards: curArm.relicShards + rw.shards });
+    let curProg = c.current;
+    let nextProg = { ...curProg, aetherCrystals: curProg.aetherCrystals + rw.crystals };
+    c.current = nextProg;
+    l(nextProg);
+    Y((prev) => ({ ...prev, relicShards: nextArm.relicShards, aetherCrystals: nextProg.aetherCrystals }));
+    t.current?.triggerUpgradeSound?.();
+    Se(`Hadiah Misi diklaim: +${formatShards(rw.shards)} Shards & +${rw.crystals} Aether!`);
+  }, [commitArmory, Se]);
+  let handleDismissQuickGuide = React.useCallback(() => {
+    setQuickGuideDismissed(true);
+    saveQuickGuideDismissed(true);
+  }, []);
+  let handleExportSaveCode = React.useCallback(() => {
+    return encodeSaveBackupCode({
+      playerName: d,
+      progress: { completedLevels: $.current.completedLevels, bestTimesByLevel: $.current.bestTimesByLevel },
+      progression: c.current,
+      armory: armoryRef.current,
+      uiLayout: u,
+      vaelUltiMode: $.current.vaelUltiMode,
+      graphicsQuality: $.current.graphicsQuality,
+      cameraSensitivity: camSens,
+      dailyMissions: dailyMissionsRef.current,
+      records: playerRecordsRef.current
+    });
+  }, [d, u, camSens]);
+  let handleImportSaveCode = React.useCallback((rawCode) => {
+    let decoded = decodeSaveBackupCode(rawCode);
+    if (!decoded.ok) return { ok: false, error: decoded.error };
+    let applied = applyImportedSaveBundle(decoded.data);
+    c.current = applied.progression;
+    l(applied.progression);
+    armoryRef.current = applied.armory;
+    setArmory(applied.armory);
+    h(applied.uiLayout);
+    g(applied.playerName);
+    setProfileReady(Boolean(applied.playerName));
+    setCamSens(applied.cameraSensitivity);
+    dailyMissionsRef.current = applied.dailyMissions;
+    setDailyMissions(applied.dailyMissions);
+    playerRecordsRef.current = applied.records;
+    setPlayerRecords(applied.records);
+    let mods = getEquipmentModifiers(applied.armory.equipped, applied.armory.passives);
+    let chId = applied.armory.selectedCharacter || STARTER_CHARACTER_ID;
+    let ptId = applied.armory.selectedPet || STARTER_PET_ID;
+    let wpId = applied.armory.equippedWeapon || STARTER_WEAPON_ID;
+    let chStats = bo(chId, applied.progression.characters[chId]);
+    let maxHp = chStats.maxHealth + mods.maxHealthBonus;
+    Y((prev) => ({
+      ...prev,
+      selectedCharacter: chId,
+      selectedPet: ptId,
+      equippedWeapon: wpId,
+      charLevel: applied.progression.characters[chId].level,
+      petLevel: applied.progression.pets[ptId].level,
+      aetherCrystals: applied.progression.aetherCrystals,
+      relicShards: applied.armory.relicShards,
+      completedLevels: applied.progress.completedLevels,
+      bestTimesByLevel: applied.progress.bestTimesByLevel,
+      vaelUltiMode: applied.vaelUltiMode,
+      graphicsQuality: applied.graphicsQuality,
+      maxHealth: maxHp,
+      health: maxHp
+    }));
+    t.current?.triggerLevelUpCelebration?.();
+    Se("Backup berhasil dipulihkan! Semua progres & item telah dimuat.");
+    return { ok: true };
+  }, [Se]);
+  let handleSafeResetSave = React.useCallback(() => {
+    let fresh = resetAllSavedDataSafe();
+    c.current = fresh.progression;
+    l(fresh.progression);
+    armoryRef.current = fresh.armory;
+    setArmory(fresh.armory);
+    h(fresh.uiLayout);
+    g(fresh.playerName);
+    setProfileReady(false);
+    setCamSens(fresh.cameraSensitivity);
+    dailyMissionsRef.current = fresh.dailyMissions;
+    setDailyMissions(fresh.dailyMissions);
+    playerRecordsRef.current = fresh.records;
+    setPlayerRecords(fresh.records);
+    setQuickGuideDismissed(false);
+    let mods = getEquipmentModifiers(fresh.armory.equipped, fresh.armory.passives);
+    let chStats = bo(STARTER_CHARACTER_ID, fresh.progression.characters[STARTER_CHARACTER_ID]);
+    let maxHp = chStats.maxHealth + mods.maxHealthBonus;
+    Y((prev) => ({
+      ...prev,
+      status: "menu",
+      selectedCharacter: STARTER_CHARACTER_ID,
+      selectedPet: STARTER_PET_ID,
+      equippedWeapon: STARTER_WEAPON_ID,
+      selectedLevel: 1,
+      charLevel: 1,
+      petLevel: 1,
+      aetherCrystals: fresh.progression.aetherCrystals,
+      relicShards: fresh.armory.relicShards,
+      completedLevels: [],
+      bestTimesByLevel: {},
+      vaelUltiMode: fresh.vaelUltiMode,
+      graphicsQuality: fresh.graphicsQuality,
+      maxHealth: maxHp,
+      health: maxHp,
+      isNewRecordThisRun: false
+    }));
+    setShowBackupModal(false);
+    Se("Data simpanan telah direset bersih ke awal.");
+  }, [Se]);
   let handleEquipItem = React.useCallback((slot, itemId) => {
     let item = EQUIPMENT_ITEMS[itemId];
     if (!item || item.slot !== slot) return;
@@ -4570,10 +4768,11 @@ function SS() {
       health: prev.status === "playing" ? Math.min(nextMaxHp, prev.health) : nextMaxHp
     }));
     t.current?.triggerUpgradeSound?.();
+    recordDailyEvent("gear_action", 1);
     let msg = `Perlengkapan dipasang: ${item.name}`;
     Se(msg);
     flashShopFeedback(msg, "success");
-  }, [Se, flashShopFeedback, commitArmory]);
+  }, [Se, flashShopFeedback, commitArmory, recordDailyEvent]);
   let handleBuyEquipmentItem = React.useCallback((itemId) => {
     let item = EQUIPMENT_ITEMS[itemId];
     if (!item) return;
@@ -4604,10 +4803,11 @@ function SS() {
       health: prev.status === "playing" ? Math.min(nextMaxHp, prev.health) : nextMaxHp
     }));
     t.current?.triggerUpgradeSound?.();
+    recordDailyEvent("gear_action", 1);
     let msg = `Berhasil membeli & memasang ${item.name}!`;
     Se(msg);
     flashShopFeedback(msg, "success");
-  }, [handleEquipItem, Se, flashShopFeedback, commitArmory]);
+  }, [handleEquipItem, Se, flashShopFeedback, commitArmory, recordDailyEvent]);
   let handleBuyPassiveUpgrade = React.useCallback((passiveId) => {
     let passive = SHOP_PASSIVES.find((it) => it.id === passiveId);
     if (!passive) return;
@@ -4628,10 +4828,11 @@ function SS() {
     });
     Y((prev) => ({ ...prev, relicShards: next.relicShards }));
     t.current?.triggerUpgradeSound?.();
+    recordDailyEvent("gear_action", 1);
     let msg = `${passive.name} meningkat ke Lv.${lv + 1}!`;
     Se(msg);
     flashShopFeedback(msg, "success");
-  }, [Se, flashShopFeedback, commitArmory]);
+  }, [Se, flashShopFeedback, commitArmory, recordDailyEvent]);
   let handleBuyUnlock = React.useCallback((kind, id) => {
     let cur = armoryRef.current;
     if (kind === "character") {
@@ -4658,6 +4859,7 @@ function SS() {
       let re = c.current.characters[id], ve = bo(id, re), maxHp = ve.maxHealth + (equipModsRef.current?.maxHealthBonus || 0);
       Y((prev) => ({ ...prev, relicShards: next.relicShards, selectedCharacter: id, charLevel: re.level, health: prev.status === "playing" ? Math.min(maxHp, prev.health) : maxHp, maxHealth: maxHp }));
       t.current?.triggerUpgradeSound?.();
+      recordDailyEvent("gear_action", 1);
       let msg = `Karakter ${ch.name} berhasil dibuka & dipakai!`;
       Se(msg);
       flashShopFeedback(msg, "success");
@@ -4693,6 +4895,7 @@ function SS() {
       let re = c.current.pets[id];
       Y((prev) => ({ ...prev, relicShards: next.relicShards, selectedPet: id, petLevel: re.level }));
       t.current?.triggerUpgradeSound?.();
+      recordDailyEvent("gear_action", 1);
       let msg = `Pet ${pet.name} berhasil dibuka & dipasang!`;
       Se(msg);
       flashShopFeedback(msg, "success");
@@ -4720,11 +4923,12 @@ function SS() {
       let next = commitArmory({ ...cur, relicShards: cur.relicShards - cost, ownedWeapons: [...cur.ownedWeapons, id], equippedWeapon: id });
       Y((prev) => ({ ...prev, relicShards: next.relicShards, equippedWeapon: id }));
       t.current?.triggerUpgradeSound?.();
+      recordDailyEvent("gear_action", 1);
       let msg = `Senjata ${wp.name} berhasil dibuka & dipasang!`;
       Se(msg);
       flashShopFeedback(msg, "success");
     }
-  }, [Se, flashShopFeedback, commitArmory]);
+  }, [Se, flashShopFeedback, commitArmory, recordDailyEvent]);
   let handleHatchDragonEgg = React.useCallback(() => {
     let cur = armoryRef.current;
     if (cur.dragonEggState !== "egg") {
@@ -4738,10 +4942,12 @@ function SS() {
     let petProg = c.current.pets.baby_dragon || { level: 1 };
     Y((prev) => ({ ...prev, selectedPet: "baby_dragon", petLevel: petProg.level }));
     t.current?.triggerLevelUpCelebration?.();
+    recordDailyEvent("gear_action", 1);
+    updatePlayerRecords((r0) => ({ ...r0, babyDragonHatched: true }));
     let msg = "Selamat! Telur Naga menetas menjadi Pet Naga Kecil & langsung dipasang!";
     Se(msg);
     flashShopFeedback(msg, "success");
-  }, [Se, flashShopFeedback, commitArmory]);
+  }, [Se, flashShopFeedback, commitArmory, recordDailyEvent, updatePlayerRecords]);
   React.useEffect(() => {
     let y = null, re = null, ve = () => {
       let Lt = window.visualViewport?.height ?? window.innerHeight;
@@ -4752,10 +4958,10 @@ function SS() {
       ve(), y !== null && window.clearTimeout(y), re !== null && window.clearTimeout(re), y = window.setTimeout(ve, 90), re = window.setTimeout(ve, 280);
     }, Le = () => {
       let Lt = document;
-      o(!!(Lt.fullscreenElement || Lt.webkitFullscreenElement)), xe();
+      o(!!(Lt.fullscreenElement || Lt.webkitFullscreenElement || Lt.mozFullScreenElement || Lt.msFullscreenElement)), xe();
     };
-    return ve(), Le(), window.addEventListener("resize", ve), window.addEventListener("orientationchange", xe), window.visualViewport?.addEventListener("resize", ve), document.addEventListener("fullscreenchange", Le), document.addEventListener("webkitfullscreenchange", Le), () => {
-      window.removeEventListener("resize", ve), window.removeEventListener("orientationchange", xe), window.visualViewport?.removeEventListener("resize", ve), document.removeEventListener("fullscreenchange", Le), document.removeEventListener("webkitfullscreenchange", Le), y !== null && window.clearTimeout(y), re !== null && window.clearTimeout(re), e.current && window.clearTimeout(e.current), shopFeedbackTimerRef.current && window.clearTimeout(shopFeedbackTimerRef.current);
+    return ve(), Le(), window.addEventListener("resize", ve), window.addEventListener("orientationchange", xe), window.visualViewport?.addEventListener("resize", ve), document.addEventListener("fullscreenchange", Le), document.addEventListener("webkitfullscreenchange", Le), document.addEventListener("mozfullscreenchange", Le), document.addEventListener("MSFullscreenChange", Le), () => {
+      window.removeEventListener("resize", ve), window.removeEventListener("orientationchange", xe), window.visualViewport?.removeEventListener("resize", ve), document.removeEventListener("fullscreenchange", Le), document.removeEventListener("webkitfullscreenchange", Le), document.removeEventListener("mozfullscreenchange", Le), document.removeEventListener("MSFullscreenChange", Le), y !== null && window.clearTimeout(y), re !== null && window.clearTimeout(re), e.current && window.clearTimeout(e.current), shopFeedbackTimerRef.current && window.clearTimeout(shopFeedbackTimerRef.current);
     };
   }, []);
   let W = React.useCallback((y, re, ve, xe) => {
@@ -4841,6 +5047,8 @@ function SS() {
   }, []), closeAllBlockingModals = React.useCallback(() => {
     setShowEquipment(false);
     setShowShop(false);
+    setShowMissionsModal(false);
+    setShowBackupModal(false);
     M(false);
     x(false);
     f(false);
@@ -4872,7 +5080,7 @@ function SS() {
     closeAllBlockingModals();
     if (nextStatus === "victory") {
       let Lt = (payload && typeof payload.levelId === "number" ? payload.levelId : na.selectedLevel) || na.selectedLevel;
-      let Tt = na.bestTimesByLevel[Lt], Fa = Tt === void 0 ? na.elapsedSeconds : Math.min(Tt, na.elapsedSeconds), Ua = { ...na.bestTimesByLevel, [Lt]: Fa }, isFirstClear = !na.completedLevels.includes(Lt), pn = isFirstClear ? [...na.completedLevels, Lt] : na.completedLevels;
+      let Tt = na.bestTimesByLevel[Lt], isNewRecord = Tt === void 0 || na.elapsedSeconds < Tt, Fa = Tt === void 0 ? na.elapsedSeconds : Math.min(Tt, na.elapsedSeconds), Ua = { ...na.bestTimesByLevel, [Lt]: Fa }, isFirstClear = !na.completedLevels.includes(Lt), pn = isFirstClear ? [...na.completedLevels, Lt] : na.completedLevels;
       let rw = getLevelShardRewards(Lt);
       let teamBonus = Math.round(rw.victoryBase * rw.coopTeamBonusMult) + (isFirstClear ? rw.firstClearBonus : 0);
       let relCount = Array.isArray(payload?.collectedRelics) ? payload.collectedRelics.length : na.relicsCollected;
@@ -4885,21 +5093,32 @@ function SS() {
       if (Lt === 10 && (payload?.dragonEggCollected || na.dragonEggCollected) && armoryRef.current.dragonEggState !== "hatched") {
         commitArmory({ ...armoryRef.current, dragonEggState: "egg" });
       }
-      $.current = { ...na, status: "victory", completedLevels: pn, bestTimesByLevel: Ua };
+      $.current = { ...na, status: "victory", isNewRecordThisRun: isNewRecord, completedLevels: pn, bestTimesByLevel: Ua };
       u3({ completedLevels: pn, bestTimesByLevel: Ua });
       W(na.selectedCharacter, na.selectedPet, 125 + Lt * 50, 60 + Lt * 28);
-      Y((jn) => ({ ...jn, status: "victory", completedLevels: pn, bestTimesByLevel: Ua, coopPlayers: Array.isArray(payload?.players) ? payload.players : jn.coopPlayers, nearbyDownedAlly: null, eventBanner: `Co-op Selesai! +${formatShards(gainedCoopShards)} Relic Shards (Bonus Mabar)` }));
+      recordDailyEvent("level_clear", 1);
+      recordDailyEvent("coop_clear", 1);
+      updatePlayerRecords((r0) => {
+        let faster = na.elapsedSeconds > 1 && (r0.fastestClearSec === null || na.elapsedSeconds < r0.fastestClearSec);
+        return {
+          ...r0,
+          coopClears: r0.coopClears + 1,
+          fastestClearSec: faster ? Number(na.elapsedSeconds.toFixed(1)) : r0.fastestClearSec,
+          fastestClearLevel: faster ? Lt : r0.fastestClearLevel
+        };
+      });
+      Y((jn) => ({ ...jn, status: "victory", isNewRecordThisRun: isNewRecord, completedLevels: pn, bestTimesByLevel: Ua, coopPlayers: Array.isArray(payload?.players) ? payload.players : jn.coopPlayers, nearbyDownedAlly: null, eventBanner: `Co-op Selesai! +${formatShards(gainedCoopShards)} Relic Shards (Bonus Mabar)` }));
       return true;
     }
     $.current = { ...na, status: "gameover" };
     Y((Lt) => ({ ...Lt, status: "gameover", coopPlayers: Array.isArray(payload?.players) ? payload.players : Lt.coopPlayers, nearbyDownedAlly: null, eventBanner: "Seluruh tim tumbang! Pertarungan selesai." }));
     return true;
-  }, [W, awardRelicShards, commitArmory, closeAllBlockingModals]), qt = React.useCallback((y, re) => {
+  }, [W, awardRelicShards, commitArmory, closeAllBlockingModals, recordDailyEvent, updatePlayerRecords]), qt = React.useCallback((y, re) => {
     closeAllBlockingModals();
     sealStatesRef.current = [false, false, false, false];
     coopMatchSettledRef.current = false;
     let ve = s.characters[y], xe = s.pets[z.selectedPet], Le = bo(y, ve), Lt = cn[re], eqHp = Le.maxHealth + (equipModsRef.current?.maxHealthBonus || 0);
-    Y((na) => ({ ...na, status: "briefing", selectedCharacter: y, selectedLevel: re, charLevel: ve.level, petLevel: xe.level, earnedXpThisRun: 0, earnedCrystalsThisRun: 0, earnedShardsThisRun: 0, health: eqHp, maxHealth: eqHp, mana: 100, maxMana: 100, relicsCollected: 0, totalRelics: Lt.relicTarget, collectedIds: [], defeatedCount: 0, bossDefeatedCount: 0, bossDefeated: false, sealsLit: 0, sealTarget: Lt.sealTarget || 0, dragonEggSpawned: false, dragonEggCollected: false, portalAwakened: false, elapsedSeconds: 0, dashCooldownRatio: 0, weaponSkillCooldownRatio: 0, skillCooldownRatio: 0, shieldCooldownRatio: 0, aegisSecondsLeft: 0, petCooldownRatio: 0, comboCount: 0, comboTimerRatio: 0, ultiCharge: 0, ultiCooldownSec: 0, ultiCooldownRatio: 0, attackCooldownRatio: 0, attackChainStep: 0, speedBoostActive: false, aegisShieldActive: false, dragonFlightActive: false, witchFlightActive: false, undeadCount: 0, poisoned: false, rooted: false, burned: false, cursed: false, chilled: false, onIce: false, nearCampfire: false, inBlizzard: false, inSkyAltar: false, downed: false, bleedoutSec: 0, nearbyDownedAlly: null, floatingPopups: [], eventBanner: null }));
+    Y((na) => ({ ...na, status: "briefing", isNewRecordThisRun: false, selectedCharacter: y, selectedLevel: re, charLevel: ve.level, petLevel: xe.level, earnedXpThisRun: 0, earnedCrystalsThisRun: 0, earnedShardsThisRun: 0, health: eqHp, maxHealth: eqHp, mana: 100, maxMana: 100, relicsCollected: 0, totalRelics: Lt.relicTarget, collectedIds: [], defeatedCount: 0, bossDefeatedCount: 0, bossDefeated: false, sealsLit: 0, sealTarget: Lt.sealTarget || 0, dragonEggSpawned: false, dragonEggCollected: false, portalAwakened: false, elapsedSeconds: 0, dashCooldownRatio: 0, weaponSkillCooldownRatio: 0, skillCooldownRatio: 0, shieldCooldownRatio: 0, aegisSecondsLeft: 0, petCooldownRatio: 0, comboCount: 0, comboTimerRatio: 0, ultiCharge: 0, ultiCooldownSec: 0, ultiCooldownRatio: 0, attackCooldownRatio: 0, attackChainStep: 0, speedBoostActive: false, aegisShieldActive: false, dragonFlightActive: false, witchFlightActive: false, undeadCount: 0, poisoned: false, rooted: false, burned: false, cursed: false, chilled: false, onIce: false, nearCampfire: false, inBlizzard: false, inSkyAltar: false, downed: false, bleedoutSec: 0, nearbyDownedAlly: null, floatingPopups: [], eventBanner: null }));
   }, [s.characters, s.pets, z.selectedPet, closeAllBlockingModals]), jt = React.useCallback(() => {
     closeAllBlockingModals();
     sealStatesRef.current = [false, false, false, false];
@@ -4916,6 +5135,12 @@ function SS() {
     closeAllBlockingModals();
     Y((y) => ({ ...y, coopMode: "offline", coopRoomCode: null, coopPlayers: [], downed: false, bleedoutSec: 0, nearbyDownedAlly: null })), qt(z.selectedCharacter, z.selectedLevel);
   }, [z.selectedCharacter, z.selectedLevel, qt, closeAllBlockingModals]), at = React.useCallback(() => {
+    if ($.current.coopMode === "online") {
+      if ($.current.coopMatchMode !== "duel1v1") {
+        fi.advanceNextLevel();
+      }
+      return;
+    }
     let y = Math.min(20, z.selectedLevel + 1);
     qt(z.selectedCharacter, y);
   }, [z.selectedCharacter, z.selectedLevel, qt]), ze = React.useCallback(() => {
@@ -4936,7 +5161,9 @@ function SS() {
       if (fi.getIsHost()) broadcastHostMissionState({ collectedRelics: xe, portalAwakened: Lt });
       else fi.send({ type: "coop:collect_relic", relicId: y });
     }
-  }, [W, awardRelicShards, broadcastHostMissionState]), ha = React.useCallback((y) => {
+    recordDailyEvent("relic_collected", 1);
+    updatePlayerRecords((r0) => ({ ...r0, totalRelicsCollected: r0.totalRelicsCollected + 1 }));
+  }, [W, awardRelicShards, broadcastHostMissionState, recordDailyEvent, updatePlayerRecords]), ha = React.useCallback((y) => {
     let re = $.current, ve = cn[re.selectedLevel], rw = getLevelShardRewards(re.selectedLevel), gainedShards = awardRelicShards(y ? rw.boss : rw.mob), xe = re.defeatedCount + 1, Le = re.bossDefeatedCount + (y ? 1 : 0), Lt = ve.hasBoss ? Le >= ve.bossTarget : false, na = MS(re.selectedLevel, re.relicsCollected, xe, Le, re.sealsLit, re.dragonEggCollected), Tt = ve.bossName ?? "Penjaga Elit (Boss)", Fa = na ? `Semua Quest selesai (+${gainedShards} Shards)! Masuki Gerbang Suci!` : y ? ve.bossTarget > 1 ? `${Tt} (${Math.min(Le, ve.bossTarget)}/${ve.bossTarget}) kalah! +${gainedShards} Relic Shards` : `${Tt} kalah! +${gainedShards} Relic Shards` : `Penjaga dikalahkan! +${gainedShards} Relic Shards & +28 XP.`;
     let isLv10DragonSeal = y && re.selectedLevel === 10;
     $.current = { ...re, defeatedCount: xe, bossDefeatedCount: Le, bossDefeated: Lt, dragonEggSpawned: isLv10DragonSeal ? true : re.dragonEggSpawned, portalAwakened: na }, e.current && window.clearTimeout(e.current), e.current = window.setTimeout(() => {
@@ -4945,10 +5172,14 @@ function SS() {
       let pn = Ua.bossDefeatedCount + (y ? 1 : 0), jn = cn[Ua.selectedLevel], mn = jn.hasBoss ? pn >= jn.bossTarget : false;
       return { ...Ua, defeatedCount: Ua.defeatedCount + 1, bossDefeatedCount: pn, bossDefeated: mn, dragonEggSpawned: isLv10DragonSeal ? true : Ua.dragonEggSpawned, portalAwakened: MS(Ua.selectedLevel, Ua.relicsCollected, Ua.defeatedCount + 1, pn, Ua.sealsLit, Ua.dragonEggCollected), eventBanner: Fa };
     }), W(re.selectedCharacter, re.selectedPet, y ? 100 : 28, y ? 50 : 12);
+    if (y) {
+      recordDailyEvent("boss_defeated", 1);
+      updatePlayerRecords((r0) => ({ ...r0, bossesDefeated: r0.bossesDefeated + 1 }));
+    }
     if (re.coopMode === "online" && fi.getIsHost()) {
       broadcastHostMissionState({ defeatedCount: xe, bossDefeatedCount: Le, dragonSealed: isLv10DragonSeal || Boolean(Lt && re.selectedLevel === 10), dragonEggSpawned: isLv10DragonSeal ? true : re.dragonEggSpawned, portalAwakened: na });
     }
-  }, [W, awardRelicShards, broadcastHostMissionState]), handleArenaSealLit = React.useCallback((count, sealStates = null) => {
+  }, [W, awardRelicShards, broadcastHostMissionState, recordDailyEvent, updatePlayerRecords]), handleArenaSealLit = React.useCallback((count, sealStates = null) => {
     let cur = $.current;
     if (Array.isArray(sealStates) && sealStates.length === 4) {
       sealStatesRef.current = sealStates.map((b0) => Boolean(b0));
@@ -5019,13 +5250,23 @@ function SS() {
       }
       return;
     }
-    let re = y.selectedLevel, ve = y.bestTimesByLevel[re], xe = ve === void 0 ? y.elapsedSeconds : Math.min(ve, y.elapsedSeconds), Le = { ...y.bestTimesByLevel, [re]: xe }, isFirstClear = !y.completedLevels.includes(re), Lt = isFirstClear ? [...y.completedLevels, re] : y.completedLevels;
+    let re = y.selectedLevel, ve = y.bestTimesByLevel[re], isNewRecord = ve === void 0 || y.elapsedSeconds < ve, xe = ve === void 0 ? y.elapsedSeconds : Math.min(ve, y.elapsedSeconds), Le = { ...y.bestTimesByLevel, [re]: xe }, isFirstClear = !y.completedLevels.includes(re), Lt = isFirstClear ? [...y.completedLevels, re] : y.completedLevels;
     let rw = getLevelShardRewards(re);
     let roundShards = awardRelicShards(rw.victoryBase + (isFirstClear ? rw.firstClearBonus : 0));
-    $.current = { ...y, status: "victory", completedLevels: Lt, bestTimesByLevel: Le }, u3({ completedLevels: Lt, bestTimesByLevel: Le }), Y((Fa) => Fa.status !== "playing" ? Fa : { ...Fa, status: "victory", completedLevels: Lt, bestTimesByLevel: Le, eventBanner: `${cn[re].chapterLabel} selesai! +${formatShards(roundShards)} Relic Shards${isFirstClear ? " (Bonus Pertama!)" : ""}` });
+    $.current = { ...y, status: "victory", isNewRecordThisRun: isNewRecord, completedLevels: Lt, bestTimesByLevel: Le }, u3({ completedLevels: Lt, bestTimesByLevel: Le }), Y((Fa) => Fa.status !== "playing" ? Fa : { ...Fa, status: "victory", isNewRecordThisRun: isNewRecord, completedLevels: Lt, bestTimesByLevel: Le, eventBanner: `${cn[re].chapterLabel} selesai! +${formatShards(roundShards)} Relic Shards${isFirstClear ? " (Bonus Pertama!)" : ""}` });
     let na = 90 + re * 45, Tt = 45 + re * 25;
     W(y.selectedCharacter, y.selectedPet, na, Tt);
-  }, [W, awardRelicShards, broadcastHostMissionState]), Ze = React.useCallback((y) => {
+    recordDailyEvent("level_clear", 1);
+    updatePlayerRecords((r0) => {
+      let faster = y.elapsedSeconds > 1 && (r0.fastestClearSec === null || y.elapsedSeconds < r0.fastestClearSec);
+      return {
+        ...r0,
+        soloClears: r0.soloClears + 1,
+        fastestClearSec: faster ? Number(y.elapsedSeconds.toFixed(1)) : r0.fastestClearSec,
+        fastestClearLevel: faster ? re : r0.fastestClearLevel
+      };
+    });
+  }, [W, awardRelicShards, broadcastHostMissionState, recordDailyEvent, updatePlayerRecords]), Ze = React.useCallback((y) => {
     Y((re) => ({ ...re, elapsedSeconds: y.elapsedSeconds, mana: y.mana, maxMana: y.maxMana, dashCooldownRatio: y.dashCooldownRatio, weaponSkillCooldownRatio: y.weaponSkillCooldownRatio, skillCooldownRatio: y.skillCooldownRatio, shieldCooldownRatio: y.shieldCooldownRatio, aegisSecondsLeft: y.aegisSecondsLeft, aegisMaxSeconds: y.aegisMaxSeconds, shieldHp: y.shieldHp, shieldMaxHp: y.shieldMaxHp, shieldRatio: y.shieldRatio, petCooldownRatio: y.petCooldownRatio, attackCooldownRatio: y.attackCooldownRatio, attackChainStep: y.attackChainStep, comboCount: y.comboCount, comboTimerRatio: y.comboTimerRatio, ultiCharge: y.ultiCharge, ultiCooldownSec: y.ultiCooldownSec, ultiCooldownRatio: y.ultiCooldownRatio, sealsLit: y.sealsLit, sealTarget: y.sealTarget, dragonEggSpawned: y.dragonEggSpawned, dragonEggCollected: y.dragonEggCollected, speedBoostActive: y.speedBoostActive, aegisShieldActive: y.aegisShieldActive, dragonFlightActive: y.dragonFlightActive, witchFlightActive: y.witchFlightActive, vaelUltiMode: y.vaelUltiMode, undeadCount: y.undeadCount, poisoned: y.poisoned, rooted: y.rooted, burned: y.burned, cursed: y.cursed, chilled: y.chilled, onIce: y.onIce, nearCampfire: y.nearCampfire, inBlizzard: y.inBlizzard, inSkyAltar: y.inSkyAltar, runeSwitchActivated: y.runeSwitchActivated, objectivePrompt: y.objectivePrompt, minimap: y.minimap, floatingPopups: y.floatingPopups, nearestTarget: y.nearestTarget }));
   }, []), onChangeCamSens = React.useCallback((val) => {
     let clamped = Math.max(0.5, Math.min(1.8, Math.round((Number(val) || 1) * 20) / 20));
@@ -5107,11 +5348,41 @@ function SS() {
   }, []), $e = React.useCallback((y, re) => {
     t.current?.setMoveInput(y, re);
   }, []), Ve = React.useCallback(async () => {
-    let y = document, re = document.documentElement, ve = !!(y.fullscreenElement || y.webkitFullscreenElement);
+    let y = document, re = document.documentElement;
+    let isFs = !!(y.fullscreenElement || y.webkitFullscreenElement || y.mozFullScreenElement || y.msFullscreenElement);
     try {
-      ve ? y.exitFullscreen ? await y.exitFullscreen() : y.webkitExitFullscreen && await y.webkitExitFullscreen() : re.requestFullscreen ? (await re.requestFullscreen({ navigationUI: "hide" }), window.scrollTo(0, 1)) : re.webkitRequestFullscreen ? (await re.webkitRequestFullscreen(), window.scrollTo(0, 1)) : Se("Browser ini membatasi Fullscreen \u2014 gunakan Tambah ke Layar Utama.");
+      if (isFs) {
+        if (y.exitFullscreen) await y.exitFullscreen();
+        else if (y.webkitExitFullscreen) await y.webkitExitFullscreen();
+        else if (y.mozCancelFullScreen) await y.mozCancelFullScreen();
+        else if (y.msExitFullscreen) await y.msExitFullscreen();
+        o(!!(y.fullscreenElement || y.webkitFullscreenElement || y.mozFullScreenElement || y.msFullscreenElement));
+        return;
+      }
+      if (re.requestFullscreen) {
+        try {
+          await re.requestFullscreen({ navigationUI: "hide" });
+        } catch (optErr) {
+          if (optErr && optErr.name === "TypeError") await re.requestFullscreen();
+          else throw optErr;
+        }
+        window.scrollTo(0, 1);
+      } else if (re.webkitRequestFullscreen) {
+        await re.webkitRequestFullscreen();
+        window.scrollTo(0, 1);
+      } else if (re.mozRequestFullScreen) {
+        await re.mozRequestFullScreen();
+        window.scrollTo(0, 1);
+      } else if (re.msRequestFullscreen) {
+        await re.msRequestFullscreen();
+        window.scrollTo(0, 1);
+      } else {
+        Se("Browser ini tidak mendukung Full Screen otomatis \u2014 gunakan Tambah ke Layar Utama.");
+      }
+      o(!!(y.fullscreenElement || y.webkitFullscreenElement || y.mozFullScreenElement || y.msFullscreenElement));
     } catch {
-      Se("Mode Fullscreen diblokir oleh browser/iframe.");
+      o(!!(y.fullscreenElement || y.webkitFullscreenElement || y.mozFullScreenElement || y.msFullscreenElement));
+      Se("Mode Full Screen dibatasi oleh browser/perangkat ini.");
     }
   }, [Se]), he = React.useCallback(() => {
     let y = $.current.nearbyDownedAlly;
@@ -5159,6 +5430,7 @@ function SS() {
       },
       onMissionState: (ms) => {
         if (!ms || typeof ms !== "object") return;
+        if (typeof ms.levelId === "number" && ms.levelId !== $.current.selectedLevel && $.current.coopMatchMode !== "duel1v1") return;
         if (Array.isArray(ms.sealStates) && ms.sealStates.length === 4) {
           sealStatesRef.current = ms.sealStates.map((b0) => Boolean(b0));
         }
@@ -5208,6 +5480,17 @@ function SS() {
         let dr = iWon ? DUEL_REWARDS.win : DUEL_REWARDS.lose;
         let gainedDuelShards = awardRelicShards(dr.shards);
         W($.current.selectedCharacter, $.current.selectedPet, dr.xp, dr.crystals);
+        recordDailyEvent("duel_played", 1);
+        updatePlayerRecords((r0) => {
+          let nextStreak = iWon ? r0.duelStreak + 1 : 0;
+          return {
+            ...r0,
+            duelPlayed: r0.duelPlayed + 1,
+            duelWins: r0.duelWins + (iWon ? 1 : 0),
+            duelStreak: nextStreak,
+            bestDuelStreak: Math.max(r0.bestDuelStreak, nextStreak)
+          };
+        });
         Y((prev) => ({
           ...prev,
           status: "duel_result",
@@ -5217,17 +5500,22 @@ function SS() {
           eventBanner: iWon ? `MENANG DUEL! +${formatShards(gainedDuelShards)} Shards · ${res.winnerName} menang!` : `KALAH DUEL · +${formatShards(gainedDuelShards)} Shards · ${res.winnerName} menang ronde ini!`
         }));
       },
-      onGameStarted: (y, re) => {
+      onGameStarted: (y, re, meta = null) => {
         closeAllBlockingModals();
         sealStatesRef.current = [false, false, false, false];
         coopMatchSettledRef.current = false;
         H(null), _(y), k(re), x(false);
         let mMode = y.matchMode || "coop3";
         setCoopMatchMode(mMode);
-        let ve = mMode === "duel1v1" ? 1 : y.levelId, xe = cn[ve] || cn[1], Le = $.current.selectedCharacter, Lt = $.current.selectedPet, na = c.current.characters[Le], Tt = c.current.pets[Lt], Fa = bo(Le, na);
+        let ve = mMode === "duel1v1" ? 1 : Math.max(1, Math.min(20, Number(y.levelId) || 1)), xe = cn[ve] || cn[1], Le = $.current.selectedCharacter, Lt = $.current.selectedPet, na = c.current.characters[Le], Tt = c.current.pets[Lt], Fa = bo(Le, na);
         let fullMaxHp = Fa.maxHealth + (equipModsRef.current?.maxHealthBonus || 0);
-        Y((Ua) => ({
-          ...Ua,
+        let isNext = Boolean(meta?.isNextLevel);
+        let nextBanner = mMode === "duel1v1"
+          ? `DUEL 1 vs 1 Ronde ${y.duelRound || 1} (${y.code}) — Bertarung!`
+          : isNext
+            ? `Lanjut ke Level ${ve} (${y.code}) · ${xe.name}`
+            : `Co-op 3P Dimulai (${y.code}) · ${xe.name}`;
+        let nextPatch = {
           status: "playing",
           selectedLevel: ve,
           charLevel: na.level,
@@ -5235,6 +5523,7 @@ function SS() {
           earnedXpThisRun: 0,
           earnedCrystalsThisRun: 0,
           earnedShardsThisRun: 0,
+          isNewRecordThisRun: false,
           health: fullMaxHp,
           maxHealth: fullMaxHp,
           mana: 100,
@@ -5261,14 +5550,18 @@ function SS() {
           downed: false,
           bleedoutSec: 0,
           nearbyDownedAlly: null,
-          eventBanner: mMode === "duel1v1"
-            ? `DUEL 1 vs 1 Ronde ${y.duelRound || 1} (${y.code}) — Bertarung!`
-            : `Co-op 3P Dimulai (${y.code}) \xB7 ${xe.name}`
-        })), window.requestAnimationFrame(() => {
-          t.current?.restart();
+          eventBanner: nextBanner
+        };
+        $.current = { ...$.current, ...nextPatch };
+        Y((Ua) => ({ ...Ua, ...nextPatch }));
+        window.requestAnimationFrame(() => {
+          t.current?.restart(ve);
         });
       },
       onSnapshot: (y) => {
+        if (y && typeof y.levelId === "number" && y.matchMode !== "duel1v1" && y.levelId !== $.current.selectedLevel) {
+          return;
+        }
         k(y);
         let re = fi.getPlayerId(), ve = y.players.find((Lt) => Lt.id === re) ?? null, xe = ve && !ve.downed && y.matchMode !== "duel1v1" ? y.players.find((Lt) => Lt.id !== re && Lt.connected && Lt.downed && Math.hypot(Lt.x - ve.x, Lt.z - ve.z) <= 4.2) ?? null : null, Le = $.current.status;
         if (y.matchMode === "duel1v1") {
@@ -5319,7 +5612,7 @@ function SS() {
         }
       }
     });
-  }, [W, Se, awardRelicShards, Be, commitArmory, closeAllBlockingModals, broadcastHostMissionState, settleCoopMatchOutcome]);
+  }, [W, Se, awardRelicShards, Be, commitArmory, closeAllBlockingModals, broadcastHostMissionState, settleCoopMatchOutcome, recordDailyEvent, updatePlayerRecords]);
   // Auto-join room if opened via invite link (?room=KODE&mode=coop3|duel1v1)
   React.useEffect(() => {
     let invite = parseRoomInviteFromUrl();
@@ -5339,11 +5632,33 @@ function SS() {
       characterId: cur.selectedCharacter,
       weaponId: cur.equippedWeapon,
       petId: cur.selectedPet,
+      equipped: armoryRef.current.equipped,
       charLevel: cur.charLevel,
       maxHp: cur.maxHealth
     });
     clearRoomInviteFromUrl();
   }, []);
+  let lastSyncedLoadoutKeyRef = React.useRef("");
+  React.useEffect(() => {
+    if (!b?.code) {
+      lastSyncedLoadoutKeyRef.current = "";
+      return;
+    }
+    if (z.status === "playing") return;
+    let totalMaxHp = ie.maxHealth + (equipMods?.maxHealthBonus || 0);
+    let eq = armory.equipped || {};
+    let key = `${b.code}|${z.selectedCharacter}|${z.equippedWeapon}|${z.selectedPet}|${eq.weapon || ""}|${eq.cloak || ""}|${eq.artifact || ""}|${z.charLevel}|${totalMaxHp}`;
+    if (lastSyncedLoadoutKeyRef.current === key) return;
+    lastSyncedLoadoutKeyRef.current = key;
+    fi.selectLoadout({
+      characterId: z.selectedCharacter,
+      weaponId: z.equippedWeapon,
+      petId: z.selectedPet,
+      equipped: eq,
+      charLevel: z.charLevel,
+      maxHp: totalMaxHp
+    });
+  }, [b?.code, z.status, z.selectedCharacter, z.equippedWeapon, z.selectedPet, z.charLevel, ie.maxHealth, equipMods.maxHealthBonus, armory.equipped?.weapon, armory.equipped?.cloak, armory.equipped?.artifact]);
   let At = React.useCallback((y) => {
     $.current.coopMode === "online" && fi.updateLocalPlayerTransform({ ...y, hp: $.current.health, maxHp: $.current.maxHealth, mana: $.current.mana });
   }, []), Ft = React.useCallback((y) => {
@@ -5391,27 +5706,31 @@ function SS() {
     if (y.hasDragonEgg) re.push({ id: "egg", label: "Ambil Telur Naga", current: z.dragonEggCollected ? 1 : 0, target: 1, done: Boolean(z.dragonEggCollected) });
     return re.push({ id: "portal", label: "Masuki Gerbang Suci", current: z.status === "victory" ? 1 : 0, target: 1, done: z.status === "victory" }), re;
   }, [z.coopMode, z.coopMatchMode, z.selectedLevel, z.relicsCollected, z.defeatedCount, z.bossDefeatedCount, z.sealsLit, z.dragonEggCollected, z.runeSwitchActivated, z.status]);
-  return (0, $r.jsxs)("main", { className: "relative w-full h-full overflow-hidden bg-[#0b0e14]", children: [(0, $r.jsx)(ZL, { status: z.status, paused: p || m || w || showEquipment || showShop, selectedCharacter: z.selectedCharacter, selectedPet: z.selectedPet, selectedLevel: z.selectedLevel, equippedWeapon: z.equippedWeapon, equipmentVisuals: equipMods.visuals, vaelUltiMode: z.vaelUltiMode, charStats: ie, petStats: de, portalAwakened: z.portalAwakened, bossDefeated: z.bossDefeated, needsHeal: z.health < z.maxHealth, muted: z.muted, graphicsQuality: z.graphicsQuality, cameraSensitivity: camSens, coopMode: z.coopMode, coopMatchMode: z.coopMatchMode, isCoopHost: fi.getIsHost(), coopSnapshot: N, localCoopPlayerId: V, downed: z.downed, onRelicCollected: Be, onEnemyDefeated: ha, onBossRespawned: ae, onHealPickup: Ca, onDamageTaken: ga, onPortalReached: ra, onEventMessage: Se, onTickHud: Ze, onWebglStateChange: Nt, onPlayerMoveSync: At, onCoopActionIntent: Ft, onCoopHitEnemy: lt, onCoopDestroyObstacle: aa, onCoopPvpHit: handleCoopPvpHit, onCoopSyncHostWorld: handleCoopSyncHostWorld, onCoopSealLit: handleCoopSealLit, onCoopCollectDragonEgg: handleCoopCollectDragonEgg, onArenaSealLit: handleArenaSealLit, onDragonEggSpawned: handleDragonEggSpawned, onDragonEggCollected: handleDragonEggCollected, controlsRef: t }), z.status === "menu" && !p && (0, $r.jsx)(o3, { playerName: d, profileReady, selectedMode, selectedCharacter: z.selectedCharacter, selectedPet: z.selectedPet, selectedLevel: z.selectedLevel, equippedWeapon: z.equippedWeapon, vaelUltiMode: z.vaelUltiMode, completedLevels: z.completedLevels, bestTimesByLevel: z.bestTimesByLevel, progression: s, armory, equipMods, graphicsQuality: z.graphicsQuality, cameraSensitivity: camSens, muted: z.muted, isFullscreen: i, onSavePlayerName: handleSavePlayerName, onSelectMode: setSelectedMode, onSelectCharacter: pe, onSelectPet: fe, onSelectLevel: Re, onSelectWeapon: It, onSelectVaelUltiMode: zt, onChangeGraphicsQuality: I, onChangeCameraSensitivity: onChangeCamSens, onOpenCoopLobby: () => {
+  return (0, $r.jsxs)("main", { className: "relative w-full h-full overflow-hidden bg-[#0b0e14]", children: [(0, $r.jsx)(ZL, { status: z.status, paused: p || m || w || showEquipment || showShop || showMissionsModal || showBackupModal, selectedCharacter: z.selectedCharacter, selectedPet: z.selectedPet, selectedLevel: z.selectedLevel, equippedWeapon: z.equippedWeapon, equipmentVisuals: equipMods.visuals, vaelUltiMode: z.vaelUltiMode, charStats: ie, petStats: de, portalAwakened: z.portalAwakened, bossDefeated: z.bossDefeated, needsHeal: z.health < z.maxHealth, muted: z.muted, graphicsQuality: z.graphicsQuality, cameraSensitivity: camSens, coopMode: z.coopMode, coopMatchMode: z.coopMatchMode, isCoopHost: fi.getIsHost(), coopSnapshot: N, localCoopPlayerId: V, downed: z.downed, onRelicCollected: Be, onEnemyDefeated: ha, onBossRespawned: ae, onHealPickup: Ca, onDamageTaken: ga, onPortalReached: ra, onEventMessage: Se, onTickHud: Ze, onWebglStateChange: Nt, onPlayerMoveSync: At, onCoopActionIntent: Ft, onCoopHitEnemy: lt, onCoopDestroyObstacle: aa, onCoopPvpHit: handleCoopPvpHit, onCoopSyncHostWorld: handleCoopSyncHostWorld, onCoopSealLit: handleCoopSealLit, onCoopCollectDragonEgg: handleCoopCollectDragonEgg, onArenaSealLit: handleArenaSealLit, onDragonEggSpawned: handleDragonEggSpawned, onDragonEggCollected: handleDragonEggCollected, controlsRef: t }), z.status === "menu" && !p && (0, $r.jsx)(o3, { playerName: d, profileReady, selectedMode, selectedCharacter: z.selectedCharacter, selectedPet: z.selectedPet, selectedLevel: z.selectedLevel, equippedWeapon: z.equippedWeapon, vaelUltiMode: z.vaelUltiMode, completedLevels: z.completedLevels, bestTimesByLevel: z.bestTimesByLevel, progression: s, armory, equipMods, graphicsQuality: z.graphicsQuality, cameraSensitivity: camSens, muted: z.muted, isFullscreen: i, eventBanner: z.eventBanner, unclaimedMissionsCount, achievementBadges, onSavePlayerName: handleSavePlayerName, onSelectMode: setSelectedMode, onSelectCharacter: pe, onSelectPet: fe, onSelectLevel: Re, onSelectWeapon: It, onSelectVaelUltiMode: zt, onChangeGraphicsQuality: I, onChangeCameraSensitivity: onChangeCamSens, onOpenCoopLobby: () => {
     H(null), x(true), fi.connect();
   }, onStartGame: fa, onOpenEquipmentModal: () => {
     setShowShop(false), setShowEquipment(true);
-  }, onOpenShopModal: (tab) => openShopAt(typeof tab === "string" ? tab : "character"), onOpenUpgradeModal: () => M(true), onOpenUiEditor: () => f(true), onToggleMute: ne, onToggleFullscreen: Ve }), a && (0, $r.jsx)(n3, { hud: z, uiLayout: u, isEditingUi: p, selectedWidget: se, onWidgetDragStart: rt, onMoveInput: $e, onAttack: He, onJump: ht, onDash: xt, onWeaponSkill: ke, onSkill: Ae, onShield: yt, onUlti: X }), (0, $r.jsx)(t3, { hud: z, quests: Yt, touchMode: a, isFullscreen: i, uiLayout: u, isEditingUi: p, selectedWidget: se, localCoopPlayerId: V, coopConnectionStatus: S, cameraSensitivity: camSens, onChangeCameraSensitivity: onChangeCamSens, onWidgetDragStart: rt, onOpenUiEditor: () => f(true), onOpenUpgradeModal: () => M(true), onOpenEquipmentModal: () => {
+  }, onOpenShopModal: (tab) => openShopAt(typeof tab === "string" ? tab : "character"), onOpenUpgradeModal: () => M(true), onOpenMissionsModal: () => setShowMissionsModal(true), onOpenBackupModal: () => setShowBackupModal(true), onOpenUiEditor: () => f(true), onToggleMute: ne, onToggleFullscreen: Ve }), a && (0, $r.jsx)(n3, { hud: z, uiLayout: u, isEditingUi: p, selectedWidget: se, onWidgetDragStart: rt, onMoveInput: $e, onAttack: He, onJump: ht, onDash: xt, onWeaponSkill: ke, onSkill: Ae, onShield: yt, onUlti: X }), (0, $r.jsx)(t3, { hud: z, quests: Yt, touchMode: a, isFullscreen: i, uiLayout: u, isEditingUi: p, selectedWidget: se, localCoopPlayerId: V, isCoopHost: fi.getIsHost(), coopConnectionStatus: S, cameraSensitivity: camSens, quickGuideDismissed, onDismissQuickGuide: handleDismissQuickGuide, playerName: d, onChangeCameraSensitivity: onChangeCamSens, onWidgetDragStart: rt, onOpenUiEditor: () => f(true), onOpenUpgradeModal: () => M(true), onOpenEquipmentModal: () => {
     setShowShop(false), setShowEquipment(true);
   }, onOpenShopModal: () => openShopAt("character"), onToggleTouchMode: ue, onToggleFullscreen: Ve, onSelectVaelUltiMode: zt, onChangeGraphicsQuality: I, onReviveAlly: he, onInteract: () => t.current?.triggerInteract?.(), onBeginFromBriefing: jt, onRestart: me, onRematch: handleRematch, onReturnToMenu: ze, onNextLevel: at, onResetCamera: ot, onAttack: He, onJump: ht, onDash: xt, onWeaponSkill: ke, onSkill: Ae, onShield: yt, onUlti: X, onToggleMute: ne }), p && (0, $r.jsx)(s3, { layout: u, touchMode: a, selectedWidget: se, onSelectWidget: O, onChangeWidget: Wt, onApplyPreset: Qt, onResetAll: () => h(() => Object.fromEntries(Object.entries(zl).map(([k, v]) => [k, { ...v }]))), onToggleTouchPreview: ue, onClose: () => f(false), dragStateRef: Z }), m && (0, $r.jsx)(l3, { progression: s, armory, selectedCharacter: z.selectedCharacter, selectedPet: z.selectedPet, onSelectCharacter: pe, onSelectPet: fe, onOpenShopTab: openShopAt, onTrainCharacter: K, onUpgradeCharacter: Pe, onResetCharacterUpgrades: Ue, onTrainPet: ee, onUpgradePet: Ge, onResetPetUpgrades: nt, onClose: () => M(false) }), showEquipment && (0, $r.jsx)(EquipmentModal, { armory, equipMods, selectedCharacter: z.selectedCharacter, equippedWeapon: z.equippedWeapon, selectedPet: z.selectedPet, vaelUltiMode: z.vaelUltiMode, graphicsQuality: z.graphicsQuality, gameStatus: z.status, onSelectCharacter: pe, onSelectPet: fe, onSelectWeapon: It, onSelectVaelUltiMode: zt, onEquipItem: handleEquipItem, onBuyItem: handleBuyEquipmentItem, onHatchDragonEgg: handleHatchDragonEgg, onOpenShop: (tab) => openShopAt(typeof tab === "string" ? tab : "equipment"), onStartExpedition: handleStartFromEquipment, onClose: () => setShowEquipment(false) }), showShop && (0, $r.jsx)(ShopModal, { armory, initialTab: shopInitialTab, selectedCharacter: z.selectedCharacter, selectedPet: z.selectedPet, equippedWeapon: z.equippedWeapon, feedback: shopFeedback, onBuyUnlock: handleBuyUnlock, onBuyItem: handleBuyEquipmentItem, onEquipItem: handleEquipItem, onBuyPassive: handleBuyPassiveUpgrade, onHatchDragonEgg: handleHatchDragonEgg, onOpenEquipment: () => {
     setShowShop(false), setShowEquipment(true);
-  }, onClose: () => setShowShop(false) }), (0, $r.jsx)(a3, { open: w, playerName: d, onChangePlayerName: R, selectedCharacter: z.selectedCharacter, selectedWeapon: z.equippedWeapon, selectedPet: z.selectedPet, selectedLevel: z.selectedLevel, completedLevels: z.completedLevels, matchMode: coopMatchMode, onChangeMatchMode: (nextMode) => {
+  }, onClose: () => setShowShop(false) }), showMissionsModal && (0, $r.jsx)(MissionsRecordsModal, { dailyMissions, playerRecords, badges: achievementBadges, onClaimMission: handleClaimDailyMission, onClose: () => setShowMissionsModal(false) }), showBackupModal && (0, $r.jsx)(SaveBackupModal, { onExportCode: handleExportSaveCode, onImportCode: handleImportSaveCode, onSafeReset: handleSafeResetSave, onClose: () => setShowBackupModal(false) }), (0, $r.jsx)(a3, { open: w, playerName: d, onChangePlayerName: R, selectedCharacter: z.selectedCharacter, selectedWeapon: z.equippedWeapon, selectedPet: z.selectedPet, selectedLevel: z.selectedLevel, completedLevels: z.completedLevels, armory, equipMods, progression: s, onSelectCharacter: pe, onSelectWeapon: It, onSelectPet: fe, onEquipItem: handleEquipItem, matchMode: coopMatchMode, onChangeMatchMode: (nextMode) => {
     setCoopMatchMode(nextMode);
     if (b && fi.getIsHost()) fi.setRoomMode(nextMode);
   }, connectionStatus: S, latencyMs: C, room: b, localPlayerId: V, errorMessage: q, onCreateRoom: (modeArg) => {
     let m0 = typeof modeArg === "string" ? modeArg : coopMatchMode;
     setCoopMatchMode(m0);
-    H(null), fi.createRoom({ matchMode: m0, playerName: d, characterId: z.selectedCharacter, weaponId: z.equippedWeapon, petId: z.selectedPet, charLevel: z.charLevel, maxHp: ie.maxHealth, levelId: z.selectedLevel });
+    let totalMaxHp = ie.maxHealth + (equipMods?.maxHealthBonus || 0);
+    H(null), fi.createRoom({ matchMode: m0, playerName: d, characterId: z.selectedCharacter, weaponId: z.equippedWeapon, petId: z.selectedPet, equipped: armory.equipped, charLevel: z.charLevel, maxHp: totalMaxHp, levelId: z.selectedLevel });
   }, onCreatePlaceholderRoom: () => {
-    H(null), fi.createPlaceholderRoom({ name: d, characterId: z.selectedCharacter, weaponId: z.equippedWeapon, petId: z.selectedPet, level: z.charLevel, levelId: z.selectedLevel });
+    let totalMaxHp = ie.maxHealth + (equipMods?.maxHealthBonus || 0);
+    H(null), fi.createPlaceholderRoom({ name: d, characterId: z.selectedCharacter, weaponId: z.equippedWeapon, petId: z.selectedPet, equipped: armory.equipped, level: z.charLevel, maxHp: totalMaxHp, levelId: z.selectedLevel });
   }, onJoinRoom: (y) => {
-    H(null), fi.joinRoom({ code: y, matchMode: coopMatchMode, playerName: d, characterId: z.selectedCharacter, weaponId: z.equippedWeapon, petId: z.selectedPet, charLevel: z.charLevel, maxHp: ie.maxHealth });
+    let totalMaxHp = ie.maxHealth + (equipMods?.maxHealthBonus || 0);
+    H(null), fi.joinRoom({ code: y, matchMode: coopMatchMode, playerName: d, characterId: z.selectedCharacter, weaponId: z.equippedWeapon, petId: z.selectedPet, equipped: armory.equipped, charLevel: z.charLevel, maxHp: totalMaxHp });
   }, onToggleReady: (y) => fi.setReady(y), onChangeRoomLevel: (y) => {
-    fi.selectLoadout({ characterId: z.selectedCharacter, weaponId: z.equippedWeapon, petId: z.selectedPet, charLevel: z.charLevel, maxHp: ie.maxHealth, levelId: y });
+    let totalMaxHp = ie.maxHealth + (equipMods?.maxHealthBonus || 0);
+    fi.selectLoadout({ characterId: z.selectedCharacter, weaponId: z.equippedWeapon, petId: z.selectedPet, equipped: armory.equipped, charLevel: z.charLevel, maxHp: totalMaxHp, levelId: y });
   }, onStartMatch: () => fi.startGame(), onLeaveRoom: () => {
     fi.leaveRoom(), _(null), k(null);
   }, onClose: () => x(false) })] });

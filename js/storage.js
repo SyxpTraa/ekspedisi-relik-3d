@@ -13,10 +13,12 @@ import {
   UI_PRESET_COMPACT as Ti,
   UI_PRESET_WIDE as Wi,
   DEFAULT_UI_LAYOUT as zl,
-  LEVELS as cn
+  LEVELS as cn,
+  DAILY_MISSION_TEMPLATES,
+  ACHIEVEMENT_BADGES
 } from "./data.js";
 import { CoopClient as bS, coopClient as fi } from "./coop.js";
-var f3 = "ekspedisi_relik_progress_v2", h3 = "ekspedisi_relik_progression_v1", p3 = "ekspedisi_relik_ui_layout_v1", m3 = "ekspedisi_relik_vael_mode_v1", g3 = "ekspedisi_relik_gfx_v1", x3 = "ekspedisi_relik_name_v1", c3 = "ekspedisi_relik_cam_sens_v1", ARMORY_STORAGE_KEY = "ekspedisi_relik_armory_v1", PROFILE_READY_KEY = "ekspedisi_relik_profile_ready_v1";
+var f3 = "ekspedisi_relik_progress_v2", h3 = "ekspedisi_relik_progression_v1", p3 = "ekspedisi_relik_ui_layout_v1", m3 = "ekspedisi_relik_vael_mode_v1", g3 = "ekspedisi_relik_gfx_v1", x3 = "ekspedisi_relik_name_v1", c3 = "ekspedisi_relik_cam_sens_v1", ARMORY_STORAGE_KEY = "ekspedisi_relik_armory_v1", PROFILE_READY_KEY = "ekspedisi_relik_profile_ready_v1", DAILY_MISSIONS_KEY = "ekspedisi_relik_daily_v1", PLAYER_RECORDS_KEY = "ekspedisi_relik_records_v1", QUICK_GUIDE_KEY = "ekspedisi_relik_quick_guide_v1";
 function _isPlainObj(v) {
   return Boolean(v) && typeof v === "object" && !Array.isArray(v);
 }
@@ -186,68 +188,87 @@ function MU(t) {
   } catch {
   }
 }
+function sanitizeProgressState(e) {
+  if (!_isPlainObj(e)) return { completedLevels: [], bestTimesByLevel: {} };
+  let safeTimes = {};
+  if (_isPlainObj(e.bestTimesByLevel)) {
+    Object.keys(e.bestTimesByLevel).forEach((k) => {
+      let lvNum = Number(k);
+      let v = Number(e.bestTimesByLevel[k]);
+      if (Number.isInteger(lvNum) && lvNum >= 1 && lvNum <= 20 && Number.isFinite(v) && v >= 0) {
+        safeTimes[lvNum] = Math.round(v * 10) / 10;
+      }
+    });
+  }
+  let lvSet = new Set();
+  if (Array.isArray(e.completedLevels)) {
+    e.completedLevels.forEach((a) => {
+      if (typeof a === "number" && Number.isInteger(a) && a >= 1 && a <= 20) lvSet.add(a);
+    });
+  }
+  return {
+    completedLevels: Array.from(lvSet).sort((a, b) => a - b),
+    bestTimesByLevel: safeTimes
+  };
+}
 function EU() {
   try {
     let t = localStorage.getItem(f3);
     if (!t) return { completedLevels: [], bestTimesByLevel: {} };
-    let e = JSON.parse(t);
-    if (!_isPlainObj(e)) return { completedLevels: [], bestTimesByLevel: {} };
-    let safeTimes = {};
-    if (_isPlainObj(e.bestTimesByLevel)) {
-      Object.keys(e.bestTimesByLevel).forEach((k) => {
-        let v = Number(e.bestTimesByLevel[k]);
-        if (Number.isFinite(v) && v >= 0) safeTimes[k] = v;
-      });
-    }
-    return {
-      completedLevels: Array.isArray(e.completedLevels) ? e.completedLevels.filter((a) => typeof a == "number" && Number.isInteger(a) && a >= 1 && a <= 20) : [],
-      bestTimesByLevel: safeTimes
-    };
+    return sanitizeProgressState(JSON.parse(t));
   } catch {
     return { completedLevels: [], bestTimesByLevel: {} };
   }
 }
 function u3(t) {
   try {
-    localStorage.setItem(f3, JSON.stringify(t));
+    localStorage.setItem(f3, JSON.stringify(sanitizeProgressState(t)));
   } catch {
   }
+}
+function sanitizeProgressionState(a) {
+  let t = AL();
+  if (!_isPlainObj(a)) return t;
+  let n = { ...t.characters };
+  Object.keys(t.characters).forEach((o) => {
+    let s = _isPlainObj(a.characters) ? a.characters[o] : null;
+    _isPlainObj(s) && (n[o] = {
+      level: Math.max(1, Math.min(Ti, Number.isFinite(Number(s.level)) ? Math.floor(Number(s.level)) : 1)),
+      xp: Math.max(0, Number.isFinite(Number(s.xp)) ? Math.floor(Number(s.xp)) : 0),
+      points: Math.max(0, Number.isFinite(Number(s.points)) ? Math.floor(Number(s.points)) : 0),
+      upgrades: {
+        skillPower: Math.max(0, Math.min(Wi, Number.isFinite(Number(s.upgrades?.skillPower)) ? Math.floor(Number(s.upgrades?.skillPower)) : 0)),
+        vitality: Math.max(0, Math.min(Wi, Number.isFinite(Number(s.upgrades?.vitality)) ? Math.floor(Number(s.upgrades?.vitality)) : 0)),
+        swiftness: Math.max(0, Math.min(Wi, Number.isFinite(Number(s.upgrades?.swiftness)) ? Math.floor(Number(s.upgrades?.swiftness)) : 0))
+      }
+    });
+  });
+  let i = { ...t.pets };
+  Object.keys(t.pets).forEach((o) => {
+    let s = _isPlainObj(a.pets) ? a.pets[o] : null;
+    _isPlainObj(s) && (i[o] = {
+      level: Math.max(1, Math.min(Ti, Number.isFinite(Number(s.level)) ? Math.floor(Number(s.level)) : 1)),
+      xp: Math.max(0, Number.isFinite(Number(s.xp)) ? Math.floor(Number(s.xp)) : 0),
+      points: Math.max(0, Number.isFinite(Number(s.points)) ? Math.floor(Number(s.points)) : 0),
+      upgrades: {
+        potency: Math.max(0, Math.min(Wi, Number.isFinite(Number(s.upgrades?.potency)) ? Math.floor(Number(s.upgrades?.potency)) : 0)),
+        haste: Math.max(0, Math.min(Wi, Number.isFinite(Number(s.upgrades?.haste)) ? Math.floor(Number(s.upgrades?.haste)) : 0)),
+        aura: Math.max(0, Math.min(Wi, Number.isFinite(Number(s.upgrades?.aura)) ? Math.floor(Number(s.upgrades?.aura)) : 0))
+      }
+    });
+  });
+  return {
+    aetherCrystals: Math.min(9999999, Math.max(0, Number.isFinite(Number(a.aetherCrystals)) ? Math.floor(Number(a.aetherCrystals)) : t.aetherCrystals)),
+    characters: n,
+    pets: i
+  };
 }
 function d3() {
   let t = AL();
   try {
     let e = localStorage.getItem(h3);
     if (!e) return t;
-    let a = JSON.parse(e);
-    if (!_isPlainObj(a)) return t;
-    let n = { ...t.characters };
-    Object.keys(t.characters).forEach((o) => {
-      let s = _isPlainObj(a.characters) ? a.characters[o] : null;
-      _isPlainObj(s) && (n[o] = {
-        level: Math.max(1, Math.min(Ti, Number.isFinite(Number(s.level)) ? Math.floor(Number(s.level)) : 1)),
-        xp: Math.max(0, Number.isFinite(Number(s.xp)) ? Math.floor(Number(s.xp)) : 0),
-        points: Math.max(0, Number.isFinite(Number(s.points)) ? Math.floor(Number(s.points)) : 0),
-        upgrades: {
-          skillPower: Math.max(0, Math.min(Wi, Number.isFinite(Number(s.upgrades?.skillPower)) ? Math.floor(Number(s.upgrades?.skillPower)) : 0)),
-          vitality: Math.max(0, Math.min(Wi, Number.isFinite(Number(s.upgrades?.vitality)) ? Math.floor(Number(s.upgrades?.vitality)) : 0)),
-          swiftness: Math.max(0, Math.min(Wi, Number.isFinite(Number(s.upgrades?.swiftness)) ? Math.floor(Number(s.upgrades?.swiftness)) : 0))
-        }
-      });
-    });
-    let i = { ...t.pets };
-    return Object.keys(t.pets).forEach((o) => {
-      let s = _isPlainObj(a.pets) ? a.pets[o] : null;
-      _isPlainObj(s) && (i[o] = {
-        level: Math.max(1, Math.min(Ti, Number.isFinite(Number(s.level)) ? Math.floor(Number(s.level)) : 1)),
-        xp: Math.max(0, Number.isFinite(Number(s.xp)) ? Math.floor(Number(s.xp)) : 0),
-        points: Math.max(0, Number.isFinite(Number(s.points)) ? Math.floor(Number(s.points)) : 0),
-        upgrades: {
-          potency: Math.max(0, Math.min(Wi, Number.isFinite(Number(s.upgrades?.potency)) ? Math.floor(Number(s.upgrades?.potency)) : 0)),
-          haste: Math.max(0, Math.min(Wi, Number.isFinite(Number(s.upgrades?.haste)) ? Math.floor(Number(s.upgrades?.haste)) : 0)),
-          aura: Math.max(0, Math.min(Wi, Number.isFinite(Number(s.upgrades?.aura)) ? Math.floor(Number(s.upgrades?.aura)) : 0))
-        }
-      });
-    }), { aetherCrystals: Math.min(9999999, Math.max(0, Number.isFinite(Number(a.aetherCrystals)) ? Math.floor(Number(a.aetherCrystals)) : t.aetherCrystals)), characters: n, pets: i };
+    return sanitizeProgressionState(JSON.parse(e));
   } catch {
     return t;
   }
@@ -255,7 +276,7 @@ function d3() {
 function SU(t) {
   try {
     if (!_isPlainObj(t)) return;
-    localStorage.setItem(h3, JSON.stringify(t));
+    localStorage.setItem(h3, JSON.stringify(sanitizeProgressionState(t)));
   } catch {
   }
 }
@@ -266,40 +287,378 @@ function _cloneDefaultUiLayout() {
   });
   return copy;
 }
-function wU() {
+function sanitizeUiLayout(e) {
   let fallback = _cloneDefaultUiLayout();
+  if (!_isPlainObj(e)) return fallback;
+  Object.keys(zl).forEach((n) => {
+    let i = e[n];
+    if (_isPlainObj(i)) {
+      let ox = Number(i.offsetX);
+      let oy = Number(i.offsetY);
+      let sc = Number(i.scale);
+      let op = Number(i.opacity);
+      fallback[n] = {
+        offsetX: Number.isFinite(ox) ? Math.max(-600, Math.min(600, Math.round(ox))) : 0,
+        offsetY: Number.isFinite(oy) ? Math.max(-600, Math.min(600, Math.round(oy))) : 0,
+        scale: Math.max(0.7, Math.min(1.4, Number.isFinite(sc) ? Math.round(sc * 20) / 20 : 1)),
+        opacity: Math.max(0.35, Math.min(1, Number.isFinite(op) ? Math.round(op * 20) / 20 : 1)),
+        visible: n === "joystick" || n === "btnAttack" ? true : typeof i.visible == "boolean" ? i.visible : true
+      };
+    }
+  });
+  return fallback;
+}
+function wU() {
   try {
     let t = localStorage.getItem(p3);
-    if (!t) return fallback;
-    let e = JSON.parse(t);
-    if (!_isPlainObj(e)) return fallback;
-    Object.keys(zl).forEach((n) => {
-      let i = e[n];
-      if (_isPlainObj(i)) {
-        let ox = Number(i.offsetX);
-        let oy = Number(i.offsetY);
-        let sc = Number(i.scale);
-        let op = Number(i.opacity);
-        fallback[n] = {
-          offsetX: Number.isFinite(ox) ? Math.max(-600, Math.min(600, Math.round(ox))) : 0,
-          offsetY: Number.isFinite(oy) ? Math.max(-600, Math.min(600, Math.round(oy))) : 0,
-          scale: Math.max(0.7, Math.min(1.4, Number.isFinite(sc) ? Math.round(sc * 20) / 20 : 1)),
-          opacity: Math.max(0.35, Math.min(1, Number.isFinite(op) ? Math.round(op * 20) / 20 : 1)),
-          visible: n === "joystick" || n === "btnAttack" ? true : typeof i.visible == "boolean" ? i.visible : true
-        };
-      }
-    });
-    return fallback;
+    if (!t) return _cloneDefaultUiLayout();
+    return sanitizeUiLayout(JSON.parse(t));
   } catch {
-    return fallback;
+    return _cloneDefaultUiLayout();
   }
 }
 function TU(t) {
   try {
     if (!_isPlainObj(t)) return;
-    localStorage.setItem(p3, JSON.stringify(t));
+    localStorage.setItem(p3, JSON.stringify(sanitizeUiLayout(t)));
   } catch {
   }
+}
+function getTodayDateKey(now = new Date()) {
+  let y = now.getFullYear();
+  let m = String(now.getMonth() + 1).padStart(2, "0");
+  let d = String(now.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+function createDailyMissionsState(dateKey = getTodayDateKey()) {
+  return {
+    dateKey,
+    missions: DAILY_MISSION_TEMPLATES.map((tpl) => ({
+      id: tpl.id,
+      progress: 0,
+      claimed: false
+    }))
+  };
+}
+function sanitizeDailyMissionsState(raw, fallbackDateKey = getTodayDateKey()) {
+  let targetDate = typeof fallbackDateKey === "string" && /^\d{4}-\d{2}-\d{2}$/.test(fallbackDateKey) ? fallbackDateKey : getTodayDateKey();
+  if (!_isPlainObj(raw) || raw.dateKey !== targetDate || !Array.isArray(raw.missions)) {
+    return createDailyMissionsState(targetDate);
+  }
+  let byId = new Map();
+  raw.missions.forEach((m) => {
+    if (_isPlainObj(m) && typeof m.id === "string") byId.set(m.id, m);
+  });
+  return {
+    dateKey: targetDate,
+    missions: DAILY_MISSION_TEMPLATES.map((tpl) => {
+      let cur = byId.get(tpl.id);
+      let num = Number(cur?.progress);
+      let progress = Number.isFinite(num) ? Math.max(0, Math.min(tpl.target, Math.floor(num))) : 0;
+      return {
+        id: tpl.id,
+        progress,
+        claimed: Boolean(cur?.claimed && progress >= tpl.target)
+      };
+    })
+  };
+}
+function loadDailyMissions(dateKey = getTodayDateKey()) {
+  try {
+    let raw = localStorage.getItem(DAILY_MISSIONS_KEY);
+    if (!raw) return createDailyMissionsState(dateKey);
+    return sanitizeDailyMissionsState(JSON.parse(raw), dateKey);
+  } catch {
+    return createDailyMissionsState(dateKey);
+  }
+}
+function saveDailyMissions(state) {
+  try {
+    if (!_isPlainObj(state)) return;
+    let safe = sanitizeDailyMissionsState(state, state.dateKey || getTodayDateKey());
+    localStorage.setItem(DAILY_MISSIONS_KEY, JSON.stringify(safe));
+  } catch {
+  }
+}
+function advanceDailyMissions(state, eventType, amount = 1, dateKey = getTodayDateKey()) {
+  let base = sanitizeDailyMissionsState(state, dateKey);
+  let inc = Math.max(1, Math.floor(Number(amount) || 1));
+  let changed = false;
+  let newlyCompleted = [];
+  let nextMissions = base.missions.map((m) => {
+    let tpl = DAILY_MISSION_TEMPLATES.find((it) => it.id === m.id);
+    if (!tpl || !tpl.events.includes(eventType) || m.claimed || m.progress >= tpl.target) return m;
+    let nextProg = Math.min(tpl.target, m.progress + inc);
+    if (nextProg !== m.progress) {
+      changed = true;
+      if (nextProg >= tpl.target && m.progress < tpl.target) {
+        newlyCompleted.push(tpl);
+      }
+      return { ...m, progress: nextProg };
+    }
+    return m;
+  });
+  return {
+    state: changed ? { dateKey: base.dateKey, missions: nextMissions } : base,
+    changed,
+    newlyCompleted
+  };
+}
+function claimDailyMissionReward(state, missionId, dateKey = getTodayDateKey()) {
+  let base = sanitizeDailyMissionsState(state, dateKey);
+  let tpl = DAILY_MISSION_TEMPLATES.find((it) => it.id === missionId);
+  if (!tpl) return { ok: false, state: base, rewardShards: 0, rewardCrystals: 0 };
+  let targetItem = base.missions.find((m) => m.id === missionId);
+  if (!targetItem || targetItem.claimed || targetItem.progress < tpl.target) {
+    return { ok: false, state: base, rewardShards: 0, rewardCrystals: 0 };
+  }
+  let nextState = {
+    dateKey: base.dateKey,
+    missions: base.missions.map((m) => (m.id === missionId ? { ...m, claimed: true } : m))
+  };
+  return {
+    ok: true,
+    state: nextState,
+    rewardShards: tpl.rewardShards,
+    rewardCrystals: tpl.rewardCrystals,
+    template: tpl
+  };
+}
+function createDefaultPlayerRecords() {
+  return {
+    bossesDefeated: 0,
+    duelWins: 0,
+    duelPlayed: 0,
+    duelStreak: 0,
+    bestDuelStreak: 0,
+    coopClears: 0,
+    soloClears: 0,
+    totalRelicsCollected: 0,
+    fastestClearSec: null,
+    fastestClearLevel: null
+  };
+}
+function sanitizePlayerRecords(raw) {
+  let def = createDefaultPlayerRecords();
+  if (!_isPlainObj(raw)) return def;
+  let numInt = (val) => {
+    let n = Number(val);
+    return Number.isFinite(n) ? Math.max(0, Math.min(999999, Math.floor(n))) : 0;
+  };
+  let fastSec = Number(raw.fastestClearSec);
+  let fastLv = Number(raw.fastestClearLevel);
+  return {
+    bossesDefeated: numInt(raw.bossesDefeated),
+    duelWins: numInt(raw.duelWins),
+    duelPlayed: numInt(raw.duelPlayed),
+    duelStreak: numInt(raw.duelStreak),
+    bestDuelStreak: numInt(raw.bestDuelStreak),
+    coopClears: numInt(raw.coopClears),
+    soloClears: numInt(raw.soloClears),
+    totalRelicsCollected: numInt(raw.totalRelicsCollected),
+    fastestClearSec: Number.isFinite(fastSec) && fastSec > 0 ? Math.round(fastSec * 10) / 10 : null,
+    fastestClearLevel: Number.isInteger(fastLv) && fastLv >= 1 && fastLv <= 20 ? fastLv : null
+  };
+}
+function loadPlayerRecords() {
+  try {
+    let raw = localStorage.getItem(PLAYER_RECORDS_KEY);
+    if (!raw) return createDefaultPlayerRecords();
+    return sanitizePlayerRecords(JSON.parse(raw));
+  } catch {
+    return createDefaultPlayerRecords();
+  }
+}
+function savePlayerRecords(records) {
+  try {
+    if (!_isPlainObj(records)) return;
+    localStorage.setItem(PLAYER_RECORDS_KEY, JSON.stringify(sanitizePlayerRecords(records)));
+  } catch {
+  }
+}
+function evaluateAchievementBadges(records, armory, completedLevels = [], bestTimesByLevel = {}) {
+  let rec = sanitizePlayerRecords(records);
+  let ownedPetsCount = Array.isArray(armory?.ownedPets) ? armory.ownedPets.length : 1;
+  let hasDragonPet = Boolean(armory?.dragonEggState === "hatched" || (Array.isArray(armory?.ownedPets) && armory.ownedPets.includes("baby_dragon")));
+  let minBestTime = rec.fastestClearSec;
+  if (_isPlainObj(bestTimesByLevel)) {
+    Object.values(bestTimesByLevel).forEach((sec) => {
+      let n = Number(sec);
+      if (Number.isFinite(n) && n > 0 && (minBestTime === null || n < minBestTime)) {
+        minBestTime = n;
+      }
+    });
+  }
+  let unlockedMap = {
+    speed_runner: minBestTime !== null && minBestTime <= 150,
+    boss_slayer: rec.bossesDefeated >= 3,
+    duel_champ: rec.duelWins >= 1,
+    coop_ally: rec.coopClears >= 1,
+    dragon_tamer_badge: hasDragonPet,
+    relic_collector: (Array.isArray(completedLevels) ? completedLevels.length : 0) >= 4 || ownedPetsCount >= 3
+  };
+  return ACHIEVEMENT_BADGES.map((b) => ({
+    ...b,
+    unlocked: Boolean(unlockedMap[b.id])
+  }));
+}
+function loadQuickGuideDismissed() {
+  try {
+    return localStorage.getItem(QUICK_GUIDE_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+function saveQuickGuideDismissed(val) {
+  try {
+    localStorage.setItem(QUICK_GUIDE_KEY, val ? "1" : "0");
+  } catch {
+  }
+}
+function _fnv1aHex(str) {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return (h >>> 0).toString(16).padStart(8, "0");
+}
+function _utf8ToBase64Url(str) {
+  let bytes;
+  if (typeof TextEncoder !== "undefined") {
+    bytes = new TextEncoder().encode(str);
+  } else {
+    let esc = unescape(encodeURIComponent(str));
+    bytes = new Uint8Array(esc.length);
+    for (let i = 0; i < esc.length; i++) bytes[i] = esc.charCodeAt(i);
+  }
+  let bin = "";
+  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  let b64 = typeof btoa === "function" ? btoa(bin) : Buffer.from(bytes).toString("base64");
+  return b64.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+}
+function _base64UrlToUtf8(b64Url) {
+  let b64 = String(b64Url || "").replace(/-/g, "+").replace(/_/g, "/");
+  while (b64.length % 4 !== 0) b64 += "=";
+  let bytes;
+  if (typeof atob === "function") {
+    let bin = atob(b64);
+    bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  } else {
+    bytes = new Uint8Array(Buffer.from(b64, "base64"));
+  }
+  if (typeof TextDecoder !== "undefined") {
+    return new TextDecoder().decode(bytes);
+  }
+  let binStr = "";
+  for (let i = 0; i < bytes.length; i++) binStr += String.fromCharCode(bytes[i]);
+  return decodeURIComponent(escape(binStr));
+}
+function encodeSaveBackupCode(bundle) {
+  let payload = {
+    v: 1,
+    n: sanitizePlayerName(bundle?.playerName),
+    p: sanitizeProgressState(bundle?.progress),
+    pr: sanitizeProgressionState(bundle?.progression),
+    a: sanitizeArmoryState(bundle?.armory),
+    r: sanitizePlayerRecords(bundle?.records),
+    d: sanitizeDailyMissionsState(bundle?.dailyMissions, bundle?.dailyMissions?.dateKey || getTodayDateKey()),
+    vm: bundle?.vaelUltiMode === "tornado" ? "tornado" : "dragon",
+    gq: bundle?.graphicsQuality === "low" || bundle?.graphicsQuality === "high" ? bundle.graphicsQuality : "medium",
+    cs: Math.max(0.5, Math.min(1.8, Math.round((Number(bundle?.cameraSensitivity) || 1) * 20) / 20)),
+    ui: sanitizeUiLayout(bundle?.uiLayout)
+  };
+  let json = JSON.stringify(payload);
+  let body = _utf8ToBase64Url(json);
+  let sig = _fnv1aHex(body);
+  return `ER3D1-${sig}-${body}`;
+}
+function decodeSaveBackupCode(rawCode) {
+  let clean = String(rawCode || "").replace(/\s+/g, "").trim();
+  if (!clean) return { ok: false, error: "Tempel kode backup terlebih dahulu." };
+  let parts = clean.split("-");
+  if (parts.length !== 3 || parts[0] !== "ER3D1" || !/^[0-9a-f]{8}$/i.test(parts[1]) || !parts[2]) {
+    return { ok: false, error: "Format kode backup tidak dikenali (harus diawali ER3D1-)." };
+  }
+  let expectedSig = _fnv1aHex(parts[2]);
+  if (expectedSig !== parts[1].toLowerCase()) {
+    return { ok: false, error: "Kode backup rusak atau tidak lengkap (checksum tidak cocok)." };
+  }
+  try {
+    let json = _base64UrlToUtf8(parts[2]);
+    let parsed = JSON.parse(json);
+    if (!_isPlainObj(parsed) || parsed.v !== 1) {
+      return { ok: false, error: "Versi data backup tidak didukung." };
+    }
+    return {
+      ok: true,
+      bundle: {
+        playerName: sanitizePlayerName(parsed.n),
+        progress: sanitizeProgressState(parsed.p),
+        progression: sanitizeProgressionState(parsed.pr),
+        armory: sanitizeArmoryState(parsed.a),
+        records: sanitizePlayerRecords(parsed.r),
+        dailyMissions: sanitizeDailyMissionsState(parsed.d, parsed.d?.dateKey || getTodayDateKey()),
+        vaelUltiMode: parsed.vm === "tornado" ? "tornado" : "dragon",
+        graphicsQuality: parsed.gq === "low" || parsed.gq === "high" ? parsed.gq : "medium",
+        cameraSensitivity: Math.max(0.5, Math.min(1.8, Math.round((Number(parsed.cs) || 1) * 20) / 20)),
+        uiLayout: sanitizeUiLayout(parsed.ui)
+      }
+    };
+  } catch {
+    return { ok: false, error: "Gagal membaca kode backup. Pastikan seluruh teks tersalin." };
+  }
+}
+function applyImportedSaveBundle(bundle) {
+  if (!_isPlainObj(bundle)) return null;
+  let safe = {
+    playerName: savePlayerName(bundle.playerName),
+    progress: sanitizeProgressState(bundle.progress),
+    progression: sanitizeProgressionState(bundle.progression),
+    armory: sanitizeArmoryState(bundle.armory),
+    records: sanitizePlayerRecords(bundle.records),
+    dailyMissions: sanitizeDailyMissionsState(bundle.dailyMissions, getTodayDateKey()),
+    vaelUltiMode: bundle.vaelUltiMode === "tornado" ? "tornado" : "dragon",
+    graphicsQuality: bundle.graphicsQuality === "low" || bundle.graphicsQuality === "high" ? bundle.graphicsQuality : xU(),
+    cameraSensitivity: Math.max(0.5, Math.min(1.8, Math.round((Number(bundle.cameraSensitivity) || 1) * 20) / 20)),
+    uiLayout: sanitizeUiLayout(bundle.uiLayout)
+  };
+  u3(safe.progress);
+  SU(safe.progression);
+  saveArmoryState(safe.armory);
+  savePlayerRecords(safe.records);
+  saveDailyMissions(safe.dailyMissions);
+  MU(safe.vaelUltiMode);
+  yU(safe.graphicsQuality);
+  saveCameraSensitivity(safe.cameraSensitivity);
+  TU(safe.uiLayout);
+  return safe;
+}
+function resetAllSavedDataSafe() {
+  let keys = [f3, h3, p3, m3, ARMORY_STORAGE_KEY, DAILY_MISSIONS_KEY, PLAYER_RECORDS_KEY, QUICK_GUIDE_KEY];
+  try {
+    keys.forEach((k) => localStorage.removeItem(k));
+  } catch {
+  }
+  let fresh = {
+    progress: { completedLevels: [], bestTimesByLevel: {} },
+    progression: AL(),
+    armory: createDefaultArmory(),
+    records: createDefaultPlayerRecords(),
+    dailyMissions: createDailyMissionsState(getTodayDateKey()),
+    vaelUltiMode: "dragon",
+    uiLayout: _cloneDefaultUiLayout(),
+    quickGuideDismissed: false
+  };
+  u3(fresh.progress);
+  SU(fresh.progression);
+  saveArmoryState(fresh.armory);
+  savePlayerRecords(fresh.records);
+  saveDailyMissions(fresh.dailyMissions);
+  MU(fresh.vaelUltiMode);
+  TU(fresh.uiLayout);
+  return fresh;
 }
 function MS(t, e, a, n, sealsLit, eggCollected) {
   let i = cn[t];
@@ -311,7 +670,7 @@ function MS(t, e, a, n, sealsLit, eggCollected) {
 function ES() {
   if (typeof window > "u") return false;
   let t = typeof window.matchMedia == "function" && window.matchMedia("(pointer: coarse)").matches, e = typeof navigator < "u" && navigator.maxTouchPoints > 0;
-  return t || e || window.innerWidth < 1024 || window.innerHeight < 560;
+  return t || e || window.innerWidth < 920 || window.innerHeight < 560;
 }
 export {
   bS as CoopClient,
@@ -322,29 +681,45 @@ export {
   x3 as PLAYER_NAME_STORAGE_KEY,
   SU,
   TU,
+  advanceDailyMissions,
+  applyImportedSaveBundle,
   bU,
+  claimDailyMissionReward,
   fi as coopClient,
+  createDailyMissionsState,
+  createDefaultPlayerRecords,
   d3,
+  decodeSaveBackupCode,
   ES as detectTouchDevice,
+  encodeSaveBackupCode,
+  evaluateAchievementBadges,
   fi,
+  getTodayDateKey,
   hasSavedPlayerProfile,
   MS as isLevelObjectiveComplete,
   loadArmoryState,
-  xU as loadGraphicsQuality,
   loadCameraSensitivity,
+  loadDailyMissions,
+  xU as loadGraphicsQuality,
   vU as loadPlayerName,
+  loadPlayerRecords,
   EU as loadProgress,
   d3 as loadProgression,
+  loadQuickGuideDismissed,
   wU as loadUiLayout,
   bU as loadVaelUltiMode,
+  resetAllSavedDataSafe,
   sanitizeArmoryState,
   sanitizePlayerName,
   saveArmoryState,
-  yU as saveGraphicsQuality,
   saveCameraSensitivity,
+  saveDailyMissions,
+  yU as saveGraphicsQuality,
   savePlayerName,
+  savePlayerRecords,
   u3 as saveProgress,
   SU as saveProgression,
+  saveQuickGuideDismissed,
   TU as saveUiLayout,
   MU as saveVaelUltiMode,
   u3,
