@@ -1,7 +1,7 @@
 import * as PeerMod from "peerjs";
 import { COOP_COLOR_PRESETS, animatePlayerCharacter } from "./player.js";
 import { applyHeroSkin, applyPetSkin } from "./entities.js";
-import { EQUIPMENT_ITEMS, getEquipmentModifiers } from "./data.js";
+import { EQUIPMENT_ITEMS, getEquipmentModifiers, sanitizeMissionSyncPayload } from "./data.js";
 
 const DEFAULT_PEER_PREFIX = "ekspedisi-relik-3d-v1-";
 const SNAPSHOT_INTERVAL_MS = 66; // ~15 Hz mobile-friendly throttled WebRTC sync
@@ -221,6 +221,7 @@ function sanitizeActionIntent(rawIntent, fallbackPlayer, senderId) {
   if (isFiniteNum(src.shieldMaxHp)) clean.shieldMaxHp = Math.round(clampNum(src.shieldMaxHp, 0, 420, 180));
   if (isFiniteNum(src.shieldDuration)) clean.shieldDuration = round2(clampNum(src.shieldDuration, 0, 8, 5.5));
   if (typeof src.petId === "string" && src.petId.length <= 24) clean.petId = src.petId;
+  if (typeof src.phase === "string" && (src.phase === "telegraph" || src.phase === "lunge")) clean.phase = src.phase;
   if (isFiniteNum(src.boltCount)) clean.boltCount = Math.max(1, Math.min(4, Math.floor(src.boltCount)));
   if (typeof src.isHeal === "boolean") clean.isHeal = src.isHeal;
   if (isFiniteNum(src.aoeRadius)) clean.aoeRadius = round2(clampNum(src.aoeRadius, 0, 6, 0));
@@ -483,6 +484,7 @@ class CoopSessionManager {
       bossDefeatedCount: 0,
       bossTarget: 1,
       portalAwakened: false,
+      missionObj: null,
       status: "playing"
     };
 
@@ -1047,6 +1049,15 @@ class CoopSessionManager {
         this.events.onHostSealLit?.(sealId, senderId);
         break;
       }
+      case "coop:mission_action": {
+        if (this.room.matchMode !== "coop3" || this.hostWorldState.status !== "playing" || !this._isValidSessionPacket(msg, true)) return;
+        const act = typeof msg.action === "string" ? msg.action.slice(0, 24) : "";
+        if (act !== "touch_pillar" && act !== "hit_crystal" && act !== "step_dual_pillar") return;
+        const idx = Math.max(0, Math.min(4, Math.round(Number(msg.index) || 0)));
+        const dmg = Math.max(1, Math.min(999, Math.round(Number(msg.damage) || 5)));
+        this.events.onHostMissionAction?.({ action: act, index: idx, damage: dmg, playerId: senderId }, senderId);
+        break;
+      }
       case "coop:collect_dragon_egg": {
         if (this.room.matchMode !== "coop3" || this.hostWorldState.status !== "playing" || !this._isValidSessionPacket(msg, true)) return;
         this.events.onHostDragonEggCollected?.(senderId);
@@ -1498,6 +1509,7 @@ class CoopSessionManager {
           bossDefeatedCount: Math.max(0, Math.round(Number(st.bossDefeatedCount) || 0)),
           bossTarget: Math.max(0, Math.round(Number(st.bossTarget) || 0)),
           portalAwakened: Boolean(st.portalAwakened),
+          missionObj: sanitizeMissionSyncPayload(st.missionObj),
           status: st.status === "victory" || st.status === "gameover" || st.status === "duel_result" ? st.status : "playing"
         };
         if (this.room && (cleanState.status === "victory" || cleanState.status === "gameover")) {
@@ -1518,6 +1530,7 @@ class CoopSessionManager {
             bossDefeatedCount: cleanState.bossDefeatedCount,
             bossTarget: cleanState.bossTarget,
             portalAwakened: cleanState.portalAwakened,
+            missionObj: cleanState.missionObj,
             status: cleanState.status
           };
         }
@@ -1783,6 +1796,7 @@ class CoopSessionManager {
       bossDefeatedCount: 0,
       bossTarget: 1,
       portalAwakened: false,
+      missionObj: null,
       status: "playing"
     };
 
@@ -1984,6 +1998,9 @@ class CoopSessionManager {
     if (isFiniteNum(partial.bossDefeatedCount)) this.hostWorldState.bossDefeatedCount = Math.max(0, Math.round(partial.bossDefeatedCount));
     if (isFiniteNum(partial.bossTarget)) this.hostWorldState.bossTarget = Math.max(0, Math.round(partial.bossTarget));
     if (typeof partial.portalAwakened === "boolean") this.hostWorldState.portalAwakened = partial.portalAwakened;
+    if (partial.missionObj !== undefined) {
+      this.hostWorldState.missionObj = sanitizeMissionSyncPayload(partial.missionObj);
+    }
     if (typeof partial.status === "string" && (partial.status === "playing" || partial.status === "victory" || partial.status === "gameover" || partial.status === "duel_result")) {
       this.hostWorldState.status = partial.status;
       if (this.room && (partial.status === "victory" || partial.status === "gameover")) {
@@ -2009,6 +2026,7 @@ class CoopSessionManager {
       bossDefeatedCount: this.hostWorldState.bossDefeatedCount || 0,
       bossTarget: this.hostWorldState.bossTarget || 0,
       portalAwakened: Boolean(this.hostWorldState.portalAwakened),
+      missionObj: sanitizeMissionSyncPayload(this.hostWorldState.missionObj),
       status: this.hostWorldState.status || "playing"
     };
   }
@@ -2085,7 +2103,8 @@ class CoopSessionManager {
       defeatedCount: this.hostWorldState.defeatedCount,
       bossDefeatedCount: this.hostWorldState.bossDefeatedCount,
       bossTarget: this.hostWorldState.bossTarget,
-      portalAwakened: this.hostWorldState.portalAwakened
+      portalAwakened: this.hostWorldState.portalAwakened,
+      missionObj: sanitizeMissionSyncPayload(this.hostWorldState.missionObj)
     };
   }
 
@@ -2114,6 +2133,22 @@ class CoopSessionManager {
     const cleanEvt = sanitizeEnemyEvent(evt);
     if (!cleanEvt) return;
     this._broadcastToGuests(this._tagGameplayPacket({ type: "coop:enemy_event", evt: cleanEvt }));
+  }
+
+  sendMissionAction(payload = {}) {
+    if (this.mode !== "peerjs" || this.getMatchMode() !== "coop3" || this.roundId <= 0) return;
+    if (this.isHost) {
+      this.events.onHostMissionAction?.(payload, this.playerId);
+    } else if (this.hostConn && this.hostConn.open) {
+      try {
+        this.hostConn.send(this._tagGameplayPacket({
+          type: "coop:mission_action",
+          action: typeof payload.action === "string" ? payload.action.slice(0, 24) : "",
+          index: Math.max(0, Math.min(4, Math.round(Number(payload.index) || 0))),
+          damage: Math.max(1, Math.min(999, Math.round(Number(payload.damage) || 5)))
+        }));
+      } catch {}
+    }
   }
 
   send(msg) {
@@ -2400,7 +2435,7 @@ function syncCoopWorldSnapshot({
     if (Array.isArray(snapshot.checkpointsReached) && typeof worldController?.syncCheckpoints === "function") {
       worldController.syncCheckpoints(snapshot.checkpointsReached);
     }
-    const sealTargetCount = levelConfig?.sealTarget || (snapshot.levelId === 10 ? 4 : snapshot.levelId === 20 ? 3 : 0);
+    const sealTargetCount = levelConfig?.sealTarget || (snapshot.levelId === 10 ? 4 : (snapshot.levelId === 20 || snapshot.levelId === 30 || snapshot.levelId === 40 || snapshot.levelId === 50) ? 3 : 0);
     if (sealTargetCount > 0 && Array.isArray(arenaSeals)) {
       const sealStates = Array.isArray(snapshot.sealStates) ? snapshot.sealStates : null;
       let litCount = 0;
@@ -2413,7 +2448,7 @@ function syncCoopWorldSnapshot({
           seal.chargeProgress = shouldBeLit ? 1 : 0;
         }
         if (shouldBeLit) litCount += 1;
-        if ((snapshot.dragonSealed || (snapshot.levelId === 20 && snapshot.bossDefeatedCount >= 1)) && seal.tetherMesh) {
+        if ((snapshot.dragonSealed || ((snapshot.levelId === 20 || snapshot.levelId === 30 || snapshot.levelId === 40 || snapshot.levelId === 50) && snapshot.bossDefeatedCount >= 1)) && seal.tetherMesh) {
           seal.tetherMesh.visible = false;
         }
       }
@@ -2592,6 +2627,8 @@ function syncCoopRemotePlayersToScene({
     }
     if (rp.pet && rp.petId !== (player.petId || "ember_fox")) {
       rp.petId = player.petId || "ember_fox";
+      rp.sharkTelegraphTimer = 0;
+      rp.sharkLungeTimer = 0;
       applyPetSkin(rp.pet, rp.petId);
     }
 
@@ -2731,23 +2768,89 @@ function syncCoopRemotePlayersToScene({
 
     // Companion pet hover & attack lunge animation
     if (rp.pet) {
-      if (rp._petBaseZ === undefined) rp._petBaseZ = rp.pet.root.position.z;
-      rp.petCastTimer = Math.max(0, (rp.petCastTimer || 0) - dt);
-      const pCast = rp.petCastTimer > 0;
-      const lungeZ = pCast ? Math.sin((rp.petCastTimer / 0.42) * Math.PI) * 0.72 : 0;
-      rp.pet.root.position.y = 1.55 + Math.sin(rp.animTime * 3.6) * 0.16 + (pCast ? 0.22 : 0);
-      rp.pet.root.position.z = rp._petBaseZ + lungeZ;
-      if (rp.pet.bodyGroup) {
-        rp.pet.bodyGroup.rotation.x = pCast ? 0.34 : 0;
+      if (rp.petId === "none") {
+        rp.pet.root.visible = false;
+      } else {
+        rp.pet.root.visible = true;
+        if (rp._petBaseX === undefined) rp._petBaseX = rp.pet.root.position.x;
+        if (rp._petBaseZ === undefined) rp._petBaseZ = rp.pet.root.position.z;
+        rp.petCastTimer = Math.max(0, (rp.petCastTimer || 0) - dt);
+        if (rp.petId === "tiger_shark") {
+          rp.sharkTelegraphTimer = Math.max(0, (rp.sharkTelegraphTimer || 0) - dt);
+          rp.sharkLungeTimer = Math.max(0, (rp.sharkLungeTimer || 0) - dt);
+          const isTg = rp.sharkTelegraphTimer > 0;
+          const isLg = rp.sharkLungeTimer > 0;
+          const baseY = 1.48 + Math.sin(rp.animTime * 3.1) * 0.12;
+          let offX = rp._petBaseX;
+          let offY = baseY;
+          let offZ = rp._petBaseZ;
+          let localYaw = 0;
+          if (isLg || isTg) {
+            const dxW = (rp.sharkTargetX ?? rp.root.position.x) - rp.root.position.x;
+            const dyW = (rp.sharkTargetY ?? (rp.root.position.y + 1.25)) - rp.root.position.y;
+            const dzW = (rp.sharkTargetZ ?? rp.root.position.z) - rp.root.position.z;
+            const cosY = Math.cos(-rp.root.rotation.y);
+            const sinY = Math.sin(-rp.root.rotation.y);
+            const locX = dxW * cosY - dzW * sinY;
+            const locZ = dxW * sinY + dzW * cosY;
+            const distL = Math.hypot(locX, locZ);
+            const clampScale = distL > 14 ? (14 / distL) : 1;
+            const tLocX = locX * clampScale;
+            const tLocZ = locZ * clampScale;
+            localYaw = Math.atan2(tLocX - rp._petBaseX, tLocZ - rp._petBaseZ);
+            if (isLg) {
+              const dur = Math.max(0.1, rp.sharkLungeDur || 0.36);
+              const prog = 1 - rp.sharkLungeTimer / dur;
+              const arch = Math.sin(prog * Math.PI);
+              offX = rp._petBaseX + (tLocX - rp._petBaseX) * arch;
+              offY = baseY + (Math.max(0.75, Math.min(3.5, dyW)) - baseY) * arch;
+              offZ = rp._petBaseZ + (tLocZ - rp._petBaseZ) * arch;
+            } else {
+              const recoil = Math.sin((1 - rp.sharkTelegraphTimer / 0.34) * Math.PI) * 0.32;
+              offX = rp._petBaseX - Math.sin(localYaw) * recoil;
+              offZ = rp._petBaseZ - Math.cos(localYaw) * recoil;
+              offY = baseY + 0.12;
+            }
+          }
+          rp.pet.root.position.set(offX, offY, offZ);
+          rp.pet.root.rotation.y = localYaw;
+          if (rp.pet.bodyGroup) {
+            rp.pet.bodyGroup.rotation.x = isLg ? 0.24 : isTg ? -0.12 : Math.sin(rp.animTime * 3.1) * 0.05;
+            rp.pet.bodyGroup.rotation.z = Math.sin(rp.animTime * (isLg ? 16 : 6.2)) * (isLg ? 0.14 : 0.06);
+          }
+          const swish = Math.sin(rp.animTime * (isLg ? 24 : isTg ? 18 : 7.5)) * (isLg ? 0.56 : isTg ? 0.38 : 0.28);
+          if (rp.pet.sharkTailPivot) rp.pet.sharkTailPivot.rotation.y = swish;
+          const finGlide = Math.sin(rp.animTime * (isLg ? 14 : 5.2)) * 0.14;
+          if (rp.pet.sharkLeftFinPivot) rp.pet.sharkLeftFinPivot.rotation.z = finGlide;
+          if (rp.pet.sharkRightFinPivot) rp.pet.sharkRightFinPivot.rotation.z = -finGlide;
+          if (rp.pet.sharkJawPivot) rp.pet.sharkJawPivot.rotation.x = isTg ? 0.44 : isLg ? 0.26 : 0.05;
+          if (rp.pet.sharkTelegraphRing) {
+            rp.pet.sharkTelegraphRing.visible = isTg;
+            if (isTg) {
+              const tp = 1 + Math.sin(rp.animTime * 22) * 0.14;
+              rp.pet.sharkTelegraphRing.scale.setScalar(tp);
+              rp.pet.sharkTelegraphRing.rotation.z += dt * 5.2;
+            }
+          }
+        } else {
+          const pCast = rp.petCastTimer > 0;
+          const lungeZ = pCast ? Math.sin((rp.petCastTimer / 0.42) * Math.PI) * 0.72 : 0;
+          rp.pet.root.position.set(rp._petBaseX, 1.55 + Math.sin(rp.animTime * 3.6) * 0.16 + (pCast ? 0.22 : 0), rp._petBaseZ + lungeZ);
+          rp.pet.root.rotation.y = 0;
+          if (rp.pet.bodyGroup) {
+            rp.pet.bodyGroup.rotation.x = pCast ? 0.34 : 0;
+            rp.pet.bodyGroup.rotation.z = 0;
+          }
+          const wFlap = Math.sin(rp.animTime * (pCast ? 18 : 11)) * (pCast ? 0.64 : 0.42);
+          if (rp.pet.leftWingPivot) rp.pet.leftWingPivot.rotation.z = wFlap;
+          if (rp.pet.rightWingPivot) rp.pet.rightWingPivot.rotation.z = -wFlap;
+          if (rp.pet.batLeftWingPivot) rp.pet.batLeftWingPivot.rotation.z = wFlap * 1.2;
+          if (rp.pet.batRightWingPivot) rp.pet.batRightWingPivot.rotation.z = -wFlap * 1.2;
+          if (rp.pet.dragonLeftWingPivot) rp.pet.dragonLeftWingPivot.rotation.z = wFlap * 1.15;
+          if (rp.pet.dragonRightWingPivot) rp.pet.dragonRightWingPivot.rotation.z = -wFlap * 1.15;
+          if (rp.pet.haloRing) rp.pet.haloRing.rotation.z += dt * (pCast ? 5.6 : 2.2);
+        }
       }
-      const wFlap = Math.sin(rp.animTime * (pCast ? 18 : 11)) * (pCast ? 0.64 : 0.42);
-      if (rp.pet.leftWingPivot) rp.pet.leftWingPivot.rotation.z = wFlap;
-      if (rp.pet.rightWingPivot) rp.pet.rightWingPivot.rotation.z = -wFlap;
-      if (rp.pet.batLeftWingPivot) rp.pet.batLeftWingPivot.rotation.z = wFlap * 1.2;
-      if (rp.pet.batRightWingPivot) rp.pet.batRightWingPivot.rotation.z = -wFlap * 1.2;
-      if (rp.pet.dragonLeftWingPivot) rp.pet.dragonLeftWingPivot.rotation.z = wFlap * 1.15;
-      if (rp.pet.dragonRightWingPivot) rp.pet.dragonRightWingPivot.rotation.z = -wFlap * 1.15;
-      if (rp.pet.haloRing) rp.pet.haloRing.rotation.z += dt * (pCast ? 5.6 : 2.2);
     }
 
     // HP bar billboard

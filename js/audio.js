@@ -312,6 +312,23 @@ var Wy = class {
     let a = e.currentTime, n = e.createOscillator(), i = e.createGain();
     n.type = "sawtooth", n.frequency.setValueAtTime(310, a), n.frequency.exponentialRampToValueAtTime(520, a + 0.09), n.frequency.exponentialRampToValueAtTime(140, a + 0.34), i.gain.setValueAtTime(1e-3, a), i.gain.linearRampToValueAtTime(0.11, a + 0.04), i.gain.exponentialRampToValueAtTime(1e-3, a + 0.36), n.connect(i), i.connect(e.destination), n.start(a), n.stop(a + 0.38);
   }
+  playSharkTelegraph() {
+    if (!this._allow("shark_tg", 160)) return;
+    let e = this.ensureContext();
+    if (!e) return;
+    let a = e.currentTime, n = e.createOscillator(), i = e.createGain();
+    n.type = "triangle", n.frequency.setValueAtTime(175, a), n.frequency.exponentialRampToValueAtTime(390, a + 0.14), n.frequency.exponentialRampToValueAtTime(240, a + 0.24), i.gain.setValueAtTime(1e-3, a), i.gain.linearRampToValueAtTime(0.075, a + 0.04), i.gain.exponentialRampToValueAtTime(1e-3, a + 0.25), n.connect(i), i.connect(e.destination), n.start(a), n.stop(a + 0.26);
+  }
+  playSharkBite() {
+    if (!this._allow("shark_bite", 120)) return;
+    let e = this.ensureContext();
+    if (!e) return;
+    let a = e.currentTime;
+    let n = e.createOscillator(), i = e.createGain();
+    n.type = "sawtooth", n.frequency.setValueAtTime(320, a), n.frequency.exponentialRampToValueAtTime(92, a + 0.14), i.gain.setValueAtTime(0.105, a), i.gain.exponentialRampToValueAtTime(1e-3, a + 0.16), n.connect(i), i.connect(e.destination), n.start(a), n.stop(a + 0.17);
+    let o = e.createOscillator(), s = e.createGain();
+    o.type = "sine", o.frequency.setValueAtTime(680, a + 0.02), o.frequency.exponentialRampToValueAtTime(210, a + 0.2), s.gain.setValueAtTime(0.065, a + 0.02), s.gain.exponentialRampToValueAtTime(1e-3, a + 0.22), o.connect(s), s.connect(e.destination), o.start(a + 0.02), o.stop(a + 0.23);
+  }
   playDarkCurse() {
     let e = this.ensureContext();
     if (!e) return;
@@ -386,7 +403,7 @@ var Wy = class {
     let a = this.ensureContext();
     if (!a) return;
     let n = a.currentTime;
-    (e === "sword" ? [520, 780, 1040] : e === "hammer" ? [120, 190, 95] : e === "staff" ? [640, 960, 1280] : [340, 540, 740]).forEach((o, s) => {
+    (e === "sword" ? [520, 780, 1040] : e === "hammer" ? [120, 190, 95] : e === "staff" ? [640, 960, 1280] : e === "trident" ? [440, 660, 880, 1100] : [340, 540, 740]).forEach((o, s) => {
       let l = a.createOscillator(), c = a.createGain();
       l.type = e === "hammer" ? "sawtooth" : "triangle";
       let u = n + s * 0.04;

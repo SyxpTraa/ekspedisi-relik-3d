@@ -244,24 +244,95 @@ function HL(t) {
   let C = new T(new wi(0.84, 0.11), new sa({ color: 988970, transparent: true, opacity: 0.85, side: la })), A = new T(new wi(0.78, 0.07), new sa({ color: 3462041, side: la }));
   return A.position.z = 0.01, E.add(C, A), e.add(E), e.visible = false, { root: e, bodyGroup: a, leftArmPivot: d, rightArmPivot: g, leftLegPivot: c, rightLegPivot: u, coreMat: s, hpBarGroup: E, hpFillMesh: A, active: false, hp: 10, maxHp: 10, timer: 0, attackCooldown: 0, swingAnimTimer: 0, hitFlashTimer: 0 };
 }
+var _tigerSharkTexCache = null;
+function getTigerSharkTexture() {
+  if (_tigerSharkTexCache) return _tigerSharkTexCache;
+  if (typeof document === "undefined") return null;
+  let canvas = document.createElement("canvas");
+  canvas.width = 128;
+  canvas.height = 128;
+  let ctx = canvas.getContext("2d");
+  if (!ctx) return null;
+  let grad = ctx.createLinearGradient(0, 0, 0, 128);
+  grad.addColorStop(0, "#245464");
+  grad.addColorStop(0.42, "#3f798a");
+  grad.addColorStop(0.68, "#6a9fb0");
+  grad.addColorStop(0.8, "#d4eaef");
+  grad.addColorStop(1, "#eef8fb");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 128, 128);
+  // Crisp high-contrast dark tiger-shark vertical bars along upper flanks
+  ctx.fillStyle = "#0b222d";
+  for (let i = 0; i < 8; i++) {
+    let x = 8 + i * 15;
+    let barW = i % 2 === 0 ? 6.5 : 5;
+    let barH = 56 + (i % 3) * 12;
+    ctx.beginPath();
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x + barW, 0);
+    ctx.lineTo(x + barW - 3.5, barH);
+    ctx.lineTo(x - 1.5, barH - 4);
+    ctx.closePath();
+    ctx.fill();
+  }
+  // Subtle dorsal teal sheen & lateral ridge highlight
+  ctx.fillStyle = "rgba(45, 212, 191, 0.22)";
+  ctx.fillRect(0, 0, 128, 18);
+  ctx.fillStyle = "rgba(255, 255, 255, 0.16)";
+  ctx.fillRect(0, 82, 128, 5);
+  let tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.ClampToEdgeWrapping;
+  tex.needsUpdate = true;
+  _tigerSharkTexCache = _markShared(tex);
+  return _tigerSharkTexCache;
+}
+var _tigerSharkShared = null;
+function _getTigerSharkShared() {
+  if (!_tigerSharkShared) {
+    _tigerSharkShared = {
+      torso: _markShared(new kt(0.115, 0.145, 0.42, 8)),
+      snoutTop: _markShared(new We(0.24, 0.11, 0.2)),
+      snoutTip: _markShared(new We(0.21, 0.082, 0.1)),
+      belly: _markShared(new We(0.19, 0.075, 0.38)),
+      jaw: _markShared(new We(0.18, 0.048, 0.16)),
+      teeth: _markShared(new We(0.15, 0.022, 0.05)),
+      dorsalMain: _markShared(new We(0.036, 0.22, 0.17)),
+      dorsalRear: _markShared(new We(0.028, 0.085, 0.075)),
+      pecFin: _markShared(new We(0.24, 0.026, 0.14)),
+      pelvicFin: _markShared(new We(0.1, 0.02, 0.08)),
+      tailPeduncle: _markShared(new kt(0.042, 0.095, 0.24, 7)),
+      tailUpper: _markShared(new We(0.032, 0.26, 0.12)),
+      tailLower: _markShared(new We(0.028, 0.15, 0.09)),
+      eye: _markShared(new Ss(0.026, 6, 6)),
+      pupil: _markShared(new Ss(0.015, 5, 5)),
+      gill: _markShared(new We(0.012, 0.065, 0.022)),
+      stripeBand: _markShared(new We(0.235, 0.085, 0.036)),
+      telegraphRing: _markShared(new ti(0.32, 0.44, 20))
+    };
+  }
+  return _tigerSharkShared;
+}
 function Zy(t, e = "ember_fox") {
   let a = di[e] || di.ember_fox, n = new Ne(), i = new Ne();
   n.add(i);
   let _scaleTex = getDragonScaleTexture(4);
+  let isSharkInit = e === "tiger_shark";
   let o = new qe({ color: a.bodyColor, roughness: 0.45, metalness: 0.35, flatShading: true }), s = new qe({ color: a.coreColor, emissive: a.coreColor, emissiveIntensity: 1.25, roughness: 0.2, metalness: 0.15, flatShading: true }), l = new qe({ color: 16498468, roughness: 0.25, metalness: 0.85, flatShading: true }), c = new qe({ color: 3868516, emissive: 8917815, emissiveIntensity: 0.45, roughness: 0.55, metalness: 0.15, side: la }), u = new qe({ color: 16708338, emissive: 16622767, emissiveIntensity: 0.4, roughness: 0.2 }), h = new T(new En(0.24, 0), o);
-  h.castShadow = !t, i.add(h);
+  h.castShadow = !t, h.visible = !isSharkInit, i.add(h);
   let p = new T(new Ma(0.11, 0), s);
-  p.position.set(0, 0.04, 0.2), i.add(p);
+  p.position.set(0, 0.04, 0.2), p.visible = !isSharkInit, i.add(p);
   let f = new We(0.28, 0.05, 0.17), m = new Ne();
   m.position.set(-0.22, 0.06, 0);
   let M = new T(f, s);
-  M.position.x = -0.15, m.add(M), m.visible = e !== "shadow_bat" && e !== "baby_dragon", i.add(m);
+  M.position.x = -0.15, m.add(M), m.visible = e !== "shadow_bat" && e !== "baby_dragon" && !isSharkInit, i.add(m);
   let w = new Ne();
   w.position.set(0.22, 0.06, 0);
   let x = new T(f, s);
-  x.position.x = 0.15, w.add(x), w.visible = e !== "shadow_bat" && e !== "baby_dragon", i.add(w);
+  x.position.x = 0.15, w.add(x), w.visible = e !== "shadow_bat" && e !== "baby_dragon" && !isSharkInit, i.add(w);
   let d = new T(new ln(0.36, 0.02, 8, 24), l);
-  d.rotation.x = Math.PI / 2, i.add(d);
+  d.rotation.x = Math.PI / 2, d.visible = !isSharkInit, i.add(d);
   let g = new Ne(), S = new Ut(0.075, 0.22, 5), E = new T(S, o);
   E.position.set(-0.13, 0.27, 0.04), E.rotation.z = 0.25;
   let C = new T(S, o);
@@ -376,15 +447,134 @@ function Zy(t, e = "ember_fox") {
   dragonPartsGroup.visible = e === "baby_dragon";
   i.add(dragonPartsGroup);
 
-  return { root: n, bodyGroup: i, leftWingPivot: m, rightWingPivot: w, batLeftWingPivot: ee, batRightWingPivot: Wt, dragonLeftWingPivot, dragonRightWingPivot, haloRing: d, bodyMat: o, coreMat: s, foxPartsGroup: g, owlPartsGroup: N, wispPartsGroup: z, batPartsGroup: ie, dragonPartsGroup };
+  // 6) Hiu Macan (Tiger Shark Pet — moncong lebar, sirip punggung, loreng gelap, ekor berayun)
+  let _sh = _getTigerSharkShared();
+  let _sharkTex = getTigerSharkTexture();
+  let sharkPartsGroup = new Ne();
+  let sharkBodyMat = new qe({ color: 0x5c96a8, map: _sharkTex || null, roughness: 0.36, metalness: 0.22, flatShading: true });
+  let sharkFinMat = new qe({ color: 0x265464, roughness: 0.4, metalness: 0.25, flatShading: true });
+  let sharkStripeMat = new qe({ color: 0x0f2533, roughness: 0.48, metalness: 0.18, flatShading: true });
+  let sharkBellyMat = new qe({ color: 0xd9eef2, roughness: 0.55, metalness: 0.08, flatShading: true });
+  let sharkEyeMat = new qe({ color: 0xfbbf24, emissive: 0xf59e0b, emissiveIntensity: 0.9, roughness: 0.2 });
+  let sharkTeethMat = new qe({ color: 0xf8fafc, emissive: 0x99f6e4, emissiveIntensity: 0.35, roughness: 0.25 });
+  let sharkTelegraphMat = new sa({ color: 0x2dd4bf, transparent: true, opacity: 0.78, side: la, depthWrite: false, blending: pm });
+
+  let shTorso = new T(_sh.torso, sharkBodyMat);
+  shTorso.rotation.x = Math.PI / 2;
+  shTorso.scale.set(1.06, 1.0, 0.88);
+  shTorso.castShadow = !t;
+  let shBelly = new T(_sh.belly, sharkBellyMat);
+  shBelly.position.set(0, -0.072, 0.02);
+  // Moncong lebar khas hiu macan (broad blunt tiger-shark snout)
+  let shSnoutTop = new T(_sh.snoutTop, sharkBodyMat);
+  shSnoutTop.position.set(0, 0.024, 0.26);
+  let shSnoutTip = new T(_sh.snoutTip, sharkBodyMat);
+  shSnoutTip.position.set(0, 0.02, 0.38);
+  // Loreng gelap kontras di punggung/sisi tubuh
+  for (let sb = 0; sb < 4; sb++) {
+    let stripe = new T(_sh.stripeBand, sharkStripeMat);
+    stripe.position.set(0, 0.048 - sb * 0.004, 0.15 - sb * 0.11);
+    stripe.scale.set(1 - sb * 0.09, 1 - sb * 0.06, 1);
+    sharkPartsGroup.add(stripe);
+  }
+  // Rahang bawah berartikulasi + deretan gigi putih untuk telegraph/gigitan
+  let sharkJawPivot = new Ne();
+  sharkJawPivot.position.set(0, -0.036, 0.18);
+  let shJaw = new T(_sh.jaw, sharkBellyMat);
+  shJaw.position.set(0, -0.015, 0.08);
+  let shTeeth = new T(_sh.teeth, sharkTeethMat);
+  shTeeth.position.set(0, 0.014, 0.13);
+  sharkJawPivot.add(shJaw, shTeeth);
+  // Mata predator amber-emas & celah insang
+  let shEyeL = new T(_sh.eye, sharkEyeMat);
+  shEyeL.position.set(-0.105, 0.042, 0.285);
+  let shEyeR = new T(_sh.eye, sharkEyeMat);
+  shEyeR.position.set(0.105, 0.042, 0.285);
+  let shPupilL = new T(_sh.pupil, sharkStripeMat);
+  shPupilL.position.set(-0.118, 0.042, 0.296);
+  let shPupilR = new T(_sh.pupil, sharkStripeMat);
+  shPupilR.position.set(0.118, 0.042, 0.296);
+  for (let gIdx = 0; gIdx < 3; gIdx++) {
+    let gillL = new T(_sh.gill, sharkStripeMat);
+    gillL.position.set(-0.128, -0.005, 0.13 - gIdx * 0.032);
+    let gillR = new T(_sh.gill, sharkStripeMat);
+    gillR.position.set(0.128, -0.005, 0.13 - gIdx * 0.032);
+    sharkPartsGroup.add(gillL, gillR);
+  }
+  // Sirip punggung utama & sirip punggung kecil belakang
+  let shDorsal = new T(_sh.dorsalMain, sharkFinMat);
+  shDorsal.position.set(0, 0.175, -0.01);
+  shDorsal.rotation.x = -0.44;
+  let shDorsalRear = new T(_sh.dorsalRear, sharkFinMat);
+  shDorsalRear.position.set(0, 0.105, -0.2);
+  shDorsalRear.rotation.x = -0.35;
+  // Sirip dada kiri & kanan berartikulasi
+  let sharkLeftFinPivot = new Ne();
+  sharkLeftFinPivot.position.set(-0.115, -0.04, 0.08);
+  let shPecL = new T(_sh.pecFin, sharkFinMat);
+  shPecL.position.set(-0.12, -0.025, -0.03);
+  shPecL.rotation.set(0.08, 0.36, 0.24);
+  sharkLeftFinPivot.add(shPecL);
+  let sharkRightFinPivot = new Ne();
+  sharkRightFinPivot.position.set(0.115, -0.04, 0.08);
+  let shPecR = new T(_sh.pecFin, sharkFinMat);
+  shPecR.position.set(0.12, -0.025, -0.03);
+  shPecR.rotation.set(0.08, -0.36, -0.24);
+  sharkRightFinPivot.add(shPecR);
+  // Sirip perut kecil
+  let shPelvicL = new T(_sh.pelvicFin, sharkFinMat);
+  shPelvicL.position.set(-0.08, -0.068, -0.14);
+  shPelvicL.rotation.set(0.06, 0.32, 0.22);
+  let shPelvicR = new T(_sh.pelvicFin, sharkFinMat);
+  shPelvicR.position.set(0.08, -0.068, -0.14);
+  shPelvicR.rotation.set(0.06, -0.32, -0.22);
+  // Pangkal & sirip ekor bercabang asimetris (berayun halus kiri-kanan)
+  let sharkTailPivot = new Ne();
+  sharkTailPivot.position.set(0, 0, -0.21);
+  let shTailStem = new T(_sh.tailPeduncle, sharkBodyMat);
+  shTailStem.rotation.x = Math.PI / 2;
+  shTailStem.position.set(0, 0.005, -0.11);
+  let shTailUp = new T(_sh.tailUpper, sharkFinMat);
+  shTailUp.position.set(0, 0.095, -0.27);
+  shTailUp.rotation.x = -0.58;
+  let shTailLo = new T(_sh.tailLower, sharkFinMat);
+  shTailLo.position.set(0, -0.058, -0.25);
+  shTailLo.rotation.x = 0.56;
+  sharkTailPivot.add(shTailStem, shTailUp, shTailLo);
+  // Cincin telegraph singkat saat ancang-ancang menerjang
+  let sharkTelegraphRing = new T(_sh.telegraphRing, sharkTelegraphMat);
+  sharkTelegraphRing.rotation.x = -Math.PI / 2;
+  sharkTelegraphRing.position.set(0, -0.02, 0.08);
+  sharkTelegraphRing.visible = false;
+
+  sharkPartsGroup.add(shTorso, shBelly, shSnoutTop, shSnoutTip, sharkJawPivot, shEyeL, shEyeR, shPupilL, shPupilR, shDorsal, shDorsalRear, sharkLeftFinPivot, sharkRightFinPivot, shPelvicL, shPelvicR, sharkTailPivot, sharkTelegraphRing);
+  sharkPartsGroup.scale.setScalar(1.12);
+  sharkPartsGroup.visible = isSharkInit;
+  i.add(sharkPartsGroup);
+  if (e === "none") n.visible = false;
+
+  return { root: n, bodyGroup: i, defaultBodyMesh: h, defaultCoreMesh: p, leftWingPivot: m, rightWingPivot: w, batLeftWingPivot: ee, batRightWingPivot: Wt, dragonLeftWingPivot, dragonRightWingPivot, haloRing: d, bodyMat: o, coreMat: s, foxPartsGroup: g, owlPartsGroup: N, wispPartsGroup: z, batPartsGroup: ie, dragonPartsGroup, sharkPartsGroup, sharkTailPivot, sharkJawPivot, sharkLeftFinPivot, sharkRightFinPivot, sharkTelegraphRing };
 }
 function jy(t, e) {
+  if (!t) return;
+  if (e === "none" || !di[e]) {
+    t.root.visible = false;
+    if (t.sharkTelegraphRing) t.sharkTelegraphRing.visible = false;
+    return;
+  }
+  t.root.visible = true;
   let a = di[e] || di.ember_fox;
   t.bodyMat.color.setHex(a.bodyColor), t.coreMat.color.setHex(a.coreColor), t.coreMat.emissive.setHex(a.coreColor);
   let n = e === "shadow_bat";
   let isDr = e === "baby_dragon";
-  t.leftWingPivot.visible = !n && !isDr, t.rightWingPivot.visible = !n && !isDr, t.foxPartsGroup.visible = e === "ember_fox", t.owlPartsGroup.visible = e === "frost_owl", t.wispPartsGroup.visible = e === "emerald_wisp", t.batPartsGroup.visible = n;
+  let isSh = e === "tiger_shark";
+  if (t.defaultBodyMesh) t.defaultBodyMesh.visible = !isSh;
+  if (t.defaultCoreMesh) t.defaultCoreMesh.visible = !isSh;
+  if (t.haloRing) t.haloRing.visible = !isSh;
+  t.leftWingPivot.visible = !n && !isDr && !isSh, t.rightWingPivot.visible = !n && !isDr && !isSh, t.foxPartsGroup.visible = e === "ember_fox", t.owlPartsGroup.visible = e === "frost_owl", t.wispPartsGroup.visible = e === "emerald_wisp", t.batPartsGroup.visible = n;
   if (t.dragonPartsGroup) t.dragonPartsGroup.visible = isDr;
+  if (t.sharkPartsGroup) t.sharkPartsGroup.visible = isSh;
+  if (t.sharkTelegraphRing) t.sharkTelegraphRing.visible = false;
 }
 var _sentinelShared = null;
 function _getSentinelShared() {
@@ -470,14 +660,23 @@ function _getSentinelShared() {
       jellyTentacleGeo: _markShared(new kt(0.06, 0.025, 1.05, 5)),
       coralPlateGeo: _markShared(new En(0.56, 0)),
       coralSpikeGeo: _markShared(new Ut(0.18, 0.78, 5)),
-      // Chapter 4 exclusive shared geometries (glacier_brute, blizzard_wisp)
+      // Chapter 4 exclusive shared geometries (frost_hunter, glacier_brute, blizzard_wisp)
+      hunterBodyGeo: _markShared(new kt(0.32, 0.24, 1.18, 6)),
+      hunterSnoutGeo: _markShared(new Ut(0.2, 0.56, 5)),
+      hunterManeGeo: _markShared(new Ut(0.14, 0.68, 4)),
+      hunterLegGeo: _markShared(new kt(0.09, 0.06, 0.66, 5)),
+      hunterTailGeo: _markShared(new Ut(0.12, 0.88, 5)),
       bruteTorsoGeo: _markShared(new kt(0.76, 0.58, 1.18, 7)),
       bruteClubGeo: _markShared(new kt(0.24, 0.14, 0.96, 6)),
+      bruteIceChunkGeo: _markShared(new En(0.46, 0)),
       prismBodyGeo: _markShared(new Ma(0.58, 0)),
-      // Chapter 5 exclusive shared geometries (cloud_warden, tempest_hawk)
+      // Chapter 5 exclusive shared geometries (cloud_warden, tempest_hawk, aether_weaver)
       wardenShieldGeo: _markShared(new We(0.42, 1.12, 0.16)),
       hawkBodyGeo: _markShared(new kt(0.24, 0.34, 1.24, 6)),
-      hawkWingGeo: _markShared(new We(1.18, 0.14, 0.42)),
+      hawkWingGeo: _markShared(new We(1.24, 0.14, 0.44)),
+      weaverRobeGeo: _markShared(new Ut(0.48, 1.32, 6)),
+      weaverFinGeo: _markShared(new We(0.76, 0.16, 0.24)),
+      weaverStaffGeo: _markShared(new kt(0.045, 0.045, 1.65, 5)),
       // Poise bar geo
       poiseBgGeo: _markShared(new wi(1.15, 0.075)),
       poiseFillGeo: _markShared(new wi(1.06, 0.048)),
@@ -492,16 +691,16 @@ function NL(t, e, a, n, i = false, o = 4, s = i ? "boss" : "ruin_stalker", l = "
   let sh = _getSentinelShared();
   let u = new Ne(), h = Vt(t, e);
   if (u.position.set(t, h, e), s === "boss") {
-    let de = l === "kala_raksasa" ? 2.02 : l === "garuda_sakti" ? 1.96 : l === "sky_architect" ? 1.92 : l === "glacier_deity" ? 1.88 : l === "baruna" ? 1.82 : l === "ice_wyrm" ? 1.76 : l === "forest_giant" ? 1.78 : l === "demon_dragon" ? 1.72 : l === "ice_yeti" ? 1.7 : l === "demon_guardian" ? 1.62 : l === "aether_valkyrie" ? 1.58 : l === "serpent_demon" ? 1.56 : 1.52;
+    let de = l === "garuda_sakti" ? 2.08 : l === "glacier_deity" ? 2.06 : l === "baruna" ? 2.04 : l === "kala_raksasa" ? 2.02 : l === "sky_architect" ? 1.92 : l === "ice_wyrm" ? 1.76 : l === "forest_giant" ? 1.78 : l === "demon_dragon" ? 1.72 : l === "ice_yeti" ? 1.7 : l === "demon_guardian" ? 1.62 : l === "aether_valkyrie" ? 1.58 : l === "serpent_demon" ? 1.56 : 1.52;
     u.scale.setScalar(de);
   } else {
-    let mobScale = s === "golem_kawah" ? 1.28
-      : s === "juggernaut" || s === "coral_golem" || s === "glacier_brute" || s === "cloud_warden" ? 1.24
+    let mobScale = s === "golem_kawah" || s === "coral_golem" || s === "glacier_brute" ? 1.28
+      : s === "juggernaut" || s === "cloud_warden" ? 1.24
       : s === "magma_beetle" ? 1.15
       : s === "abyss_jelly" || s === "spore_shaman" ? 1.1
       : s === "frost_crawler" || s === "ghost_wraith" ? 1.08
-      : s === "fighter_fish" || s === "sky_seraph" || s === "reef_lancer" || s === "tempest_hawk" ? 1.06
-      : s === "mist_stalker" || s === "ruin_stalker" || s === "blizzard_wisp" ? 1.04
+      : s === "fighter_fish" || s === "frost_hunter" || s === "sky_seraph" || s === "reef_lancer" || s === "tempest_hawk" ? 1.06
+      : s === "mist_stalker" || s === "ruin_stalker" || s === "blizzard_wisp" || s === "aether_weaver" ? 1.04
       : s === "ember_imp" ? 0.92
       : s === "storm_wisp" ? 0.98
       : 1.0;
@@ -529,24 +728,26 @@ function NL(t, e, a, n, i = false, o = 4, s = i ? "boss" : "ruin_stalker", l = "
     reef_lancer: [0x9a3412, 0xfbbf24, 0xfb923c],
     abyss_jelly: [0x86198f, 0xf472b6, 0xfef08a],
     coral_golem: [0x7c2d12, 0xf97316, 0xfde047],
-    // Ch.4 Antarctica / Frozen Peaks (deep obsidian/indigo hulls + warm amber/crimson/magenta vs white snow)
-    frost_crawler: [0x172554, 0xf59e0b, 0xf43f5e],
-    glacier_brute: [0x111827, 0xe11d48, 0xfbbf24],
+    // Ch.4 Antarctica / Frozen Peaks (deep midnight-slate/navy hulls + icy crystal manes/shoulders + crimson/amber cores vs blue-silver ice)
+    frost_hunter: [0x1e293b, 0x38bdf8, 0xf43f5e],
+    frost_crawler: [0x172554, 0xf59e0b, 0xf97316],
+    glacier_brute: [0x172554, 0x7dd3fc, 0xf97316],
     blizzard_wisp: [0x2e1065, 0xd946ef, 0xfbbf24],
-    // Ch.5 Sky Gate & Clouds (rich royal crimson & midnight indigo + solar gold/cyan vs luminous sky)
+    // Ch.5 Sky Gate & Clouds (rich royal crimson, deep violet & midnight indigo + solar gold/cyan vs luminous sky)
     tempest_hawk: [0x450a0a, 0xf59e0b, 0xf43f5e],
     sky_seraph: [0x7f1d1d, 0xfbbf24, 0xfef08a],
-    cloud_warden: [0x1e1b4b, 0xf59e0b, 0x38bdf8]
+    cloud_warden: [0x1e1b4b, 0xf59e0b, 0x38bdf8],
+    aether_weaver: [0x311042, 0xf59e0b, 0xf43f5e]
   };
   let palEntry = PAL[s] || PAL.ruin_stalker;
   let f = palEntry[0], m = palEntry[1], M = palEntry[2];
-  s === "boss" && (l === "kala_raksasa" ? (f = 0x1b1513, m = 0xb45309, M = 0xf97316) : l === "baruna" ? (f = 0x0c344d, m = 0xeab308, M = 0x22d3ee) : l === "glacier_deity" ? (f = 0x1e3a5f, m = 0x93c5fd, M = 0xe0f2fe) : l === "garuda_sakti" ? (f = 0x5c1916, m = 0xf59e0b, M = 0xfef08a) : l === "demon_guardian" ? (f = 2755092, m = 10033947, M = 16007006) : l === "twin_golem" ? c === "right" ? (f = 1977641, m = 1096065, M = 3462041) : (f = 3875353, m = 14251782, M = 16096779) : l === "serpent_demon" ? (f = 1189408, m = 8266446, M = 1096065) : l === "forest_giant" ? (f = 2694420, m = 1467700, M = 4906624) : l === "demon_dragon" ? (f = 2360588, m = 12131356, M = 16498468) : l === "ice_yeti" ? (f = 1981023, m = 9684477, M = 3718648) : l === "frost_queen" ? (f = 1973067, m = 6809849, M = 12248829) : l === "ice_wyrm" ? (f = 805486, m = 3718648, M = 14742270) : l === "aether_valkyrie" ? (f = 3868516, m = 15381256, M = 15235577) : l === "sky_architect" ? (f = 1973067, m = 16498468, M = 12616956) : (f = 0x291d2e, m = 0xd97706, M = 0xfbbf24));
+  s === "boss" && (l === "kala_raksasa" ? (f = 0x1b1513, m = 0xb45309, M = 0xf97316) : l === "baruna" ? (f = 0x0c344d, m = 0xeab308, M = 0x22d3ee) : l === "glacier_deity" ? (f = 0x0f2544, m = 0x7dd3fc, M = 0x38bdf8) : l === "garuda_sakti" ? (f = 0x5c1916, m = 0xf59e0b, M = 0xfef08a) : l === "demon_guardian" ? (f = 2755092, m = 10033947, M = 16007006) : l === "twin_golem" ? c === "right" ? (f = 1977641, m = 1096065, M = 3462041) : (f = 3875353, m = 14251782, M = 16096779) : l === "serpent_demon" ? (f = 1189408, m = 8266446, M = 1096065) : l === "forest_giant" ? (f = 2694420, m = 1467700, M = 4906624) : l === "demon_dragon" ? (f = 2360588, m = 12131356, M = 16498468) : l === "ice_yeti" ? (f = 1981023, m = 9684477, M = 3718648) : l === "frost_queen" ? (f = 1973067, m = 6809849, M = 12248829) : l === "ice_wyrm" ? (f = 805486, m = 3718648, M = 14742270) : l === "aether_valkyrie" ? (f = 3868516, m = 15381256, M = 15235577) : l === "sky_architect" ? (f = 1973067, m = 16498468, M = 12616956) : (f = 0x291d2e, m = 0xd97706, M = 0xfbbf24));
   let _sentStoneTex = getCarvedStoneTexture(4), _sentGoldTex = getGoldMetalTexture(4), _sentArmorTex = getArmorPlateTexture(4), _sentScaleTex = getDragonScaleTexture(4);
   let wraithMat = s === "ghost_wraith" ? new qe({ color: 0x312e81, emissive: 0x0d9488, emissiveIntensity: 0.62, roughness: 0.35, metalness: 0.15, transparent: true, opacity: 0.86, flatShading: true, side: la })
     : s === "abyss_jelly" ? new qe({ color: 0xa21caf, emissive: 0xf472b6, emissiveIntensity: 0.55, roughness: 0.24, metalness: 0.12, transparent: true, opacity: 0.84, flatShading: true, side: la })
     : null;
-  let w = wraithMat || new qe({ color: f, map: s === "juggernaut" || s === "magma_beetle" || s === "frost_crawler" || s === "coral_golem" || s === "glacier_brute" || s === "cloud_warden" || l === "kala_raksasa" || l === "baruna" ? _sentArmorTex : s === "golem_kawah" ? _sentStoneTex : s === "fighter_fish" || s === "ruin_stalker" || s === "sky_seraph" || s === "mist_stalker" || s === "reef_lancer" || s === "tempest_hawk" || s === "ember_imp" || l === "demon_dragon" || l === "serpent_demon" || l === "ice_wyrm" || l === "garuda_sakti" ? _sentScaleTex : _sentStoneTex, roughness: s === "fighter_fish" || s === "storm_wisp" || s === "sky_seraph" || s === "blizzard_wisp" || s === "tempest_hawk" || l === "frost_queen" || l === "ice_wyrm" || l === "glacier_deity" ? 0.3 : s === "golem_kawah" ? 0.82 : s === "juggernaut" || s === "magma_beetle" || s === "frost_crawler" || s === "coral_golem" || s === "glacier_brute" || s === "cloud_warden" ? 0.42 : 0.64, metalness: s === "juggernaut" || s === "fighter_fish" || s === "sky_seraph" || s === "reef_lancer" || s === "cloud_warden" || s === "tempest_hawk" || l === "aether_valkyrie" || l === "sky_architect" || l === "baruna" || l === "garuda_sakti" ? 0.66 : s === "golem_kawah" ? 0.24 : 0.42, flatShading: true });
-  let x = new qe({ color: m, map: s === "juggernaut" || s === "magma_beetle" || s === "coral_golem" || s === "glacier_brute" ? _sentArmorTex : s === "golem_kawah" ? _sentStoneTex : _sentGoldTex, roughness: s === "sentinel" || s === "spore_shaman" || s === "golem_kawah" || l === "forest_giant" || l === "twin_golem" ? 0.54 : 0.28, metalness: s === "sentinel" || s === "spore_shaman" || s === "golem_kawah" || l === "forest_giant" ? 0.38 : 0.76, flatShading: true });
+  let w = wraithMat || new qe({ color: f, map: s === "juggernaut" || s === "magma_beetle" || s === "frost_crawler" || s === "coral_golem" || s === "glacier_brute" || s === "cloud_warden" || l === "kala_raksasa" || l === "baruna" || l === "glacier_deity" ? _sentArmorTex : s === "golem_kawah" ? _sentStoneTex : s === "fighter_fish" || s === "frost_hunter" || s === "ruin_stalker" || s === "sky_seraph" || s === "mist_stalker" || s === "reef_lancer" || s === "tempest_hawk" || s === "aether_weaver" || s === "ember_imp" || l === "demon_dragon" || l === "serpent_demon" || l === "ice_wyrm" || l === "garuda_sakti" ? _sentScaleTex : _sentStoneTex, roughness: s === "fighter_fish" || s === "frost_hunter" || s === "storm_wisp" || s === "sky_seraph" || s === "blizzard_wisp" || s === "tempest_hawk" || s === "aether_weaver" || l === "frost_queen" || l === "ice_wyrm" || l === "glacier_deity" ? 0.3 : s === "golem_kawah" ? 0.82 : s === "juggernaut" || s === "magma_beetle" || s === "frost_crawler" || s === "coral_golem" || s === "glacier_brute" || s === "cloud_warden" ? 0.42 : 0.64, metalness: s === "juggernaut" || s === "fighter_fish" || s === "frost_hunter" || s === "sky_seraph" || s === "reef_lancer" || s === "cloud_warden" || s === "tempest_hawk" || s === "aether_weaver" || l === "aether_valkyrie" || l === "sky_architect" || l === "baruna" || l === "glacier_deity" || l === "garuda_sakti" ? 0.66 : s === "golem_kawah" ? 0.24 : 0.42, flatShading: true });
+  let x = new qe({ color: m, map: s === "juggernaut" || s === "magma_beetle" || s === "coral_golem" || s === "glacier_brute" ? _sentArmorTex : s === "golem_kawah" ? _sentStoneTex : _sentGoldTex, roughness: s === "sentinel" || s === "spore_shaman" || s === "golem_kawah" || l === "forest_giant" || l === "twin_golem" ? 0.54 : 0.22, metalness: s === "sentinel" || s === "spore_shaman" || s === "golem_kawah" || l === "forest_giant" ? 0.38 : 0.62, flatShading: true });
   let stoneShardMat = new qe({ color: 0x475569, map: _sentStoneTex, roughness: 0.76, metalness: 0.22, flatShading: true });
   let d = new qe({ color: M, emissive: M, emissiveIntensity: 1.75, roughness: 0.16, metalness: 0.18, flatShading: true });
   let ringGlowMat = new sa({ color: M, transparent: true, opacity: 0.52, side: la, depthWrite: false, blending: pm });
@@ -1125,102 +1326,241 @@ function NL(t, e, a, n, i = false, o = 4, s = i ? "boss" : "ruin_stalker", l = "
     p.add(C, b);
     te = 1.72; q = 0.42; H = 2.75;
   } else if (s === "abyss_jelly") {
-    // Ch.3 Storm Vortex: Ubur-Ubur Badai — luminous neon-magenta/gold electric jellyfish with 4 plasma tentacles
+    // Ch.3 Storm Vortex: Ubur-Ubur Arus — luminous neon-magenta/gold electric jellyfish with articulated swaying tentacles
     let bell = new T(sh.jellyBellGeo, w);
-    bell.position.set(0, 1.64, 0);
+    bell.scale.set(1.08, 1.05, 1.08);
+    bell.position.set(0, 1.68, 0);
     bell.castShadow = !n;
     let bellRim = new T(sh.orbitTorus, x);
     bellRim.rotation.x = Math.PI / 2;
-    bellRim.scale.setScalar(0.66);
-    bellRim.position.set(0, 1.46, 0);
+    bellRim.scale.setScalar(0.72);
+    bellRim.position.set(0, 1.48, 0);
+    let bellGlow = new T(sh.orbitGlowRing, ringGlowMat);
+    bellGlow.rotation.x = Math.PI / 2;
+    bellGlow.scale.setScalar(0.78);
+    bellGlow.position.set(0, 1.46, 0);
     let nucleus = new T(sh.beetleCore, d);
-    nucleus.position.set(0, 1.62, 0);
-    p.add(bell, bellRim, nucleus);
-    for (let tj = 0; tj < 4; tj++) {
-      let ang = tj / 4 * Math.PI * 2 + 0.4;
+    nucleus.scale.setScalar(1.12);
+    nucleus.position.set(0, 1.64, 0);
+    p.add(bell, bellRim, bellGlow, nucleus);
+    C = new Ne();
+    C.position.set(0, 1.38, 0);
+    for (let tj = 0; tj < 6; tj++) {
+      let ang = tj / 6 * Math.PI * 2 + 0.25;
+      let rad = tj % 2 === 0 ? 0.36 : 0.22;
       let tent = new T(sh.jellyTentacleGeo, tj % 2 === 0 ? d : x);
-      tent.position.set(Math.cos(ang) * 0.34, 0.92, Math.sin(ang) * 0.34);
-      tent.rotation.z = Math.cos(ang) * 0.16;
-      tent.rotation.x = Math.sin(ang) * 0.16;
-      p.add(tent);
+      tent.position.set(Math.cos(ang) * rad, -0.46 - (tj % 2) * 0.14, Math.sin(ang) * rad);
+      tent.rotation.z = Math.cos(ang) * 0.2;
+      tent.rotation.x = Math.sin(ang) * 0.2;
+      C.add(tent);
     }
-    _addOrbitRingAndShards(0.95, 3, 1.02, Math.PI / 2.2);
-    te = 1.62; q = 0.56; H = 2.65;
+    p.add(C);
+    _addOrbitRingAndShards(0.98, 3, 1.06, Math.PI / 2.2);
+    te = 1.66; q = 0.56; H = 2.7;
   } else if (s === "coral_golem") {
-    // Ch.3 Coral Reef: Golem Karang — heavy coral-armored crustacean tank with jagged reef spikes & massive pincer shields
+    // Ch.3 Coral Reef: Penjaga Karang — heavy shelled coral crustacean guardian with broad armored carapace & twin clamping pincers
     let coreHull = new T(sh.juggerTorso, w);
-    coreHull.scale.set(1.06, 0.95, 1.08);
-    coreHull.position.set(0, 1.18, 0);
+    coreHull.scale.set(1.16, 0.92, 1.14);
+    coreHull.position.set(0, 1.16, 0);
     coreHull.castShadow = !n;
-    let reefPlate = new T(sh.coralPlateGeo, x);
-    reefPlate.scale.set(1.24, 0.78, 1.12);
-    reefPlate.position.set(0, 1.62, -0.14);
+    let shellDome = new T(sh.coralPlateGeo, x);
+    shellDome.scale.set(1.38, 0.88, 1.24);
+    shellDome.position.set(0, 1.62, -0.14);
+    shellDome.castShadow = !n;
+    let chestCore = new T(sh.beetleCore, d);
+    chestCore.scale.set(1.05, 0.9, 0.72);
+    chestCore.position.set(0, 1.24, 0.58);
+    let spkC = new T(sh.coralSpikeGeo, d);
+    spkC.scale.set(1.05, 1.25, 1.05);
+    spkC.position.set(0, 2.16, -0.18);
     let spkL = new T(sh.coralSpikeGeo, d);
-    spkL.position.set(-0.48, 2.02, -0.1);
-    spkL.rotation.z = 0.38;
+    spkL.position.set(-0.56, 2.04, -0.1);
+    spkL.rotation.z = 0.42;
     let spkR = new T(sh.coralSpikeGeo, d);
-    spkR.position.set(0.48, 2.02, -0.1);
-    spkR.rotation.z = -0.38;
-    p.add(coreHull, reefPlate, spkL, spkR);
+    spkR.position.set(0.56, 2.04, -0.1);
+    spkR.rotation.z = -0.42;
+    p.add(coreHull, shellDome, chestCore, spkC, spkL, spkR);
     A = new Ne();
-    A.position.set(-0.78, 1.12, 0.28);
+    A.position.set(-0.84, 1.14, 0.24);
     let clawShL = new T(sh.juggerShoulder, x);
-    clawShL.scale.set(1.15, 1.05, 1.25);
-    A.add(clawShL);
+    clawShL.scale.set(1.18, 1.04, 1.32);
+    let pincerTopL = new T(sh.coralSpikeGeo, d);
+    pincerTopL.scale.set(0.76, 0.95, 0.76);
+    pincerTopL.rotation.set(Math.PI / 2 - 0.18, 0, 0.22);
+    pincerTopL.position.set(-0.08, 0.08, 0.62);
+    let pincerBotL = new T(sh.coralSpikeGeo, x);
+    pincerBotL.scale.set(0.68, 0.78, 0.68);
+    pincerBotL.rotation.set(Math.PI / 2 + 0.26, 0, -0.12);
+    pincerBotL.position.set(0.08, -0.12, 0.56);
+    A.add(clawShL, pincerTopL, pincerBotL);
     b = new Ne();
-    b.position.set(0.78, 1.12, 0.28);
+    b.position.set(0.84, 1.14, 0.24);
     let clawShR = new T(sh.juggerShoulder, x);
-    clawShR.scale.set(1.15, 1.05, 1.25);
-    b.add(clawShR);
+    clawShR.scale.set(1.18, 1.04, 1.32);
+    let pincerTopR = new T(sh.coralSpikeGeo, d);
+    pincerTopR.scale.set(0.76, 0.95, 0.76);
+    pincerTopR.rotation.set(Math.PI / 2 - 0.18, 0, -0.22);
+    pincerTopR.position.set(0.08, 0.08, 0.62);
+    let pincerBotR = new T(sh.coralSpikeGeo, x);
+    pincerBotR.scale.set(0.68, 0.78, 0.68);
+    pincerBotR.rotation.set(Math.PI / 2 + 0.26, 0, 0.12);
+    pincerBotR.position.set(-0.08, -0.12, 0.56);
+    b.add(clawShR, pincerTopR, pincerBotR);
     _ = new Ne();
-    _.position.set(-0.42, 0.56, 0);
-    _.add(new T(sh.stalkerLeg, w));
+    _.position.set(-0.46, 0.56, 0);
+    let cLegL = new T(sh.golemLegGeo, w);
+    cLegL.scale.set(0.95, 0.85, 0.95);
+    cLegL.position.y = -0.22;
+    _.add(cLegL);
     N = new Ne();
-    N.position.set(0.42, 0.56, 0);
-    N.add(new T(sh.stalkerLeg, w));
+    N.position.set(0.46, 0.56, 0);
+    let cLegR = new T(sh.golemLegGeo, w);
+    cLegR.scale.set(0.95, 0.85, 0.95);
+    cLegR.position.y = -0.22;
+    N.add(cLegR);
     p.add(A, b, _, N);
-    te = 1.32; q = 0.62; H = 2.55;
-  } else if (s === "glacier_brute") {
-    // Ch.4 Frozen Peaks: Brute Gletser — towering dark-charcoal polar yeti-juggernaut with crimson-gold fur & heavy ice clubs
-    let torso = new T(sh.bruteTorsoGeo, w);
-    torso.position.set(0, 1.32, 0);
+    te = 1.44; q = 0.66; H = 2.7;
+  } else if (s === "frost_hunter") {
+    // Ch.4 Antartika: Pemburu Kutub — sleek sharp-bodied ice wolf/hound with jagged crystalline ice mane & crimson predator eyes
+    let torso = new T(sh.hunterBodyGeo, w);
+    torso.rotation.x = Math.PI / 2 - 0.14;
+    torso.scale.set(0.95, 1.08, 0.88);
+    torso.position.set(0, 0.84, 0.04);
     torso.castShadow = !n;
-    let brow = new T(sh.coralPlateGeo, x);
-    brow.scale.set(0.92, 0.72, 0.85);
-    brow.position.set(0, 2.08, 0.14);
-    let shL = new T(sh.juggerShoulder, x);
-    shL.position.set(-0.78, 1.66, 0.02);
-    shL.rotation.z = 0.26;
-    let shR = new T(sh.juggerShoulder, x);
-    shR.position.set(0.78, 1.66, 0.02);
-    shR.rotation.z = -0.26;
-    p.add(torso, brow, shL, shR);
+    let snout = new T(sh.hunterSnoutGeo, w);
+    snout.rotation.x = Math.PI / 2 + 0.12;
+    snout.position.set(0, 0.96, 0.82);
+    // Jagged ice mane spikes along neck & spine (high-contrast crystalline silhouette)
+    let mane1 = new T(sh.hunterManeGeo, x);
+    mane1.position.set(0, 1.24, 0.42);
+    mane1.rotation.x = -0.35;
+    let mane2 = new T(sh.hunterManeGeo, x);
+    mane2.scale.set(1.1, 1.15, 1.1);
+    mane2.position.set(0, 1.26, 0.08);
+    mane2.rotation.x = -0.46;
+    let mane3 = new T(sh.hunterManeGeo, x);
+    mane3.scale.set(0.88, 0.88, 0.88);
+    mane3.position.set(0, 1.16, -0.26);
+    mane3.rotation.x = -0.58;
+    let earL = new T(sh.hunterManeGeo, x);
+    earL.scale.set(0.55, 0.55, 0.55);
+    earL.position.set(-0.2, 1.24, 0.62);
+    earL.rotation.set(-0.18, 0, 0.25);
+    let earR = new T(sh.hunterManeGeo, x);
+    earR.scale.set(0.55, 0.55, 0.55);
+    earR.position.set(0.2, 1.24, 0.62);
+    earR.rotation.set(-0.18, 0, -0.25);
+    let eyeL = new T(sh.fishEye, d);
+    eyeL.position.set(-0.15, 1.04, 0.78);
+    let eyeR = new T(sh.fishEye, d);
+    eyeR.position.set(0.15, 1.04, 0.78);
+    p.add(torso, snout, mane1, mane2, mane3, earL, earR, eyeL, eyeR);
     A = new Ne();
-    A.position.set(-0.82, 1.38, 0.22);
-    let clubL = new T(sh.bruteClubGeo, d);
-    clubL.position.set(-0.08, -0.44, 0.24);
-    clubL.rotation.x = 0.45;
-    A.add(clubL);
+    A.position.set(-0.3, 0.72, 0.42);
+    let fLegL = new T(sh.hunterLegGeo, w);
+    fLegL.position.set(0, -0.32, 0.05);
+    let clawL = new T(sh.hunterManeGeo, d);
+    clawL.scale.set(0.45, 0.42, 0.45);
+    clawL.rotation.x = Math.PI / 2;
+    clawL.position.set(0, -0.62, 0.16);
+    A.add(fLegL, clawL);
     b = new Ne();
-    b.position.set(0.82, 1.38, 0.22);
-    let clubR = new T(sh.bruteClubGeo, d);
-    clubR.position.set(0.08, -0.44, 0.24);
-    clubR.rotation.x = 0.45;
-    b.add(clubR);
+    b.position.set(0.3, 0.72, 0.42);
+    let fLegR = new T(sh.hunterLegGeo, w);
+    fLegR.position.set(0, -0.32, 0.05);
+    let clawR = new T(sh.hunterManeGeo, d);
+    clawR.scale.set(0.45, 0.42, 0.45);
+    clawR.rotation.x = Math.PI / 2;
+    clawR.position.set(0, -0.62, 0.16);
+    b.add(fLegR, clawR);
     _ = new Ne();
-    _.position.set(-0.4, 0.62, 0);
+    _.position.set(-0.28, 0.68, -0.4);
+    let hLegL = new T(sh.hunterLegGeo, w);
+    hLegL.position.y = -0.3;
+    _.add(hLegL);
+    N = new Ne();
+    N.position.set(0.28, 0.68, -0.4);
+    let hLegR = new T(sh.hunterLegGeo, w);
+    hLegR.position.y = -0.3;
+    N.add(hLegR);
+    C = new Ne();
+    C.position.set(0, 0.86, -0.58);
+    let hTail = new T(sh.hunterTailGeo, x);
+    hTail.rotation.x = -Math.PI / 2.3;
+    hTail.position.set(0, 0.12, -0.38);
+    C.add(hTail);
+    p.add(A, b, _, N, C);
+    te = 1.02; q = 0.66; H = 2.25;
+  } else if (s === "glacier_brute") {
+    // Ch.4 Antartika: Yeti Gletser — hulking crystal yeti colossus with massive glacier-ice chunks on broad shoulders & cold-wave clubs
+    let torso = new T(sh.bruteTorsoGeo, w);
+    torso.scale.set(1.12, 1.06, 1.08);
+    torso.position.set(0, 1.34, 0);
+    torso.castShadow = !n;
+    let chestCore = new T(sh.beetleCore, d);
+    chestCore.scale.set(1.25, 1.4, 0.9);
+    chestCore.position.set(0, 1.45, 0.62);
+    let brow = new T(sh.coralPlateGeo, w);
+    brow.scale.set(0.95, 0.78, 0.88);
+    brow.position.set(0, 2.14, 0.18);
+    let eyeL = new T(sh.fishEye, d);
+    eyeL.scale.setScalar(1.3);
+    eyeL.position.set(-0.18, 2.16, 0.64);
+    let eyeR = new T(sh.fishEye, d);
+    eyeR.scale.setScalar(1.3);
+    eyeR.position.set(0.18, 2.16, 0.64);
+    // Massive faceted glacier-ice boulder chunks perched on both shoulders
+    let shChunkL = new T(sh.bruteIceChunkGeo, x);
+    shChunkL.scale.set(1.22, 1.12, 1.1);
+    shChunkL.position.set(-0.9, 1.88, 0.02);
+    shChunkL.rotation.set(0.2, 0.35, 0.32);
+    let shSpikeL = new T(sh.crawlerSpire, x);
+    shSpikeL.scale.set(1.15, 1.05, 1.15);
+    shSpikeL.position.set(-1.05, 2.42, -0.06);
+    shSpikeL.rotation.z = 0.42;
+    let shChunkR = new T(sh.bruteIceChunkGeo, x);
+    shChunkR.scale.set(1.22, 1.12, 1.1);
+    shChunkR.position.set(0.9, 1.88, 0.02);
+    shChunkR.rotation.set(0.2, -0.35, -0.32);
+    let shSpikeR = new T(sh.crawlerSpire, x);
+    shSpikeR.scale.set(1.15, 1.05, 1.15);
+    shSpikeR.position.set(1.05, 2.42, -0.06);
+    shSpikeR.rotation.z = -0.42;
+    p.add(torso, chestCore, brow, eyeL, eyeR, shChunkL, shSpikeL, shChunkR, shSpikeR);
+    A = new Ne();
+    A.position.set(-0.9, 1.42, 0.22);
+    let clubL = new T(sh.bruteClubGeo, x);
+    clubL.scale.set(1.15, 1.12, 1.15);
+    clubL.position.set(-0.08, -0.46, 0.26);
+    clubL.rotation.x = 0.45;
+    let clubCoreL = new T(sh.beetleCore, d);
+    clubCoreL.scale.setScalar(0.75);
+    clubCoreL.position.set(-0.08, -0.82, 0.46);
+    A.add(clubL, clubCoreL);
+    b = new Ne();
+    b.position.set(0.9, 1.42, 0.22);
+    let clubR = new T(sh.bruteClubGeo, x);
+    clubR.scale.set(1.15, 1.12, 1.15);
+    clubR.position.set(0.08, -0.46, 0.26);
+    clubR.rotation.x = 0.45;
+    let clubCoreR = new T(sh.beetleCore, d);
+    clubCoreR.scale.setScalar(0.75);
+    clubCoreR.position.set(0.08, -0.82, 0.46);
+    b.add(clubR, clubCoreR);
+    _ = new Ne();
+    _.position.set(-0.44, 0.64, 0);
     let gLegL = new T(sh.stalkerLeg, w);
-    gLegL.scale.set(1.4, 1.1, 1.4);
+    gLegL.scale.set(1.48, 1.12, 1.48);
     gLegL.position.y = -0.28;
     _.add(gLegL);
     N = new Ne();
-    N.position.set(0.4, 0.62, 0);
+    N.position.set(0.44, 0.64, 0);
     let gLegR = new T(sh.stalkerLeg, w);
-    gLegR.scale.set(1.4, 1.1, 1.4);
+    gLegR.scale.set(1.48, 1.12, 1.48);
     gLegR.position.y = -0.28;
     N.add(gLegR);
     p.add(A, b, _, N);
-    te = 1.68; q = 0.58; H = 2.72;
+    te = 1.76; q = 0.56; H = 2.86;
   } else if (s === "blizzard_wisp") {
     // Ch.4 Blizzard Ridge: Roh Badai Salju — dark obsidian-violet diamond prism with blazing magenta-gold aurora blades (high contrast vs snow)
     let prism = new T(sh.prismBodyGeo, w);
@@ -1309,6 +1649,47 @@ function NL(t, e, a, n, i = false, o = 4, s = i ? "boss" : "ruin_stalker", l = "
     C.add(hTail);
     p.add(S, E, C);
     te = 1.56; q = 0.66; H = 2.48;
+  } else if (s === "aether_weaver") {
+    // Ch.5 Sky Bridges: Penari Arus Awan — deep-violet & solar-gold hovering celestial tempest caster with crescent wind-fins & vortex staff
+    let robe = new T(sh.weaverRobeGeo, w);
+    robe.rotation.x = Math.PI;
+    robe.position.set(0, 1.18, 0);
+    robe.castShadow = !n;
+    let mantle = new T(sh.prismBodyGeo, x);
+    mantle.scale.set(0.86, 0.56, 0.86);
+    mantle.position.set(0, 1.88, 0);
+    let halo = new T(sh.seraphHalo, d);
+    halo.position.set(0, 2.38, -0.14);
+    halo.rotation.x = 0.32;
+    p.add(robe, mantle, halo);
+    S = new Ne();
+    S.position.set(-0.46, 1.72, -0.14);
+    let wfL = new T(sh.weaverFinGeo, x);
+    wfL.position.set(-0.42, 0.22, -0.06);
+    wfL.rotation.set(0.18, 0.24, 0.52);
+    let wfLGlow = new T(sh.stalkerBlade, d);
+    wfLGlow.position.set(-0.56, 0.38, -0.02);
+    wfLGlow.rotation.z = 0.68;
+    S.add(wfL, wfLGlow);
+    E = new Ne();
+    E.position.set(0.46, 1.72, -0.14);
+    let wfR = new T(sh.weaverFinGeo, x);
+    wfR.position.set(0.42, 0.22, -0.06);
+    wfR.rotation.set(0.18, -0.24, -0.52);
+    let wfRGlow = new T(sh.stalkerBlade, d);
+    wfRGlow.position.set(0.56, 0.38, -0.02);
+    wfRGlow.rotation.z = -0.68;
+    E.add(wfR, wfRGlow);
+    b = new Ne();
+    b.position.set(0.58, 1.48, 0.26);
+    let wStaff = new T(sh.weaverStaffGeo, x);
+    wStaff.rotation.x = 0.24;
+    let wOrb = new T(sh.coreCrystal, d);
+    wOrb.position.set(0, 0.86, 0.18);
+    b.add(wStaff, wOrb);
+    p.add(S, E, b);
+    _addOrbitRingAndShards(1.02, 4, 1.1, Math.PI / 2.3);
+    te = 1.92; q = 0.44; H = 2.74;
   } else if (s === "pyromancer") {
     let lowerPlinth = new T(sh.lowerPlinth, stoneShardMat);
     lowerPlinth.rotation.x = Math.PI;
@@ -1817,112 +2198,206 @@ function NL(t, e, a, n, i = false, o = 4, s = i ? "boss" : "ruin_stalker", l = "
     p.add(A, b, _, N);
     _addOrbitRingAndShards(1.48, 4, 1.56, Math.PI / 2.25, true);
   } else if (s === "boss" && l === "baruna") {
-    // Chapter 3 Lv.10 Boss: Baruna — Sovereign of Coral Seas & Maelstrom
-    H = 3.45;
-    let torso = new T(new kt(0.56, 0.42, 1.38, 8), w);
-    torso.position.y = 1.68;
+    // Chapter 3 Lv.10 Boss: Baruna — Sovereign of Coral Seas & Storm Maelstrom
+    H = 3.72;
+    let torso = new T(new kt(0.68, 0.46, 1.44, 8), w);
+    torso.position.y = 1.72;
     torso.castShadow = !n;
-    let lowerWave = new T(new Ut(0.76, 1.15, 8), d);
+    let chestCrest = new T(new Ma(0.42, 0), d);
+    chestCrest.scale.set(0.88, 1.15, 0.58);
+    chestCrest.position.set(0, 1.88, 0.54);
+    let beltPlate = new T(new ln(0.62, 0.12, 6, 14), x);
+    beltPlate.rotation.x = Math.PI / 2, beltPlate.position.y = 1.06;
+    let lowerWave = new T(new Ut(0.92, 1.22, 8), d);
     lowerWave.rotation.x = Math.PI;
-    lowerWave.position.y = 0.65;
-    let head = new T(new En(0.38, 0), w);
-    head.position.set(0, 2.58, 0.06);
-    let crown = new T(new ln(0.42, 0.07, 6, 14), x);
-    crown.rotation.x = Math.PI / 2, crown.position.set(0, 2.86, 0.04);
-    let pauldL = new T(new Ut(0.36, 0.65, 5), x);
-    pauldL.position.set(-0.68, 2.15, 0), pauldL.rotation.z = 0.72;
-    let pauldR = new T(new Ut(0.36, 0.65, 5), x);
-    pauldR.position.set(0.68, 2.15, 0), pauldR.rotation.z = -0.72;
-    p.add(torso, lowerWave, head, crown, pauldL, pauldR);
-    A = new Ne(), A.position.set(-0.82, 2.02, 0.1);
-    let orbL = new T(new Ma(0.26, 0), d);
-    orbL.position.y = -0.58;
-    A.add(new T(new kt(0.16, 0.18, 0.85, 6), w), orbL);
-    b = new Ne(), b.position.set(0.84, 2.02, 0.14);
-    let tridentShaft = new T(new kt(0.06, 0.07, 2.55, 6), x);
-    tridentShaft.position.set(0.08, 0.15, 0.25);
-    let prongC = new T(new Ut(0.12, 0.65, 4), d);
-    prongC.position.set(0.08, 1.65, 0.25);
-    let prongL = new T(new Ut(0.08, 0.45, 4), d);
-    prongL.position.set(-0.18, 1.48, 0.25), prongL.rotation.z = 0.34;
-    let prongR = new T(new Ut(0.08, 0.45, 4), d);
-    prongR.position.set(0.34, 1.48, 0.25), prongR.rotation.z = -0.34;
-    b.add(tridentShaft, prongC, prongL, prongR);
+    lowerWave.position.y = 0.62;
+    let waveSwirlRing = new T(new ln(0.96, 0.09, 6, 16), ringGlowMat);
+    waveSwirlRing.rotation.x = Math.PI / 2, waveSwirlRing.position.y = 0.34;
+    let head = new T(new En(0.42, 0), w);
+    head.position.set(0, 2.66, 0.06);
+    let crown = new T(new ln(0.46, 0.08, 6, 14), x);
+    crown.rotation.x = Math.PI / 2, crown.position.set(0, 2.94, 0.04);
+    let crownSpireC = new T(new Ut(0.14, 0.68, 5), x);
+    crownSpireC.position.set(0, 3.3, 0.14);
+    let crownSpireL = new T(new Ut(0.11, 0.5, 4), d);
+    crownSpireL.position.set(-0.34, 3.22, 0.04), crownSpireL.rotation.z = 0.36;
+    let crownSpireR = new T(new Ut(0.11, 0.5, 4), d);
+    crownSpireR.position.set(0.34, 3.22, 0.04), crownSpireR.rotation.z = -0.36;
+    let pauldL = new T(new Ut(0.44, 0.82, 5), x);
+    pauldL.position.set(-0.82, 2.22, 0), pauldL.rotation.z = 0.72;
+    let pauldR = new T(new Ut(0.44, 0.82, 5), x);
+    pauldR.position.set(0.82, 2.22, 0), pauldR.rotation.z = -0.72;
+    let dorsalFin = new T(sh.fishDorsal, x);
+    dorsalFin.scale.set(1.35, 1.4, 1.2);
+    dorsalFin.position.set(0, 2.02, -0.58);
+    dorsalFin.rotation.x = -0.32;
+    p.add(torso, chestCrest, beltPlate, lowerWave, waveSwirlRing, head, crown, crownSpireC, crownSpireL, crownSpireR, pauldL, pauldR, dorsalFin);
+    A = new Ne(), A.position.set(-0.92, 2.06, 0.12);
+    let armLMesh = new T(new kt(0.18, 0.22, 0.92, 6), w);
+    armLMesh.position.y = -0.2;
+    let orbL = new T(new Ma(0.32, 0), d);
+    orbL.position.set(0, -0.68, 0.12);
+    let orbRingL = new T(new ln(0.44, 0.045, 6, 12), x);
+    orbRingL.position.copy(orbL.position), orbRingL.rotation.x = Math.PI / 3;
+    A.add(armLMesh, orbL, orbRingL);
+    b = new Ne(), b.position.set(0.94, 2.06, 0.14);
+    let armRMesh = new T(new kt(0.18, 0.22, 0.92, 6), w);
+    armRMesh.position.y = -0.2;
+    let tridentShaft = new T(new kt(0.075, 0.085, 2.95, 6), x);
+    tridentShaft.position.set(0.08, 0.24, 0.3);
+    let tridentGuard = new T(new We(0.76, 0.12, 0.16), x);
+    tridentGuard.position.set(0.08, 1.48, 0.3);
+    let prongC = new T(new Ut(0.14, 0.85, 4), d);
+    prongC.position.set(0.08, 1.98, 0.3);
+    let prongL = new T(new Ut(0.1, 0.58, 4), d);
+    prongL.position.set(-0.24, 1.76, 0.3), prongL.rotation.z = 0.28;
+    let prongR = new T(new Ut(0.1, 0.58, 4), d);
+    prongR.position.set(0.4, 1.76, 0.3), prongR.rotation.z = -0.28;
+    b.add(armRMesh, tridentShaft, tridentGuard, prongC, prongL, prongR);
     p.add(A, b);
-    _addOrbitRingAndShards(1.38, 5, 1.45, Math.PI / 2.4);
+    _addOrbitRingAndShards(1.52, 5, 1.62, Math.PI / 2.35, true);
   } else if (s === "boss" && l === "glacier_deity") {
-    // Chapter 4 Lv.10 Boss: Sang Hyang Gletser — Winged Crystalline Polar Deity
-    H = 3.65;
-    let iceCore = new T(new Ma(0.82, 0), w);
-    iceCore.scale.set(0.95, 1.55, 0.88);
-    iceCore.position.y = 1.85;
+    // Chapter 4 Lv.10 Boss: Sang Hyang Gletser — Sovereign Crystalline Polar Deity with Glacial Halberd, Ice-Boulder Pauldrons & Sweeping Crystal Wings
+    H = 3.9;
+    let frostBase = new T(new ln(0.96, 0.14, 6, 18), d);
+    frostBase.rotation.x = Math.PI / 2;
+    frostBase.position.y = 0.36;
+    let iceCore = new T(new kt(0.74, 0.52, 1.62, 7), w);
+    iceCore.position.y = 1.88;
     iceCore.castShadow = !n;
-    let innerCrystal = new T(new Ma(0.45, 0), d);
-    innerCrystal.position.set(0, 1.9, 0.46);
-    let helm = new T(new Ut(0.42, 0.92, 6), x);
-    helm.position.set(0, 3.05, 0.04);
-    let halo = new T(new ln(0.92, 0.07, 6, 18), d);
-    halo.position.set(0, 2.65, -0.25);
-    p.add(iceCore, innerCrystal, helm, halo);
+    let chestCrystal = new T(new Ma(0.48, 0), d);
+    chestCrystal.scale.set(0.85, 1.25, 0.72);
+    chestCrystal.position.set(0, 2.02, 0.58);
+    let shL = new T(sh.bruteIceChunkGeo, x);
+    shL.scale.set(1.18, 1.02, 1.05);
+    shL.position.set(-0.92, 2.48, 0.04);
+    shL.rotation.z = 0.34;
+    let shR = new T(sh.bruteIceChunkGeo, x);
+    shR.scale.set(1.18, 1.02, 1.05);
+    shR.position.set(0.92, 2.48, 0.04);
+    shR.rotation.z = -0.34;
+    let helm = new T(new Ut(0.46, 0.96, 6), w);
+    helm.position.set(0, 3.16, 0.04);
+    let crownC = new T(new Ut(0.22, 0.95, 5), x);
+    crownC.position.set(0, 3.68, 0.02);
+    let crownL = new T(new Ut(0.16, 0.74, 4), x);
+    crownL.position.set(-0.34, 3.48, 0);
+    crownL.rotation.z = 0.36;
+    let crownR = new T(new Ut(0.16, 0.74, 4), x);
+    crownR.position.set(0.34, 3.48, 0);
+    crownR.rotation.z = -0.36;
+    let halo = new T(new ln(1.14, 0.08, 6, 20), d);
+    halo.position.set(0, 2.86, -0.28);
+    p.add(frostBase, iceCore, chestCrystal, shL, shR, helm, crownC, crownL, crownR, halo);
     let makeIceWing = (dir) => {
       let wg = new Ne();
-      wg.position.set(dir * 0.56, 2.1, -0.18);
-      for (let kIdx = 0; kIdx < 3; kIdx++) {
-        let shard = new T(new Ut(0.22, 1.65 - kIdx * 0.26, 4), kIdx === 0 ? x : d);
-        shard.position.set(dir * (0.78 + kIdx * 0.2), 0.38 - kIdx * 0.36, -0.1);
-        shard.rotation.z = -dir * (1.05 + kIdx * 0.22);
+      wg.position.set(dir * 0.62, 2.26, -0.22);
+      for (let kIdx = 0; kIdx < 4; kIdx++) {
+        let shard = new T(new Ut(0.24 - kIdx * 0.02, 1.92 - kIdx * 0.28, 4), kIdx % 2 === 0 ? x : d);
+        shard.position.set(dir * (0.86 + kIdx * 0.22), 0.48 - kIdx * 0.34, -0.1 - kIdx * 0.04);
+        shard.rotation.z = -dir * (1.02 + kIdx * 0.2);
         wg.add(shard);
       }
       return wg;
     };
     S = makeIceWing(-1), E = makeIceWing(1);
-    A = new Ne(), A.position.set(-0.92, 1.75, 0.2);
-    A.add(new T(new Ma(0.3, 0), d));
-    b = new Ne(), b.position.set(0.92, 1.75, 0.2);
-    b.add(new T(new Ma(0.3, 0), d));
+    A = new Ne(), A.position.set(-1.08, 1.92, 0.24);
+    let armOrb = new T(new Ma(0.34, 0), d);
+    let armOrbRing = new T(new ln(0.46, 0.05, 5, 14), x);
+    armOrbRing.rotation.x = Math.PI / 2.4;
+    A.add(armOrb, armOrbRing);
+    b = new Ne(), b.position.set(1.08, 1.92, 0.24);
+    let scepterShaft = new T(new kt(0.08, 0.1, 3.1, 6), w);
+    scepterShaft.position.set(0.06, 0.22, 0.34);
+    scepterShaft.rotation.x = 0.22;
+    let scepterBlade = new T(new Ut(0.32, 1.08, 4), d);
+    scepterBlade.position.set(0.06, 1.78, 0.68);
+    scepterBlade.rotation.x = 0.22;
+    let scepterCross = new T(new We(0.84, 0.14, 0.16), x);
+    scepterCross.position.set(0.06, 1.24, 0.56);
+    b.add(scepterShaft, scepterBlade, scepterCross);
     p.add(S, E, A, b);
-    _addOrbitRingAndShards(1.42, 6, 1.5, Math.PI / 2.3);
+    _addOrbitRingAndShards(1.56, 6, 1.66, Math.PI / 2.3, true);
   } else if (s === "boss" && l === "garuda_sakti") {
-    // Chapter 5 Lv.10 Final Boss: Garuda Sakti — Radiant Celestial Sky Sovereign
-    H = 3.8;
-    let chest = new T(new kt(0.66, 0.48, 1.42, 8), w);
-    chest.position.y = 1.78;
+    // Chapter 5 Lv.10 Final Boss: Garuda Sakti — Radiant Celestial Sky Sovereign with 5-tier solar wings & imperial crown
+    H = 4.0;
+    let chest = new T(new kt(0.72, 0.5, 1.52, 8), w);
+    chest.position.y = 1.82;
     chest.castShadow = !n;
-    let sunBreastplate = new T(new Ma(0.46, 0), x);
-    sunBreastplate.position.set(0, 1.92, 0.52);
-    let head = new T(new En(0.42, 0), x);
-    head.position.set(0, 2.75, 0.14);
-    let beak = new T(new Ut(0.18, 0.58, 4), d);
-    beak.rotation.x = Math.PI / 2 + 0.18;
-    beak.position.set(0, 2.68, 0.58);
-    let crest = new T(new Ut(0.26, 0.85, 5), d);
-    crest.position.set(0, 3.24, -0.02), crest.rotation.x = -0.25;
-    let solarHalo = new T(new ln(1.18, 0.08, 6, 22), d);
-    solarHalo.position.set(0, 2.55, -0.28);
-    p.add(chest, sunBreastplate, head, beak, crest, solarHalo);
+    let waistSkirt = new T(new Ut(0.74, 0.92, 7), w);
+    waistSkirt.position.y = 0.98;
+    let sunBreastplate = new T(new Ma(0.52, 0), x);
+    sunBreastplate.position.set(0, 1.96, 0.56);
+    let solarCore = new T(new Ma(0.28, 0), d);
+    solarCore.position.set(0, 1.96, 0.78);
+    let shoulderL = new T(new En(0.42, 0), x);
+    shoulderL.position.set(-0.74, 2.34, 0.04);
+    let shoulderR = new T(new En(0.42, 0), x);
+    shoulderR.position.set(0.74, 2.34, 0.04);
+    let head = new T(new En(0.44, 0), x);
+    head.position.set(0, 2.86, 0.16);
+    let beak = new T(new Ut(0.2, 0.66, 4), d);
+    beak.rotation.x = Math.PI / 2 + 0.22;
+    beak.position.set(0, 2.76, 0.64);
+    let crestC = new T(new Ut(0.26, 0.96, 5), d);
+    crestC.position.set(0, 3.42, -0.02), crestC.rotation.x = -0.22;
+    let crestL = new T(new Ut(0.16, 0.72, 4), x);
+    crestL.position.set(-0.28, 3.28, -0.06), crestL.rotation.set(-0.18, 0, 0.34);
+    let crestR = new T(new Ut(0.16, 0.72, 4), x);
+    crestR.position.set(0.28, 3.28, -0.06), crestR.rotation.set(-0.18, 0, -0.34);
+    let solarHalo = new T(new ln(1.32, 0.09, 6, 22), d);
+    solarHalo.position.set(0, 2.66, -0.32);
+    p.add(chest, waistSkirt, sunBreastplate, solarCore, shoulderL, shoulderR, head, beak, crestC, crestL, crestR, solarHalo);
+    let wingPlumeGeo = new We(1.72, 0.26, 0.11);
+    let wingTipGeo = new Ut(0.16, 0.56, 4);
     let makeGarudaWing = (dir) => {
       let wg = new Ne();
-      wg.position.set(dir * 0.54, 2.12, -0.14);
-      for (let fIdx = 0; fIdx < 4; fIdx++) {
-        let feather = new T(new We(1.55 - fIdx * 0.18, 0.26, 0.1), fIdx % 2 === 0 ? x : d);
-        feather.position.set(dir * (0.88 + fIdx * 0.14), 0.42 - fIdx * 0.3, -0.06 * fIdx);
-        feather.rotation.z = dir * (0.28 - fIdx * 0.22);
+      wg.position.set(dir * 0.56, 2.22, -0.16);
+      for (let fIdx = 0; fIdx < 5; fIdx++) {
+        let lenScale = 1.08 - fIdx * 0.12;
+        let feather = new T(wingPlumeGeo, fIdx % 2 === 0 ? x : fIdx === 1 ? d : w);
+        feather.scale.set(lenScale, 1, 1);
+        feather.position.set(dir * (0.94 + fIdx * 0.16), 0.54 - fIdx * 0.3, -0.07 * fIdx);
+        feather.rotation.z = dir * (0.34 - fIdx * 0.21);
         wg.add(feather);
+        if (fIdx < 3) {
+          let tip = new T(wingTipGeo, d);
+          tip.rotation.z = -dir * Math.PI / 2;
+          tip.position.set(dir * (1.78 + fIdx * 0.08), 0.72 - fIdx * 0.34, -0.06 * fIdx);
+          wg.add(tip);
+        }
       }
       return wg;
     };
     S = makeGarudaWing(-1), E = makeGarudaWing(1);
-    C = new Ne(), C.position.set(0, 1.15, -0.45);
-    let tailPlume = new T(new Ut(0.45, 1.45, 5), x);
-    tailPlume.rotation.x = -Math.PI * 0.65;
-    tailPlume.position.set(0, -0.32, -0.48);
-    C.add(tailPlume);
-    A = new Ne(), A.position.set(-0.78, 1.85, 0.18);
-    A.add(new T(new Ut(0.18, 0.72, 4), x));
-    b = new Ne(), b.position.set(0.78, 1.85, 0.18);
-    b.add(new T(new Ut(0.18, 0.72, 4), x));
+    C = new Ne(), C.position.set(0, 1.12, -0.48);
+    let tailGeo = new Ut(0.36, 1.48, 5);
+    let tailC = new T(tailGeo, x);
+    tailC.rotation.x = -Math.PI * 0.66;
+    tailC.position.set(0, -0.32, -0.52);
+    let tailL = new T(tailGeo, d);
+    tailL.scale.set(0.75, 0.84, 0.75);
+    tailL.rotation.set(-Math.PI * 0.64, 0.32, 0.22);
+    tailL.position.set(-0.42, -0.28, -0.44);
+    let tailR = new T(tailGeo, d);
+    tailR.scale.set(0.75, 0.84, 0.75);
+    tailR.rotation.set(-Math.PI * 0.64, -0.32, -0.22);
+    tailR.position.set(0.42, -0.28, -0.44);
+    C.add(tailC, tailL, tailR);
+    A = new Ne(), A.position.set(-0.82, 1.88, 0.2);
+    let talonL = new T(new Ut(0.2, 0.82, 4), x);
+    talonL.rotation.x = 0.28;
+    let talonLGlow = new T(new Ma(0.16, 0), d);
+    talonLGlow.position.set(0, -0.42, 0.12);
+    A.add(talonL, talonLGlow);
+    b = new Ne(), b.position.set(0.82, 1.88, 0.2);
+    let talonR = new T(new Ut(0.2, 0.82, 4), x);
+    talonR.rotation.x = 0.28;
+    let talonRGlow = new T(new Ma(0.16, 0), d);
+    talonRGlow.position.set(0, -0.42, 0.12);
+    b.add(talonR, talonRGlow);
     p.add(S, E, C, A, b);
-    _addOrbitRingAndShards(1.52, 6, 1.62, Math.PI / 2.25);
+    _addOrbitRingAndShards(1.62, 6, 1.74, Math.PI / 2.25);
   } else {
     // Ancient Sentinel / Guardian (default & standard boss): layered floating obsidian body + shoulder crests + orbiting runic ring & shards
     let lowerPlinth = new T(sh.lowerPlinth, stoneShardMat);
@@ -2036,7 +2511,7 @@ function NL(t, e, a, n, i = false, o = 4, s = i ? "boss" : "ruin_stalker", l = "
   dirTelegraphGroup.visible = false;
   u.add(dirTelegraphGroup);
   let canFly = s === "boss" && (l === "demon_dragon" || l === "ice_wyrm" || l === "glacier_deity" || l === "garuda_sakti");
-  let poiseMax = i ? Math.round(70 + o * 0.24) : (s === "golem_kawah" ? 44 : (s === "juggernaut" || s === "magma_beetle" || s === "coral_golem" || s === "glacier_brute" || s === "cloud_warden") ? 42 : 0);
+  let poiseMax = i ? (l === "garuda_sakti" ? Math.round(112 + o * 0.3) : l === "glacier_deity" ? Math.round(102 + o * 0.28) : l === "baruna" ? Math.round(96 + o * 0.28) : Math.round(70 + o * 0.24)) : (s === "cloud_warden" ? 50 : s === "glacier_brute" ? 48 : s === "coral_golem" ? 46 : s === "golem_kawah" ? 44 : (s === "juggernaut" || s === "magma_beetle") ? 42 : 0);
   return ie.rotation.x = -Math.PI / 2, ie.position.y = 0.11, ie.visible = false, u.add(ie), { root: u, body: p, pauldronRing: g, orbitRingMesh, orbitShards, coreEyeGroup, ringGlowMat, visorMat: d, coreMat: w, wraithMat, hpBarGroup: se, hpFillMesh: z, poiseFillMesh, poiseFillMat, telegraphMesh: ie, telegraphMat: $, dirTelegraphGroup, dirTelegraphMat, flightShadowMesh, flightShadowMat, archetype: s, bossVariant: l, baseCoreColor: f, baseVisorColor: M, wingLeftPivot: S, wingRightPivot: E, tailPivot: C, armLeftPivot: A, armRightPivot: b, legLeftPivot: _, legRightPivot: N, jawPivot: k, isBoss: i, canFly, flightState: "ground", flightY: 0, flightTimer: 6.2, orbitAngle: 0, swoopStartX: 0, swoopStartZ: 0, swoopTargetX: 0, swoopTargetZ: 0, swoopProgress: 0, enraged: false, strafeDir: Math.random() < 0.5 ? -1 : 1, hp: o, maxHp: o, poiseMax, poise: poiseMax, poiseBreakCooldown: 0, poiseRegenDelay: 0, hitFlinchTimer: 0, phaseTimer: 0, defeated: false, respawnTimer: 0, hitFlashTimer: 0, knockVelX: 0, knockVelZ: 0, chargeVelX: 0, chargeVelZ: 0, chargeTimer: 0, homeX: t, homeZ: e, patrolAngle: a, stunTimer: 0, chillTimer: 0, attackCooldown: 0, skillCooldown: 1.6 + Math.random() * 1.6, castingTimer: 0, castingDuration: 0, pendingSkill: null, pendingTargetX: 0, pendingTargetZ: 0, skillCounter: 0, meleeWindupTimer: 0, meleeWindupDuration: i ? 0.4 : 0.34, pendingMelee: false };
 }
 var _arrowShared = null;
@@ -2243,36 +2718,42 @@ function createArenaSealCrystal(index, x, z, isSoftwareGl = false) {
     lit: false,
     chargeProgress: 0,
     setTheme(mode = "dragon_seal") {
-      this.theme = mode === "crater_valve" ? "crater_valve" : "dragon_seal";
+      this.theme = mode === "crater_valve" ? "crater_valve" : mode === "tide_beacon" ? "tide_beacon" : mode === "glacier_crystal" ? "glacier_crystal" : mode === "wind_tower" ? "wind_tower" : "dragon_seal";
       let isValve = this.theme === "crater_valve";
-      this.valveWheel.visible = isValve;
-      this.stoneMat.color.setHex(isValve ? 0x1c1917 : 0x262e3d);
-      this.goldMat.color.setHex(isValve ? 0xb45309 : 0xd97706);
-      this.crystal.scale.set(isValve ? 0.96 : 0.85, isValve ? 1.15 : 1.48, isValve ? 0.96 : 0.85);
-      this.crystal.position.y = isValve ? 3.35 : 3.25;
+      let isBeacon = this.theme === "tide_beacon";
+      let isCrystal = this.theme === "glacier_crystal";
+      let isTower = this.theme === "wind_tower";
+      this.valveWheel.visible = isValve || isBeacon || isTower;
+      this.stoneMat.color.setHex(isValve ? 0x1c1917 : isBeacon ? 0x1b4557 : isCrystal ? 0x1e3a5f : isTower ? 0x334155 : 0x262e3d);
+      this.goldMat.color.setHex(isValve ? 0xb45309 : isBeacon ? 0xeab308 : isCrystal ? 0x7dd3fc : isTower ? 0xfbbf24 : 0xd97706);
+      this.crystal.scale.set(isValve ? 0.96 : isBeacon ? 1.02 : isCrystal ? 1.08 : isTower ? 1.1 : 0.85, isValve ? 1.15 : isBeacon ? 1.66 : isCrystal ? 1.78 : isTower ? 1.84 : 1.48, isValve ? 0.96 : isBeacon ? 1.02 : isCrystal ? 1.08 : isTower ? 1.1 : 0.85);
+      this.crystal.position.y = isValve ? 3.35 : isBeacon ? 3.45 : isCrystal ? 3.55 : isTower ? 3.6 : 3.25;
       this.setLit(this.lit);
     },
     setLit(isLit) {
       this.lit = Boolean(isLit);
       let isValve = this.theme === "crater_valve";
+      let isBeacon = this.theme === "tide_beacon";
+      let isCrystal = this.theme === "glacier_crystal";
+      let isTower = this.theme === "wind_tower";
       if (this.lit) {
-        this.crystalMat.color.setHex(isValve ? 0x34d399 : 0x67e8f9);
-        this.crystalMat.emissive.setHex(isValve ? 0x06b6d4 : 0x06b6d4);
-        this.crystalMat.emissiveIntensity = 2.15;
-        this.ringMat.color.setHex(isValve ? 0x22d3ee : 0x38bdf8);
-        this.ringMat.opacity = 0.84;
-        this.pillarBeamMat.color.setHex(isValve ? 0x22d3ee : 0x38bdf8);
-        this.tetherMat.color.setHex(isValve ? 0x22d3ee : 0x38bdf8);
-        this.tetherMat.opacity = 0.74;
+        this.crystalMat.color.setHex(isTower ? 0x38bdf8 : isValve || isBeacon || isCrystal ? 0x34d399 : 0x67e8f9);
+        this.crystalMat.emissive.setHex(isTower ? 0xfbbf24 : isBeacon || isCrystal ? 0x22d3ee : 0x06b6d4);
+        this.crystalMat.emissiveIntensity = isTower || isBeacon || isCrystal ? 2.35 : 2.15;
+        this.ringMat.color.setHex(isTower ? 0x38bdf8 : isValve || isBeacon || isCrystal ? 0x22d3ee : 0x38bdf8);
+        this.ringMat.opacity = 0.86;
+        this.pillarBeamMat.color.setHex(isTower ? 0xfbbf24 : isValve || isBeacon || isCrystal ? 0x22d3ee : 0x38bdf8);
+        this.tetherMat.color.setHex(isTower ? 0x38bdf8 : isValve || isBeacon || isCrystal ? 0x22d3ee : 0x38bdf8);
+        this.tetherMat.opacity = 0.78;
         this.skyBeam.visible = true;
       } else {
-        this.crystalMat.color.setHex(isValve ? 0xf97316 : 0xf43f5e);
-        this.crystalMat.emissive.setHex(isValve ? 0xea580c : 0xbe123c);
-        this.crystalMat.emissiveIntensity = isValve ? 1.55 : 1.2;
-        this.ringMat.color.setHex(isValve ? 0xf97316 : 0xf43f5e);
-        this.ringMat.opacity = isValve ? 0.72 : 0.62;
-        this.tetherMat.color.setHex(isValve ? 0xf97316 : 0xef4444);
-        this.tetherMat.opacity = isValve ? 0.54 : 0.45;
+        this.crystalMat.color.setHex(isValve ? 0xf97316 : isBeacon ? 0xfbbf24 : isTower ? 0xf43f5e : isCrystal ? 0xf43f5e : 0xf43f5e);
+        this.crystalMat.emissive.setHex(isValve ? 0xea580c : isBeacon ? 0xf97316 : isTower ? 0xf97316 : isCrystal ? 0xe11d48 : 0xbe123c);
+        this.crystalMat.emissiveIntensity = isValve || isBeacon || isCrystal || isTower ? 1.75 : 1.2;
+        this.ringMat.color.setHex(isValve ? 0xf97316 : isBeacon ? 0xfb923c : isTower ? 0xf43f5e : isCrystal ? 0xf43f5e : 0xf43f5e);
+        this.ringMat.opacity = isValve || isBeacon || isCrystal || isTower ? 0.8 : 0.62;
+        this.tetherMat.color.setHex(isValve ? 0xf97316 : isBeacon ? 0xf59e0b : isTower ? 0xf43f5e : isCrystal ? 0xf43f5e : 0xef4444);
+        this.tetherMat.opacity = isValve || isBeacon || isCrystal || isTower ? 0.62 : 0.45;
         this.skyBeam.visible = false;
       }
     }

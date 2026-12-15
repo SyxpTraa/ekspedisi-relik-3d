@@ -302,18 +302,48 @@ function _L(t, e, q = "high") {
   n.width = sz, n.height = sz;
   let i = n.getContext("2d"), sc = sz / 512;
   if (i) if (e === "frost_peaks") {
-    i.fillStyle = "#cbd5e1", i.fillRect(0, 0, sz, sz);
-    let cnt = Math.round(3200 * pr.texDots);
+    i.fillStyle = "#9ec0d8", i.fillRect(0, 0, sz, sz);
+    let cnt = Math.round(2900 * pr.texDots);
     for (let s = 0; s < cnt; s++) {
-      let l = Math.random() * sz, c = Math.random() * sz, u = (1 + Math.random() * 4) * sc;
-      i.fillStyle = s % 3 === 0 ? "rgba(241, 245, 249, 0.45)" : s % 3 === 1 ? "rgba(148, 163, 184, 0.25)" : "rgba(186, 230, 253, 0.28)", i.beginPath(), i.arc(l, c, u, 0, Math.PI * 2), i.fill();
+      let l = Math.random() * sz, c = Math.random() * sz, u = (1 + Math.random() * 3.6) * sc;
+      i.fillStyle = s % 4 === 0 ? "rgba(224, 242, 254, 0.36)" : s % 3 === 0 ? "rgba(71, 108, 142, 0.24)" : "rgba(147, 197, 253, 0.24)", i.beginPath(), i.arc(l, c, u, 0, Math.PI * 2), i.fill();
+    }
+    // Crisp Antarctic glacier fracture seams & wind-carved snowdrift ripples (baked once in cache)
+    i.strokeStyle = "rgba(30, 58, 95, 0.32)";
+    i.lineWidth = Math.max(1, 1.6 * sc);
+    for (let k0 = 0; k0 < 16; k0++) {
+      let sx = (k0 * 79 + 13) % sz, sy = (k0 * 113 + 19) % sz;
+      i.beginPath(), i.moveTo(sx, sy), i.lineTo(sx + 30 * sc, sy + 14 * sc), i.lineTo(sx + 18 * sc, sy + 40 * sc), i.stroke();
+    }
+    i.strokeStyle = "rgba(224, 242, 254, 0.28)";
+    i.lineWidth = Math.max(1, 1.8 * sc);
+    for (let k0 = 0; k0 < 10; k0++) {
+      let sy = (k0 / 10) * sz + 12 * sc;
+      i.beginPath();
+      i.moveTo(0, sy);
+      i.quadraticCurveTo(sz * 0.3, sy + 8 * sc, sz * 0.6, sy - 4 * sc);
+      i.quadraticCurveTo(sz * 0.85, sy - 10 * sc, sz, sy);
+      i.stroke();
     }
   } else if (e === "sky_throne") {
-    i.fillStyle = "#475569", i.fillRect(0, 0, sz, sz);
+    i.fillStyle = "#7c94b0", i.fillRect(0, 0, sz, sz);
     let cnt = Math.round(2400 * pr.texDots);
     for (let s = 0; s < cnt; s++) {
-      let l = Math.random() * sz, c = Math.random() * sz, u = (1 + Math.random() * 3) * sc;
-      i.fillStyle = s % 3 === 0 ? "rgba(226, 232, 240, 0.22)" : s % 3 === 1 ? "rgba(168, 85, 247, 0.16)" : "rgba(251, 191, 36, 0.14)", i.beginPath(), i.arc(l, c, u, 0, Math.PI * 2), i.fill();
+      let l = Math.random() * sz, c = Math.random() * sz, u = (1 + Math.random() * 2.8) * sc;
+      i.fillStyle = s % 4 === 0 ? "rgba(248, 250, 252, 0.28)" : s % 4 === 1 ? "rgba(186, 230, 253, 0.22)" : s % 4 === 2 ? "rgba(251, 191, 36, 0.16)" : "rgba(51, 65, 85, 0.14)", i.beginPath(), i.arc(l, c, u, 0, Math.PI * 2), i.fill();
+    }
+    // Celestial marble tile grid & subtle golden inlay seams (baked once in cache)
+    let step = Math.max(16, Math.round(sz / 8));
+    i.strokeStyle = "rgba(241, 245, 249, 0.24)";
+    i.lineWidth = Math.max(1, 1.4 * sc);
+    for (let g0 = 0; g0 <= sz; g0 += step) {
+      i.beginPath(), i.moveTo(g0, 0), i.lineTo(g0, sz), i.stroke();
+      i.beginPath(), i.moveTo(0, g0), i.lineTo(sz, g0), i.stroke();
+    }
+    i.strokeStyle = "rgba(251, 191, 36, 0.22)";
+    i.lineWidth = Math.max(1, 1.1 * sc);
+    for (let g0 = step * 0.5; g0 < sz; g0 += step) {
+      i.beginPath(), i.arc(g0, g0, step * 0.22, 0, Math.PI * 2), i.stroke();
     }
   } else if (e === "mist_crater") {
     i.fillStyle = "#1d1a18", i.fillRect(0, 0, sz, sz);
@@ -336,11 +366,28 @@ function _L(t, e, q = "high") {
       i.beginPath(), i.moveTo(sx, sy), i.lineTo(sx + 22 * sc, sy + 14 * sc), i.stroke();
     }
   } else if (e === "coral_maelstrom") {
-    i.fillStyle = "#1f4e5c", i.fillRect(0, 0, sz, sz);
-    let cnt = Math.round(3000 * pr.texDots);
+    i.fillStyle = "#174354", i.fillRect(0, 0, sz, sz);
+    let cnt = Math.round(2900 * pr.texDots);
     for (let s = 0; s < cnt; s++) {
-      let l = Math.random() * sz, c = Math.random() * sz, u = (1 + Math.random() * 3.8) * sc;
-      i.fillStyle = s % 4 === 0 ? "rgba(34, 211, 238, 0.24)" : s % 3 === 0 ? "rgba(217, 198, 165, 0.24)" : "rgba(15, 62, 76, 0.28)", i.beginPath(), i.arc(l, c, u, 0, Math.PI * 2), i.fill();
+      let l = Math.random() * sz, c = Math.random() * sz, u = (1 + Math.random() * 3.6) * sc;
+      i.fillStyle = s % 5 === 0 ? "rgba(56, 189, 248, 0.24)" : s % 3 === 0 ? "rgba(214, 196, 162, 0.25)" : "rgba(11, 50, 66, 0.34)", i.beginPath(), i.arc(l, c, u, 0, Math.PI * 2), i.fill();
+    }
+    // Wet coral limestone seams & tidal sand ripples (baked once on cached CanvasTexture)
+    i.strokeStyle = "rgba(198, 182, 148, 0.22)";
+    i.lineWidth = Math.max(1, 2.0 * sc);
+    for (let k0 = 0; k0 < 12; k0++) {
+      let sy = (k0 / 12) * sz + 10 * sc;
+      i.beginPath();
+      i.moveTo(0, sy);
+      i.quadraticCurveTo(sz * 0.25, sy + 10 * sc, sz * 0.5, sy);
+      i.quadraticCurveTo(sz * 0.75, sy - 10 * sc, sz, sy);
+      i.stroke();
+    }
+    i.strokeStyle = "rgba(56, 189, 248, 0.18)";
+    i.lineWidth = Math.max(1, 1.3 * sc);
+    for (let k0 = 0; k0 < 10; k0++) {
+      let sx = (k0 * 83 + 17) % sz, sy = (k0 * 59 + 23) % sz;
+      i.beginPath(), i.arc(sx, sy, (14 + (k0 % 4) * 6) * sc, 0.2, Math.PI * 1.15), i.stroke();
     }
   } else {
     i.fillStyle = e === "valley_abyss" ? "#2c3e32" : "#334d38", i.fillRect(0, 0, sz, sz);
@@ -770,7 +817,7 @@ function RL(t, e, a, n = "valley_dawn", initQ = "high") {
     g.uAuroraIntensity.value = baseAurora * pr.skyFx, g.uStarIntensity.value = baseStar * pr.skyFx;
   }, w = (d) => {
     let g = i.material.uniforms;
-    d === "frost_peaks" ? (g.uTopColor.value.setHex(595501), g.uHorizonColor.value.setHex(2046559), g.uBottomColor.value.setHex(725792), g.uAuroraColor.value.setHex(3718648), baseAurora = 0.42, baseStar = 0.9) : d === "sky_throne" ? (g.uTopColor.value.setHex(1510195), g.uHorizonColor.value.setHex(4988309), g.uBottomColor.value.setHex(1973067), g.uAuroraColor.value.setHex(16498468), baseAurora = 0.48, baseStar = 1) : d === "mist_crater" ? (g.uTopColor.value.setHex(0x18100d), g.uHorizonColor.value.setHex(0x5e2815), g.uBottomColor.value.setHex(0x140d0b), g.uAuroraColor.value.setHex(0xf97316), baseAurora = 0.34, baseStar = 0.55) : d === "coral_maelstrom" ? (g.uTopColor.value.setHex(0x092032), g.uHorizonColor.value.setHex(0x134e6f), g.uBottomColor.value.setHex(0x071a26), g.uAuroraColor.value.setHex(0x22d3ee), baseAurora = 0.4, baseStar = 0.8) : d === "valley_storm" ? (g.uTopColor.value.setHex(1379620), g.uHorizonColor.value.setHex(2956093), g.uBottomColor.value.setHex(1116953), g.uAuroraColor.value.setHex(15485081), baseAurora = 0.3, baseStar = 0.7) : d === "valley_abyss" ? (g.uTopColor.value.setHex(1574670), g.uHorizonColor.value.setHex(3871257), g.uBottomColor.value.setHex(1181194), g.uAuroraColor.value.setHex(16347926), baseAurora = 0.34, baseStar = 0.65) : (g.uTopColor.value.setHex(988970), g.uHorizonColor.value.setHex(1981023), g.uBottomColor.value.setHex(1120295), g.uAuroraColor.value.setHex(2282478), baseAurora = 0.24, baseStar = 0.85), applySkyFx();
+    d === "frost_peaks" ? (g.uTopColor.value.setHex(0x07182b), g.uHorizonColor.value.setHex(0x1b4e74), g.uBottomColor.value.setHex(0x0a1c30), g.uAuroraColor.value.setHex(0x38bdf8), baseAurora = 0.46, baseStar = 0.92) : d === "sky_throne" ? (g.uTopColor.value.setHex(0x10325c), g.uHorizonColor.value.setHex(0x7a5980), g.uBottomColor.value.setHex(0x1c3154), g.uAuroraColor.value.setHex(0xfbbf24), baseAurora = 0.52, baseStar = 0.78) : d === "mist_crater" ? (g.uTopColor.value.setHex(0x18100d), g.uHorizonColor.value.setHex(0x5e2815), g.uBottomColor.value.setHex(0x140d0b), g.uAuroraColor.value.setHex(0xf97316), baseAurora = 0.34, baseStar = 0.55) : d === "coral_maelstrom" ? (g.uTopColor.value.setHex(0x061b2e), g.uHorizonColor.value.setHex(0x105d78), g.uBottomColor.value.setHex(0x051522), g.uAuroraColor.value.setHex(0x38bdf8), baseAurora = 0.44, baseStar = 0.72) : d === "valley_storm" ? (g.uTopColor.value.setHex(1379620), g.uHorizonColor.value.setHex(2956093), g.uBottomColor.value.setHex(1116953), g.uAuroraColor.value.setHex(15485081), baseAurora = 0.3, baseStar = 0.7) : d === "valley_abyss" ? (g.uTopColor.value.setHex(1574670), g.uHorizonColor.value.setHex(3871257), g.uBottomColor.value.setHex(1181194), g.uAuroraColor.value.setHex(16347926), baseAurora = 0.34, baseStar = 0.65) : (g.uTopColor.value.setHex(988970), g.uHorizonColor.value.setHex(1981023), g.uBottomColor.value.setHex(1120295), g.uAuroraColor.value.setHex(2282478), baseAurora = 0.24, baseStar = 0.85), applySkyFx();
   }, x = (d) => {
     let pr = _gfxProfiles[curQ] || _gfxProfiles.high;
     for (builtSegs = pr.terrainSegs, s = d, mS(d), w(d); o.children.length > 0; ) {
@@ -782,7 +829,7 @@ function RL(t, e, a, n = "valley_dawn", initQ = "high") {
     o.add(g);
     let S = fS(d), E = new Si(), C = new da();
     if (d === "sky_throne") {
-      let A = new qe({ map: _L(e, d, curQ), color: 14870768, roughness: 0.72, metalness: 0.14 }), b = new qe({ color: 3359061, roughness: 0.82, metalness: 0.22 }), _ = new qe({ color: 11032055, emissive: 8266446, emissiveIntensity: 1, roughness: 0.22 }), rimMat = new qe({ color: 16498468, emissive: 11817737, emissiveIntensity: 0.35, roughness: 0.28, metalness: 0.8 }), crysGeo = new Ma(1.5, 0);
+      let A = new qe({ map: _L(e, d, curQ), color: 0xf1f5f9, roughness: 0.68, metalness: 0.14 }), b = new qe({ color: 0x3b4d6b, roughness: 0.8, metalness: 0.22 }), _ = new qe({ color: 0x7dd3fc, emissive: 0x0284c7, emissiveIntensity: 0.9, roughness: 0.22 }), rimMat = new qe({ color: 0xfbbf24, emissive: 0xd97706, emissiveIntensity: 0.45, roughness: 0.26, metalness: 0.82 }), crysGeo = new Ma(1.5, 0);
       Rm.forEach((O) => {
         let Z = new Ne();
         Z.position.set(O.x, O.y, O.z);
@@ -792,10 +839,10 @@ function RL(t, e, a, n = "valley_dawn", initQ = "high") {
         Y.rotation.x = Math.PI, Y.position.y = -0.45 - O.radius * 0.32, Z.add(Y);
         let $ = new T(crysGeo, _);
         $.position.y = -O.radius * 0.66 - 0.8, Z.add($);
-        let ie = new T(new ln(O.radius - 0.25, 0.14, 6, 30), rimMat);
-        ie.rotation.x = Math.PI / 2, ie.position.y = 0.14, Z.add(ie), g.add(Z);
+        let ie = new T(new ln(O.radius - 0.22, 0.17, 6, 32), rimMat);
+        ie.rotation.x = Math.PI / 2, ie.position.y = 0.16, Z.add(ie), g.add(Z);
       });
-      let N = new qe({ color: 6809849, emissive: 165063, emissiveIntensity: 0.48, roughness: 0.25, metalness: 0.35, transparent: true, opacity: 0.88 }), k = new sa({ color: 16638023, transparent: true, opacity: 0.72 });
+      let N = new qe({ color: 0x7dd3fc, emissive: 0x0284c7, emissiveIntensity: 0.52, roughness: 0.24, metalness: 0.32, transparent: true, opacity: 0.9 }), k = new sa({ color: 0xfde68a, transparent: true, opacity: 0.85 });
       cS.forEach((O) => {
         let Z = O.x2 - O.x1, z = O.z2 - O.z1, Y = Math.hypot(Z, z), $ = Math.atan2(Z, z), ie = new Ne();
         ie.position.set((O.x1 + O.x2) * 0.5, (O.y1 + O.y2) * 0.5, (O.z1 + O.z2) * 0.5), ie.rotation.y = $;
@@ -803,17 +850,17 @@ function RL(t, e, a, n = "valley_dawn", initQ = "high") {
         ie.rotation.x = -de;
         let Se = new T(new We(O.halfWidth * 2, 0.22, Y + 0.8), N);
         Se.receiveShadow = true, ie.add(Se);
-        let W = new T(new We(0.12, 0.12, Y), k);
+        let W = new T(new We(0.14, 0.14, Y), k);
         W.position.set(-O.halfWidth + 0.12, 0.26, 0);
         let pe = W.clone();
         pe.position.x = O.halfWidth - 0.12, ie.add(W, pe), g.add(ie);
       });
-      let V = new sa({ color: 12891645, transparent: true, opacity: 0.14, side: la, depthWrite: false });
+      let V = new sa({ color: 0xbae6fd, transparent: true, opacity: 0.16, side: la, depthWrite: false });
       for (let O = 0; O < 4; O++) {
         let Z = new T(new ti(18 + O * 16, 26 + O * 16, 40), V);
         Z.rotation.x = -Math.PI / 2, Z.position.y = -7.5 - O * 1.8, g.add(Z), M.push(Z);
       }
-      let te = new sa({ color: 2282478, transparent: true, opacity: 0.85, side: la }), q = new qe({ color: 16498468, emissive: 14251782, emissiveIntensity: 0.65, roughness: 0.25, metalness: 0.85 }), wpBaseGeo = new kt(1.6, 1.9, 0.18, 14), wpRingGeo = new ln(1.4, 0.08, 6, 22), altBaseGeo = new kt(2.6, 3, 0.3, 12), altPrismGeo = new Ma(0.85, 0), altPrismMat = new qe({ color: 15235577, emissive: 12592851, emissiveIntensity: 1.2, roughness: 0.15 });
+      let te = new sa({ color: 0x38bdf8, transparent: true, opacity: 0.88, side: la }), q = new qe({ color: 0xfbbf24, emissive: 0xd97706, emissiveIntensity: 0.65, roughness: 0.25, metalness: 0.85 }), wpBaseGeo = new kt(1.6, 1.9, 0.18, 14), wpRingGeo = new ln(1.4, 0.08, 6, 22), altBaseGeo = new kt(2.6, 3, 0.3, 12), altPrismGeo = new Ma(0.85, 0), altPrismMat = new qe({ color: 0xfef08a, emissive: 0xf59e0b, emissiveIntensity: 1.1, roughness: 0.15 });
       ld.sky_throne.forEach((O) => {
         let Z = vo(d, O.x, O.z);
         if (O.kind === "wind_pad") {
@@ -828,7 +875,7 @@ function RL(t, e, a, n = "valley_dawn", initQ = "high") {
           $.position.y = 2, z.add(Y, $), g.add(z), m.push($);
         }
       });
-      let H = new qe({ color: 14870768, roughness: 0.45, metalness: 0.3 }), skyPRingGeo = new ln(0.76, 0.08, 6, 14);
+      let H = new qe({ color: 0xe2e8f0, roughness: 0.42, metalness: 0.24 }), skyPRingGeo = new ln(0.76, 0.08, 6, 14);
       S.forEach((O) => {
         let Z = vo(d, O.x, O.z), z = new Ne();
         z.position.set(O.x, Z, O.z);
@@ -837,7 +884,55 @@ function RL(t, e, a, n = "valley_dawn", initQ = "high") {
         let $ = new T(skyPRingGeo, q);
         $.rotation.x = Math.PI / 2, $.position.y = O.height * 0.78, z.add(Y, $), g.add(z);
       });
-      let se = new qe({ color: 3223169, roughness: 0.55, metalness: 0.35 }), skyMonoCone = new Ut(1.7, 6.8, 6), skyMonoOct = new Ma(0.95, 0);
+      // 4 lightweight Gerbang Angkasa (Celestial Sky Arches) framing cardinal bridge entrances (shared geometries)
+      let archColGeo = new kt(0.36, 0.48, 6.2, 7), archBeamGeo = new We(6.8, 0.42, 0.56), archRingGeo = new ln(1.55, 0.14, 6, 18), archOrbGeo = new Ma(0.45, 0);
+      [
+        { x: 0, z: -16.2, ry: 0 },
+        { x: 0, z: 16.2, ry: 0 },
+        { x: 16.2, z: 0, ry: Math.PI / 2 },
+        { x: -16.2, z: 0, ry: Math.PI / 2 }
+      ].forEach((ag) => {
+        let gy = vo(d, ag.x, ag.z), grp = new Ne();
+        grp.position.set(ag.x, gy, ag.z), grp.rotation.y = ag.ry;
+        let cL = new T(archColGeo, H);
+        cL.position.set(-3.1, 3.1, 0);
+        let cR = new T(archColGeo, H);
+        cR.position.set(3.1, 3.1, 0);
+        let beam = new T(archBeamGeo, H);
+        beam.position.set(0, 6.25, 0);
+        let crown = new T(archRingGeo, q);
+        crown.position.set(0, 6.65, 0);
+        let orb = new T(archOrbGeo, altPrismMat);
+        orb.position.set(0, 6.65, 0);
+        grp.add(cL, cR, beam, crown, orb), g.add(grp);
+      });
+      // Single InstancedMesh low-poly cloud puffs around sky islands (1 draw call, anti-heat)
+      let cloudPuffs = [];
+      for (let O = 0; O < 28; O++) {
+        let ang = O / 28 * Math.PI * 2 + (O % 3) * 0.14;
+        let dist = O % 2 === 0 ? 23.5 + (O % 5) * 4.2 : 47 + (O % 4) * 5.5;
+        cloudPuffs.push({
+          x: Math.cos(ang) * dist,
+          y: -3.2 + (O % 4) * 0.72,
+          z: Math.sin(ang) * dist,
+          sx: 4.2 + (O % 3) * 1.9,
+          sy: 1.05 + (O % 2) * 0.45,
+          sz: 3.4 + ((O + 1) % 3) * 1.5,
+          ry: ang * 0.7,
+          hex: O % 3 === 0 ? 0xf8fafc : O % 3 === 1 ? 0xfef3c7 : 0xe0f2fe
+        });
+      }
+      let cloudMat = new qe({ color: 0xffffff, emissive: 0x334155, emissiveIntensity: 0.14, roughness: 0.94, metalness: 0.02, flatShading: true });
+      let cloudInst = new ui(new En(1, 0), cloudMat, cloudPuffs.length);
+      cloudPuffs.forEach((cp, idx) => {
+        E.position.set(cp.x, cp.y, cp.z), E.rotation.set(0, cp.ry, 0), E.scale.set(cp.sx, cp.sy, cp.sz), E.updateMatrix();
+        cloudInst.setMatrixAt(idx, E.matrix);
+        C.setHex(cp.hex), cloudInst.setColorAt(idx, C);
+      });
+      cloudInst.instanceMatrix.needsUpdate = true;
+      if (cloudInst.instanceColor) cloudInst.instanceColor.needsUpdate = true;
+      g.add(cloudInst);
+      let se = new qe({ color: 0x334155, roughness: 0.52, metalness: 0.38 }), skyMonoCone = new Ut(1.7, 6.8, 6), skyMonoOct = new Ma(0.95, 0);
       for (let O = 0; O < 8; O++) {
         let Z = O / 8 * Math.PI * 2 + 0.25, z = Math.cos(Z) * 66, Y = Math.sin(Z) * 66, $ = new Ne();
         $.position.set(z, 14 + O % 2 * 3.5, Y);
@@ -849,7 +944,7 @@ function RL(t, e, a, n = "valley_dawn", initQ = "high") {
     } else {
       let segs = pr.terrainSegs, _ = new wi(220, 220, segs, segs);
       _.rotateX(-Math.PI / 2);
-      let N = _.attributes.position, k = new Float32Array(N.count * 3), V = d === "frost_peaks", isCrater = d === "mist_crater", isCoral = d === "coral_maelstrom", te = new da(V ? 9741240 : isCrater ? 0x1a1513 : isCoral ? 0x164e63 : d === "valley_abyss" ? 2240040 : 2637359), q = new da(V ? 14870768 : isCrater ? 0x2b2522 : isCoral ? 0x2c6e78 : d === "valley_storm" ? 3099971 : 3824192), H = new da(V ? 6583435 : isCrater ? 0x3c2c24 : isCoral ? 0x4a6b7c : 4937059), se = new da(V ? 8246268 : isCrater ? 0x6b4734 : isCoral ? 0x9fb8a8 : 6583435), O = new da(V ? 3718648 : isCrater ? 0xea580c : isCoral ? 0x06b6d4 : 3886410), Z = new da();
+      let N = _.attributes.position, k = new Float32Array(N.count * 3), V = d === "frost_peaks", isCrater = d === "mist_crater", isCoral = d === "coral_maelstrom", te = new da(V ? 0x6c94b4 : isCrater ? 0x1a1513 : isCoral ? 0x0d3a4d : d === "valley_abyss" ? 2240040 : 2637359), q = new da(V ? 0xb4d2e6 : isCrater ? 0x2b2522 : isCoral ? 0x1c596b : d === "valley_storm" ? 3099971 : 3824192), H = new da(V ? 0x3b5978 : isCrater ? 0x3c2c24 : isCoral ? 0x3b6c7a : 4937059), se = new da(V ? 0x5c82a3 : isCrater ? 0x6b4734 : isCoral ? 0xc4b594 : 6583435), O = new da(V ? 0x38bdf8 : isCrater ? 0xea580c : isCoral ? 0x06b6d4 : 3886410), Z = new da();
       for (let Se = 0; Se < N.count; Se++) {
         let W = N.getX(Se), pe = N.getZ(Se), fe = dS(d, W, pe);
         N.setY(Se, fe);
@@ -898,39 +993,90 @@ function RL(t, e, a, n = "valley_dawn", initQ = "high") {
           let Wt = new T(cfFlameGeo, pe);
           Wt.position.y = 0.85, Ge.add(nt, rt, Wt), g.add(Ge), p.push(Wt);
         });
-        let Re = new Ho({ color: 12248829, emissive: 959977, emissiveIntensity: 0.25, roughness: 0.15, metalness: 0.1, clearcoat: pr.clearcoat * 0.5, transparent: true, opacity: 0.88 });
+        let Re = new Ho({ color: 0xbae6fd, emissive: 0x0ea5e9, emissiveIntensity: 0.34, roughness: 0.14, metalness: 0.18, clearcoat: pr.clearcoat * 0.55, transparent: true, opacity: 0.9, flatShading: true });
         physMats.push(Re);
-        let iceTipGeo = new Ut(0.86, 1.1, 6);
+        let iceBaseMat = new qe({ color: 0x263f59, roughness: 0.78, metalness: 0.18, flatShading: true });
+        let iceCollarMat = new sa({ color: 0x38bdf8, transparent: true, opacity: 0.65 });
+        let iceBaseGeo = new kt(1.22, 1.48, 0.42, 6);
+        let iceTipGeo = new Ut(0.92, 1.25, 6);
+        let iceCollarGeo = new ln(1.12, 0.06, 5, 14);
         S.forEach((Ue) => {
           let ee = vo(d, Ue.x, Ue.z);
           if (Ue.kind === "ice_pillar") {
             let Ge = new Ne();
             Ge.position.set(Ue.x, ee, Ue.z);
-            let nt = new T(new kt(0.85, 1.28, Ue.height, 6), Re);
-            nt.position.y = Ue.height * 0.5, nt.castShadow = !a;
+            let bPlinth = new T(iceBaseGeo, iceBaseMat);
+            bPlinth.position.y = 0.2;
+            let nt = new T(new kt(0.82, 1.22, Ue.height, 6), Re);
+            nt.position.y = 0.36 + Ue.height * 0.5, nt.castShadow = !a;
             let rt = new T(iceTipGeo, Re);
-            rt.position.y = Ue.height + 0.55, Ge.add(nt, rt), g.add(Ge), h.set(Ue.id, Ge);
+            rt.position.y = 0.36 + Ue.height + 0.62;
+            let collar = new T(iceCollarGeo, iceCollarMat);
+            collar.rotation.x = Math.PI / 2, collar.position.y = 0.42;
+            Ge.add(bPlinth, nt, rt, collar), g.add(Ge), h.set(Ue.id, Ge);
           }
         });
+        // Antarctic faceted polar crystal clusters (replaces generic trees using 2 InstancedMesh draw calls)
         let K = S.filter((Ue) => Ue.kind === "tree");
         if (K.length > 0) {
-          let Ue = new kt(0.18, 0.28, 1.8, 7);
-          Ue.translate(0, 0.9, 0);
-          let ee = new qe({ color: 3878703, roughness: 0.9 }), Ge = new ui(Ue, ee, K.length), nt = new Ut(1.45, 2.7, 7);
-          nt.translate(0, 2.55, 0);
-          let rt = new qe({ color: 14412542, roughness: 0.72 }), Wt = new ui(nt, rt, K.length);
+          let Ue = new kt(0.32, 0.72, 1.15, 5);
+          Ue.translate(0, 0.55, 0);
+          let ee = new qe({ color: 0x2b4560, roughness: 0.8, metalness: 0.14, flatShading: true }), Ge = new ui(Ue, ee, K.length);
+          let nt = new Ut(0.95, 3.6, 5);
+          nt.translate(0, 2.35, 0);
+          let rt = new qe({ color: 0xffffff, emissive: 0x0c4a6e, emissiveIntensity: 0.24, roughness: 0.28, metalness: 0.2, flatShading: true }), Wt = new ui(nt, rt, K.length);
+          let polarTint = new da();
           K.forEach((Qt, qt) => {
             let jt = vo(d, Qt.x, Qt.z);
-            E.position.set(Qt.x, jt - 0.06, Qt.z), E.rotation.set(0, qt * 0.8, 0), E.scale.setScalar(1), E.updateMatrix(), Ge.setMatrixAt(qt, E.matrix), Wt.setMatrixAt(qt, E.matrix);
-          }), Ge.computeBoundingSphere(), Wt.computeBoundingSphere(), g.add(Ge, Wt);
+            let scH = 0.88 + (qt % 4) * 0.14;
+            E.position.set(Qt.x, jt - 0.08, Qt.z), E.rotation.set((qt % 3 - 1) * 0.08, qt * 0.85, ((qt + 1) % 3 - 1) * 0.09), E.scale.set(0.95 + (qt % 3) * 0.1, scH, 0.95 + ((qt + 1) % 3) * 0.1), E.updateMatrix(), Ge.setMatrixAt(qt, E.matrix), Wt.setMatrixAt(qt, E.matrix);
+            polarTint.setHex(qt % 3 === 0 ? 0xbae6fd : qt % 3 === 1 ? 0x7dd3fc : 0xcbd5e1);
+            Wt.setColorAt(qt, polarTint);
+          }), Ge.computeBoundingSphere(), Wt.computeBoundingSphere(), Wt.instanceColor && (Wt.instanceColor.needsUpdate = true), g.add(Ge, Wt);
         }
+        // Antarctic glacier boulders with faceted ice-slate shading
         let Pe = S.filter((Ue) => Ue.kind === "rock");
         if (Pe.length > 0) {
-          let Ue = new En(1, 0), ee = new qe({ color: 9741240, roughness: 0.85 }), Ge = new ui(Ue, ee, Pe.length);
+          let Ue = new En(1, 0), ee = new qe({ color: 0xffffff, roughness: 0.56, metalness: 0.14, flatShading: true }), Ge = new ui(Ue, ee, Pe.length);
+          let glacTint = new da();
           Pe.forEach((nt, rt) => {
             let Wt = vo(d, nt.x, nt.z);
-            E.position.set(nt.x, Wt + 0.45, nt.z), E.rotation.set(rt * 0.4, rt * 1.1, 0), E.scale.set(1.2, 0.85, 1.1), E.updateMatrix(), Ge.setMatrixAt(rt, E.matrix);
-          }), Ge.computeBoundingSphere(), g.add(Ge);
+            E.position.set(nt.x, Wt + 0.48, nt.z), E.rotation.set(rt * 0.4, rt * 1.1, rt * 0.2), E.scale.set(1.32, 0.92 + (rt % 3) * 0.16, 1.18), E.updateMatrix(), Ge.setMatrixAt(rt, E.matrix);
+            glacTint.setHex(rt % 3 === 0 ? 0x6488a8 : rt % 3 === 1 ? 0x93c5fd : 0x476582);
+            Ge.setColorAt(rt, glacTint);
+          }), Ge.computeBoundingSphere(), Ge.instanceColor && (Ge.instanceColor.needsUpdate = true), g.add(Ge);
+        }
+        // Clear Antarctic arena boundary: 16 instanced polar glacier obelisks around playable perimeter
+        let glacPerimCount = 16;
+        let glacBaseGeo = new kt(0.65, 1.05, 2.5, 5);
+        glacBaseGeo.translate(0, 1.25, 0);
+        let glacTipGeo = new Ut(0.68, 2.2, 5);
+        glacTipGeo.translate(0, 3.55, 0);
+        let glacPerimBase = new ui(glacBaseGeo, iceBaseMat, glacPerimCount);
+        let glacPerimTipMat = new qe({ color: 0x7dd3fc, emissive: 0x0284c7, emissiveIntensity: 0.55, roughness: 0.24, metalness: 0.22, flatShading: true });
+        let glacPerimTip = new ui(glacTipGeo, glacPerimTipMat, glacPerimCount);
+        for (let gi = 0; gi < glacPerimCount; gi++) {
+          let ga = gi / glacPerimCount * Math.PI * 2 + 0.12;
+          let gx = Math.cos(ga) * 55.6, gz = Math.sin(ga) * 55.6;
+          let gy = vo(d, gx, gz);
+          E.position.set(gx, gy - 0.12, gz);
+          E.rotation.set(0, -ga, 0);
+          E.scale.set(1, 0.9 + (gi % 3) * 0.16, 1);
+          E.updateMatrix();
+          glacPerimBase.setMatrixAt(gi, E.matrix);
+          glacPerimTip.setMatrixAt(gi, E.matrix);
+        }
+        glacPerimBase.computeBoundingSphere();
+        glacPerimTip.computeBoundingSphere();
+        g.add(glacPerimBase, glacPerimTip);
+        // Lightweight translucent polar aurora ice rings around central sanctuary (reuses M rotation loop, zero GC)
+        let frostRingMat = new sa({ color: 0x38bdf8, transparent: true, opacity: 0.14, side: la, depthWrite: false });
+        for (let fi = 0; fi < 2; fi++) {
+          let fRing = new T(new ti(11.5 + fi * 12.5, 12.9 + fi * 12.5, 32), frostRingMat);
+          fRing.rotation.x = -Math.PI / 2;
+          fRing.position.y = vo(d, 0, 0) + 0.08 + fi * 0.03;
+          g.add(fRing);
+          M.push(fRing);
         }
       } else {
         let Se = [];
@@ -994,6 +1140,14 @@ function RL(t, e, a, n = "valley_dawn", initQ = "high") {
             let Ft2 = new T(pilRingGeo, at);
             Ft2.rotation.x = Math.PI / 2, Ft2.scale.setScalar(1.12), Ft2.position.y = 0.44 + ne.height * 0.28;
             Ve.add(Ft2);
+          } else if (d === "coral_maelstrom") {
+            // Sea-pillar tide collar + weathered coral crown cap
+            let Ft2 = new T(pilRingGeo, at);
+            Ft2.rotation.x = Math.PI / 2, Ft2.scale.setScalar(1.18), Ft2.position.y = 0.44 + ne.height * 0.24;
+            let seaCap = new T(pilBaseGeo, fa);
+            seaCap.scale.set(0.76, 0.72, 0.76);
+            seaCap.position.y = 0.44 + ne.height + 0.14;
+            Ve.add(Ft2, seaCap);
           }
           Ve.rotation.y = ue * 0.7, g.add(Ve);
         });
@@ -1006,19 +1160,20 @@ function RL(t, e, a, n = "valley_dawn", initQ = "high") {
           let ue = ha() * Math.PI * 2, $e = 58 + ha() * 24, Ve = Math.cos(ue) * $e, he = Math.sin(ue) * $e;
           ae.some((At) => Math.hypot(Ve - At.x, he - At.z) < 5) || ze.push({ x: Ve, z: he, scale: 0.9 + ha() * 0.4, rot: ha() * Math.PI * 2 });
         }
-        let Ca = ze.length, ga = new kt(d === "mist_crater" ? 0.14 : 0.18, d === "mist_crater" ? 0.34 : 0.28, d === "mist_crater" ? 2.4 : 1.8, 6);
-        ga.translate(0, d === "mist_crater" ? 1.2 : 0.9, 0);
-        let ra = new qe({ color: d === "mist_crater" ? 0x241d1a : d === "coral_maelstrom" ? 0x7c6f64 : 4929062, roughness: 0.92, flatShading: true }), Ze = new ui(ga, ra, Ca), Nt = d === "mist_crater" ? new Ut(0.72, 2.35, 5) : new Ut(1.35, 2.5, 7);
-        Nt.translate(0, d === "mist_crater" ? 2.45 : 2.35, 0);
-        let It = d === "mist_crater" ? new Ut(0.32, 1.55, 5) : new Ut(0.95, 2, 7);
-        It.translate(0, d === "mist_crater" ? 3.5 : 3.65, 0);
-        let zt = new qe({ color: d === "mist_crater" ? 0x3b2c26 : d === "coral_maelstrom" ? 0x0d9488 : d === "valley_abyss" ? 2507828 : 2972220, emissive: d === "mist_crater" ? 0x431407 : 0x000000, emissiveIntensity: d === "mist_crater" ? 0.35 : 0, roughness: 0.86, flatShading: true }), I = new ui(Nt, zt, Ca), R = new ui(It, zt, Ca);
+        let Ca = ze.length, ga = new kt(d === "mist_crater" ? 0.14 : d === "coral_maelstrom" ? 0.32 : 0.18, d === "mist_crater" ? 0.34 : d === "coral_maelstrom" ? 0.54 : 0.28, d === "mist_crater" ? 2.4 : d === "coral_maelstrom" ? 1.55 : 1.8, 6);
+        ga.translate(0, d === "mist_crater" ? 1.2 : d === "coral_maelstrom" ? 0.78 : 0.9, 0);
+        let ra = new qe({ color: d === "mist_crater" ? 0x241d1a : d === "coral_maelstrom" ? 0x2a5666 : 4929062, roughness: d === "coral_maelstrom" ? 0.68 : 0.92, flatShading: true }), Ze = new ui(ga, ra, Ca), Nt = d === "mist_crater" ? new Ut(0.72, 2.35, 5) : d === "coral_maelstrom" ? new kt(1.48, 0.42, 1.35, 6) : new Ut(1.35, 2.5, 7);
+        Nt.translate(0, d === "mist_crater" ? 2.45 : d === "coral_maelstrom" ? 1.88 : 2.35, 0);
+        let It = d === "mist_crater" ? new Ut(0.32, 1.55, 5) : d === "coral_maelstrom" ? new kt(1.12, 0.34, 1.15, 5) : new Ut(0.95, 2, 7);
+        It.translate(0, d === "mist_crater" ? 3.5 : d === "coral_maelstrom" ? 2.86 : 3.65, 0);
+        let zt = new qe({ color: d === "mist_crater" ? 0x3b2c26 : d === "coral_maelstrom" ? 0xffffff : d === "valley_abyss" ? 2507828 : 2972220, emissive: d === "mist_crater" ? 0x431407 : d === "coral_maelstrom" ? 0x083344 : 0x000000, emissiveIntensity: d === "mist_crater" ? 0.35 : d === "coral_maelstrom" ? 0.28 : 0, roughness: d === "coral_maelstrom" ? 0.62 : 0.86, flatShading: true }), I = new ui(Nt, zt, Ca), R = new ui(It, zt, Ca);
         ze.forEach((ne, ue) => {
           let $e = vo(d, ne.x, ne.z);
-          E.position.set(ne.x, $e - 0.08, ne.z), E.rotation.set(d === "mist_crater" ? (ue % 2 === 0 ? 0.12 : -0.1) : 0, ne.rot, d === "mist_crater" ? (ue % 3 === 0 ? 0.14 : -0.08) : 0), E.scale.setScalar(ne.scale), E.updateMatrix(), Ze.setMatrixAt(ue, E.matrix), I.setMatrixAt(ue, E.matrix), R.setMatrixAt(ue, E.matrix);
+          E.position.set(ne.x, $e - 0.08, ne.z), E.rotation.set(d === "mist_crater" ? (ue % 2 === 0 ? 0.12 : -0.1) : d === "coral_maelstrom" ? (ue % 2 === 0 ? 0.08 : -0.06) : 0, ne.rot, d === "mist_crater" ? (ue % 3 === 0 ? 0.14 : -0.08) : 0), E.scale.setScalar(ne.scale), E.updateMatrix(), Ze.setMatrixAt(ue, E.matrix), I.setMatrixAt(ue, E.matrix), R.setMatrixAt(ue, E.matrix);
           let Ve = 0.85 + ha() * 0.3;
           if (d === "coral_maelstrom") {
-            ue % 3 === 0 ? C.setRGB(0.85 * Ve, 0.38 * Ve, 0.48 * Ve) : C.setRGB(0.14 * Ve, 0.62 * Ve, 0.68 * Ve);
+            // Vivid reef-coral cluster palette (coral-rose, warm reef-amber, glowing sea-teal) contrasting with deep ocean rock
+            ue % 3 === 0 ? C.setRGB(0.92 * Ve, 0.36 * Ve, 0.46 * Ve) : ue % 3 === 1 ? C.setRGB(0.95 * Ve, 0.58 * Ve, 0.24 * Ve) : C.setRGB(0.14 * Ve, 0.78 * Ve, 0.82 * Ve);
           } else if (d === "mist_crater") {
             // Scorched ash-root spires near crater, muted misty-olive & charred ember-bark on forest rim
             ue % 3 === 0 ? C.setRGB(0.56 * Ve, 0.24 * Ve, 0.12 * Ve) : ue % 2 === 0 ? C.setRGB(0.24 * Ve, 0.2 * Ve, 0.18 * Ve) : C.setRGB(0.26 * Ve, 0.32 * Ve, 0.22 * Ve);
@@ -1027,7 +1182,7 @@ function RL(t, e, a, n = "valley_dawn", initQ = "high") {
           }
           I.setColorAt(ue, C), R.setColorAt(ue, C);
         }), Ze.computeBoundingSphere(), I.computeBoundingSphere(), R.computeBoundingSphere(), g.add(Ze, I, R);
-        let me = S.filter((ne) => ne.kind === "rock"), ot = new En(0.95, 0), He = new qe({ color: d === "mist_crater" ? 0x2e2623 : d === "coral_maelstrom" ? 0x4f7885 : 6583435, roughness: 0.9, metalness: 0.08, flatShading: true }), ht = me.length + 45, xt = new ui(ot, He, ht);
+        let me = S.filter((ne) => ne.kind === "rock"), ot = new En(0.95, 0), He = new qe({ color: d === "mist_crater" ? 0x2e2623 : d === "coral_maelstrom" ? 0x366474 : 6583435, roughness: d === "coral_maelstrom" ? 0.66 : 0.9, metalness: d === "coral_maelstrom" ? 0.14 : 0.08, flatShading: true }), ht = me.length + 45, xt = new ui(ot, He, ht);
         me.forEach((ne, ue) => {
           let $e = vo(d, ne.x, ne.z);
           E.position.set(ne.x, $e + 0.38, ne.z), E.rotation.set(ue * 0.3, ue * 1.1, 0), E.scale.set(1.15, 0.82, 1.08), E.updateMatrix(), xt.setMatrixAt(ue, E.matrix);
@@ -1063,6 +1218,38 @@ function RL(t, e, a, n = "valley_dawn", initQ = "high") {
           }
           crackInst.computeBoundingSphere();
           g.add(crackInst);
+        } else if (d === "coral_maelstrom") {
+          // Lightweight instanced reef perimeter beacons (clear coastal arena boundary) + 2 swirling storm-vortex floor rings
+          let rimCount = 16;
+          let rimGeo = new kt(0.52, 0.95, 3.6, 6);
+          rimGeo.translate(0, 1.8, 0);
+          let rimInst = new ui(rimGeo, fa, rimCount);
+          let rimCapGeo = new Ma(0.46, 0);
+          rimCapGeo.translate(0, 4.05, 0);
+          let rimCapInst = new ui(rimCapGeo, at, rimCount);
+          for (let ri0 = 0; ri0 < rimCount; ri0++) {
+            let ang = (ri0 / rimCount) * Math.PI * 2;
+            let rx = Math.cos(ang) * 55.6, rz = Math.sin(ang) * 55.6, ry = vo(d, rx, rz);
+            E.position.set(rx, ry - 0.15, rz);
+            E.rotation.set(0, -ang, 0);
+            E.scale.set(1, 0.9 + (ri0 % 2) * 0.24, 1);
+            E.updateMatrix();
+            rimInst.setMatrixAt(ri0, E.matrix);
+            rimCapInst.setMatrixAt(ri0, E.matrix);
+          }
+          rimInst.computeBoundingSphere();
+          rimCapInst.computeBoundingSphere();
+          g.add(rimInst, rimCapInst);
+          let vortexMat = new sa({ color: 0x38bdf8, transparent: true, opacity: 0.28, side: la, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+          let vortexY = vo(d, 0, -24) + 0.14;
+          let vRingA = new T(new ti(5.8, 7.1, 26), vortexMat);
+          vRingA.rotation.x = -Math.PI / 2;
+          vRingA.position.set(0, vortexY, -24);
+          let vRingB = new T(new ti(10.6, 11.7, 30), vortexMat);
+          vRingB.rotation.x = -Math.PI / 2;
+          vRingB.position.set(0, vortexY + 0.02, -24);
+          g.add(vRingA, vRingB);
+          M.push(vRingA, vRingB);
         }
       }
       let ie = new qe({ color: V ? 3718648 : d === "mist_crater" ? 0x261d19 : d === "coral_maelstrom" ? 0x164e63 : 3359061, roughness: 0.65, metalness: 0.28 }), de = new qe({ color: V ? 12248829 : d === "mist_crater" ? 0xf97316 : d === "coral_maelstrom" ? 0x22d3ee : 16096779, emissive: V ? 165063 : d === "mist_crater" ? 0xea580c : d === "coral_maelstrom" ? 0x06b6d4 : 14251782, emissiveIntensity: d === "mist_crater" ? 1.35 : 1.1, roughness: 0.2 }), monoConeGeo = new Ut(1.6, 6.4, 6), monoOctGeo = new Ma(0.85, 0);

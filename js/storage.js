@@ -50,9 +50,11 @@ function sanitizeArmoryState(parsed) {
   let selectedCharacter = typeof parsed.selectedCharacter === "string" && ownedChars.has(parsed.selectedCharacter)
     ? parsed.selectedCharacter
     : STARTER_CHARACTER_ID;
-  let selectedPet = typeof parsed.selectedPet === "string" && ownedPets.has(parsed.selectedPet)
-    ? parsed.selectedPet
-    : STARTER_PET_ID;
+  let selectedPet = parsed.selectedPet === "none"
+    ? "none"
+    : typeof parsed.selectedPet === "string" && ownedPets.has(parsed.selectedPet)
+      ? parsed.selectedPet
+      : STARTER_PET_ID;
   let equippedWeapon = typeof parsed.equippedWeapon === "string" && ownedWeapons.has(parsed.equippedWeapon)
     ? parsed.equippedWeapon
     : STARTER_WEAPON_ID;
@@ -807,9 +809,16 @@ function resetAllSavedDataSafe() {
   TU(fresh.uiLayout);
   return fresh;
 }
-function MS(t, e, a, n, sealsLit, eggCollected) {
+function MS(t, e, a, n, sealsLit, eggCollected, missionObj = null) {
   let i = cn[t];
   if (!i) return false;
+  let mType = i.missionType || "relic_hunt";
+  if (mType !== "relic_hunt" && mType !== "chapter_boss") {
+    let mDone = Boolean(missionObj && missionObj.state === "completed");
+    if (!mDone) return false;
+    let reqBoss = Boolean(i.missionPlan?.requiresBossAfter);
+    return !reqBoss || !i.hasBoss || n >= i.bossTarget;
+  }
   let sealsOk = !i.sealTarget || (sealsLit == null ? true : sealsLit >= i.sealTarget);
   let eggOk = !i.hasDragonEgg || (eggCollected == null ? true : Boolean(eggCollected));
   return e >= i.relicTarget && a >= i.defeatTarget && (!i.hasBoss || n >= i.bossTarget) && sealsOk && eggOk;

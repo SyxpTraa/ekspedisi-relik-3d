@@ -158,11 +158,33 @@ export const CHARACTER_BODY_PROFILES = {
     strideAmp: 1.06,
     bobAmp: 0.078,
   },
+  aquos: {
+    // Aquos: Pangeran Duyung atletis anggun, sedikit meluncur ringan di atas permukaan
+    rootScaleY: 1.05,
+    torsoScale: [1.0, 1.04, 0.96],
+    vestScale: [1.02, 1.04, 0.98],
+    shoulderX: 0.36,
+    armOffsetX: 0.35,
+    armScale: [0.96, 1.04, 0.96],
+    legOffsetX: 0.155,
+    legScale: [0.94, 1.05, 0.94],
+    pauldronScale: 1.08,
+    headY: 1.35,
+    headScale: 0.98,
+    capeScale: [1.02, 1.12, 1.0],
+    idleLean: -0.02,
+    walkLean: 0.055,
+    idleHover: 0.045,
+    strideFreq: 1.06,
+    strideAmp: 1.02,
+    bobAmp: 0.062,
+  },
 };
 
 // Pre-allocated math vectors & colors for zero-GC per-frame updates
 const _camDesiredPos = new THREE.Vector3();
 const _camResolvedPos = new THREE.Vector3();
+const _camLookTarget = new THREE.Vector3();
 const _crystalReadyColor = new THREE.Color();
 const _crystalDimColor = new THREE.Color(0x334155);
 const _crystalReadyEmissive = new THREE.Color();
@@ -839,6 +861,72 @@ export function createPlayerCharacter(
   acrobatHeadGroup.visible = characterId === 'acrobat';
   headGroup.add(acrobatHeadGroup);
 
+  // 7) Mahkota Samudra & Sirip Kepala Bangsawan Duyung (Aquos / aquos)
+  const aquosGoldMat = new THREE.MeshStandardMaterial({
+    color: 0xfbbf24,
+    emissive: 0x92400e,
+    emissiveIntensity: 0.25,
+    metalness: 0.85,
+    roughness: 0.22,
+    flatShading: true,
+  });
+  const aquosAquaMat = new THREE.MeshStandardMaterial({
+    color: 0x22d3ee,
+    emissive: 0x0891b2,
+    emissiveIntensity: 0.85,
+    roughness: 0.2,
+    metalness: 0.35,
+    flatShading: true,
+  });
+  const aquosFinMat = new THREE.MeshStandardMaterial({
+    color: 0x06b6d4,
+    emissive: 0x0e7490,
+    emissiveIntensity: 0.52,
+    roughness: 0.28,
+    metalness: 0.3,
+    transparent: true,
+    opacity: 0.9,
+    side: THREE.DoubleSide,
+    flatShading: true,
+  });
+  const aquosCrownGroup = new THREE.Group();
+  const aquosDiadem = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.242, 0.252, 0.09, 8),
+    aquosGoldMat
+  );
+  aquosDiadem.position.y = 0.295;
+  const aquosSpireCenter = new THREE.Mesh(new THREE.ConeGeometry(0.058, 0.28, 4), aquosGoldMat);
+  aquosSpireCenter.position.set(0, 0.45, 0.19);
+  aquosSpireCenter.rotation.x = 0.18;
+  const aquosSpireSideGeo = new THREE.ConeGeometry(0.04, 0.2, 4);
+  const aquosSpireL = new THREE.Mesh(aquosSpireSideGeo, aquosGoldMat);
+  aquosSpireL.position.set(-0.125, 0.41, 0.15);
+  aquosSpireL.rotation.set(0.14, 0, 0.28);
+  const aquosSpireR = new THREE.Mesh(aquosSpireSideGeo, aquosGoldMat);
+  aquosSpireR.position.set(0.125, 0.41, 0.15);
+  aquosSpireR.rotation.set(0.14, 0, -0.28);
+  const aquosGem = new THREE.Mesh(new THREE.OctahedronGeometry(0.062, 0), aquosAquaMat);
+  aquosGem.position.set(0, 0.34, 0.245);
+  // Sirip telinga/pelipis duyung menyapu ke belakang
+  const aquosEarFinGeo = new THREE.ConeGeometry(0.075, 0.34, 4);
+  const aquosEarFinL = new THREE.Mesh(aquosEarFinGeo, aquosFinMat);
+  aquosEarFinL.position.set(-0.27, 0.24, -0.08);
+  aquosEarFinL.rotation.set(-0.62, 0.28, 1.05);
+  const aquosEarFinR = new THREE.Mesh(aquosEarFinGeo, aquosFinMat);
+  aquosEarFinR.position.set(0.27, 0.24, -0.08);
+  aquosEarFinR.rotation.set(-0.62, -0.28, -1.05);
+  aquosCrownGroup.add(
+    aquosDiadem,
+    aquosSpireCenter,
+    aquosSpireL,
+    aquosSpireR,
+    aquosGem,
+    aquosEarFinL,
+    aquosEarFinR
+  );
+  aquosCrownGroup.visible = characterId === 'aquos';
+  headGroup.add(aquosCrownGroup);
+
   bodyGroup.add(headGroup);
 
   // --- Pelindung Bahu Berlapis Gaya Arcane Ruin (Siluet tajam + aksen Co-op) ---
@@ -873,7 +961,57 @@ export function createPlayerCharacter(
 
   const leftPauldron = buildPauldron(-1);
   const rightPauldron = buildPauldron(1);
+  // Sirip bahu khas Aquos (Pangeran Duyung)
+  const shoulderFinGeo = new THREE.ConeGeometry(0.085, 0.34, 4);
+  const aquosLeftFin = new THREE.Mesh(shoulderFinGeo, aquosFinMat);
+  aquosLeftFin.position.set(-0.18, 0.11, -0.05);
+  aquosLeftFin.rotation.set(-0.45, 0.15, 0.88);
+  aquosLeftFin.visible = characterId === 'aquos';
+  leftPauldron.add(aquosLeftFin);
+  const aquosRightFin = new THREE.Mesh(shoulderFinGeo, aquosFinMat);
+  aquosRightFin.position.set(0.18, 0.11, -0.05);
+  aquosRightFin.rotation.set(-0.45, -0.15, -0.88);
+  aquosRightFin.visible = characterId === 'aquos';
+  rightPauldron.add(aquosRightFin);
   bodyGroup.add(leftPauldron, rightPauldron);
+
+  // Ekor / Selendang Duyung Aquos (mengalir dinamis & bercabang sirip ekor di belakang pinggang)
+  const aquosTailGroup = new THREE.Group();
+  aquosTailGroup.position.set(0, 0.64, -0.17);
+  const aquosTailUpper = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.16, 0.105, 0.42, 7),
+    aquosFinMat
+  );
+  aquosTailUpper.position.set(0, -0.18, -0.14);
+  aquosTailUpper.rotation.x = 0.62;
+  const aquosTailBelt = new THREE.Mesh(
+    new THREE.TorusGeometry(0.145, 0.025, 5, 10),
+    aquosGoldMat
+  );
+  aquosTailBelt.position.set(0, -0.05, -0.06);
+  aquosTailBelt.rotation.x = Math.PI * 0.32;
+  const aquosTailMidPivot = new THREE.Group();
+  aquosTailMidPivot.position.set(0, -0.34, -0.28);
+  const aquosTailLower = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.095, 0.048, 0.38, 6),
+    aquosAquaMat
+  );
+  aquosTailLower.position.set(0, -0.15, -0.14);
+  aquosTailLower.rotation.x = 0.72;
+  // Sirip ekor duyung bercabang (caudal crescent fin)
+  const aquosCaudalGeo = new THREE.ConeGeometry(0.125, 0.42, 4);
+  const aquosCaudalL = new THREE.Mesh(aquosCaudalGeo, aquosFinMat);
+  aquosCaudalL.position.set(-0.14, -0.3, -0.32);
+  aquosCaudalL.rotation.set(-0.98, -0.18, 0.56);
+  const aquosCaudalR = new THREE.Mesh(aquosCaudalGeo, aquosFinMat);
+  aquosCaudalR.position.set(0.14, -0.3, -0.32);
+  aquosCaudalR.rotation.set(-0.98, 0.18, -0.56);
+  const aquosCaudalTrim = new THREE.Mesh(new THREE.OctahedronGeometry(0.065, 0), aquosGoldMat);
+  aquosCaudalTrim.position.set(0, -0.26, -0.25);
+  aquosTailMidPivot.add(aquosTailLower, aquosCaudalL, aquosCaudalR, aquosCaudalTrim);
+  aquosTailGroup.add(aquosTailUpper, aquosTailBelt, aquosTailMidPivot);
+  aquosTailGroup.visible = characterId === 'aquos';
+  bodyGroup.add(aquosTailGroup);
 
   // --- Tangan Kiri & Kanan Berengsel (Lengan + Sarung Tangan + Lentera/Senjata) ---
   const upperArmGeo = new THREE.CylinderGeometry(0.082, 0.072, 0.3, 6);
@@ -1085,11 +1223,77 @@ export function createPlayerCharacter(
   bowGroup.add(bowNockedArrow);
   weaponMount.add(bowGroup);
 
+  // Senjata 5: Trisula Samudra (batang tombak laut + 3 mata tombak bercabang + permata samudra)
+  const tridentGroup = new THREE.Group();
+  tridentGroup.visible = false;
+  const tridentShaftMat = new THREE.MeshStandardMaterial({
+    color: 0x0e7490,
+    metalness: 0.72,
+    roughness: 0.28,
+    flatShading: true,
+  });
+  const tridentProngMat = new THREE.MeshPhysicalMaterial({
+    color: 0xa5f3fc,
+    emissive: 0x06b6d4,
+    emissiveIntensity: 0.85,
+    metalness: 0.75,
+    roughness: 0.16,
+    clearcoat: isSoftwareGl ? 0 : 0.9,
+    flatShading: true,
+  });
+  const tridentShaft = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.032, 0.038, 1.56, 7),
+    tridentShaftMat
+  );
+  tridentShaft.rotation.x = Math.PI / 2;
+  tridentShaft.position.z = 0.56;
+  tridentShaft.castShadow = castShadows;
+  const tridentPommel = new THREE.Mesh(new THREE.ConeGeometry(0.052, 0.18, 5), aquosGoldMat);
+  tridentPommel.rotation.x = -Math.PI / 2;
+  tridentPommel.position.z = -0.26;
+  const tridentGuard = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.058, 0.08), aquosGoldMat);
+  tridentGuard.position.z = 1.24;
+  const tridentGem = new THREE.Mesh(new THREE.OctahedronGeometry(0.072, 0), tridentProngMat);
+  tridentGem.position.z = 1.28;
+  // Mata tombak tengah (terpanjang)
+  const tridentCenterProng = new THREE.Mesh(new THREE.ConeGeometry(0.054, 0.58, 4), tridentProngMat);
+  tridentCenterProng.rotation.x = Math.PI / 2;
+  tridentCenterProng.position.z = 1.62;
+  tridentCenterProng.castShadow = castShadows;
+  // 2 cabang samping melengkung + 2 mata tombak luar
+  const tridentSideStemGeo = new THREE.BoxGeometry(0.048, 0.048, 0.22);
+  const tridentSideProngGeo = new THREE.ConeGeometry(0.042, 0.42, 4);
+  const tridentLeftStem = new THREE.Mesh(tridentSideStemGeo, aquosGoldMat);
+  tridentLeftStem.position.set(-0.21, 0, 1.34);
+  tridentLeftStem.rotation.y = 0.22;
+  const tridentRightStem = new THREE.Mesh(tridentSideStemGeo, aquosGoldMat);
+  tridentRightStem.position.set(0.21, 0, 1.34);
+  tridentRightStem.rotation.y = -0.22;
+  const tridentLeftProng = new THREE.Mesh(tridentSideProngGeo, tridentProngMat);
+  tridentLeftProng.rotation.set(Math.PI / 2, 0, 0.14);
+  tridentLeftProng.position.set(-0.23, 0, 1.56);
+  const tridentRightProng = new THREE.Mesh(tridentSideProngGeo, tridentProngMat);
+  tridentRightProng.rotation.set(Math.PI / 2, 0, -0.14);
+  tridentRightProng.position.set(0.23, 0, 1.56);
+  tridentGroup.add(
+    tridentShaft,
+    tridentPommel,
+    tridentGuard,
+    tridentGem,
+    tridentCenterProng,
+    tridentLeftStem,
+    tridentRightStem,
+    tridentLeftProng,
+    tridentRightProng
+  );
+  weaponMount.add(tridentGroup);
+
   const weaponMeshes = {
     sword: swordGroup,
     hammer: hammerGroup,
     staff: staffGroup,
     bow: bowGroup,
+    trident: tridentGroup,
   };
   bodyGroup.add(rightArmPivot);
 
@@ -1242,6 +1446,7 @@ export function createPlayerCharacter(
       hammer: hammerTrimMat,
       staff: staffGemMat,
       bow: bowRuneMat,
+      trident: tridentProngMat,
     },
     bowStringMesh,
     bowNockedArrow,
@@ -1265,6 +1470,11 @@ export function createPlayerCharacter(
     dragonHelmGroup,
     bulwarkHelmGroup,
     acrobatHeadGroup,
+    aquosCrownGroup,
+    aquosLeftFin,
+    aquosRightFin,
+    aquosTailGroup,
+    aquosTailMidPivot,
     witchWingsGroup,
     witchLeftWingPivot,
     witchRightWingPivot,
@@ -1348,7 +1558,7 @@ export function applyPlayerCharacterStyle(
 
   // Terapkan aksen kilau senjata/alat dari Equipment ke material senjata yang sudah ada
   if (hero.weaponGlowMats && eq?.weaponGlow !== undefined && eq?.weaponEmissive !== undefined) {
-    const { sword, hammer, staff, bow } = hero.weaponGlowMats;
+    const { sword, hammer, staff, bow, trident } = hero.weaponGlowMats;
     if (sword) {
       sword.color.setHex(eq.weaponGlow);
       sword.emissive.setHex(eq.weaponEmissive);
@@ -1365,6 +1575,10 @@ export function applyPlayerCharacterStyle(
       bow.color.setHex(eq.weaponGlow);
       bow.emissive.setHex(eq.weaponEmissive);
     }
+    if (trident) {
+      trident.color.setHex(eq.weaponGlow);
+      trident.emissive.setHex(eq.weaponEmissive);
+    }
   }
 
   hero.rangerHatGroup.visible = characterId === 'ranger';
@@ -1373,6 +1587,11 @@ export function applyPlayerCharacterStyle(
   hero.dragonHelmGroup.visible = characterId === 'dragon_tamer';
   if (hero.bulwarkHelmGroup) hero.bulwarkHelmGroup.visible = characterId === 'bulwark';
   if (hero.acrobatHeadGroup) hero.acrobatHeadGroup.visible = characterId === 'acrobat';
+  const isAquosChar = characterId === 'aquos';
+  if (hero.aquosCrownGroup) hero.aquosCrownGroup.visible = isAquosChar;
+  if (hero.aquosLeftFin) hero.aquosLeftFin.visible = isAquosChar;
+  if (hero.aquosRightFin) hero.aquosRightFin.visible = isAquosChar;
+  if (hero.aquosTailGroup) hero.aquosTailGroup.visible = isAquosChar;
   hero.pulseMaterial.color.set(charData.accentHex);
 
   // Terapkan proporsi fisik & siluet khas tiap karakter (bukan sekadar warna/topi)
@@ -1441,9 +1660,10 @@ export function applyPlayerCharacterStyle(
   }
 
   const isMage = characterId === 'mage';
-  hero.lanternCoreMat.color.setHex(isMage && !eq ? 0xfda4af : palette.crystalColor);
-  hero.lanternCoreMat.emissive.setHex(isMage && !eq ? 0xe11d48 : palette.crystalEmissive);
-  hero.lanternLight.color.setHex(isMage && !eq ? 0xe11d48 : palette.lightColor);
+  const isAquos = characterId === 'aquos';
+  hero.lanternCoreMat.color.setHex(isMage && !eq ? 0xfda4af : isAquos && !eq ? 0xa5f3fc : palette.crystalColor);
+  hero.lanternCoreMat.emissive.setHex(isMage && !eq ? 0xe11d48 : isAquos && !eq ? 0x06b6d4 : palette.crystalEmissive);
+  hero.lanternLight.color.setHex(isMage && !eq ? 0xe11d48 : isAquos && !eq ? 0x22d3ee : palette.lightColor);
 }
 
 /**
@@ -1548,6 +1768,34 @@ export function animatePlayerCharacter(hero, state, dt) {
     hero.contactShadowMesh.scale.y = hero.contactShadowMesh.scale.x;
     if (hero.contactShadowMesh.material) {
       hero.contactShadowMesh.material.opacity = grounded ? 0.36 : 0.36 * heightFactor;
+    }
+  }
+
+  // Animasi mengalir halus pada ekor & sirip duyung Aquos (ringan, tanpa alokasi baru)
+  if (hero.aquosTailGroup && hero.aquosTailGroup.visible) {
+    const swimSpeed = downed ? 1.2 : speed > 0.35 ? 6.8 : 2.6;
+    const swimAmp = downed ? 0.04 : speed > 0.35 ? 0.24 : 0.11;
+    const waveA = Math.sin(anim.idlePhase * swimSpeed);
+    const waveB = Math.sin(anim.idlePhase * swimSpeed - 0.85);
+    hero.aquosTailGroup.rotation.y = THREE.MathUtils.damp(
+      hero.aquosTailGroup.rotation.y,
+      waveA * swimAmp,
+      10,
+      safeDt
+    );
+    hero.aquosTailGroup.rotation.x = THREE.MathUtils.damp(
+      hero.aquosTailGroup.rotation.x,
+      (speed > 0.35 ? 0.18 : 0.04) + (grounded ? 0 : 0.22),
+      9,
+      safeDt
+    );
+    if (hero.aquosTailMidPivot) {
+      hero.aquosTailMidPivot.rotation.y = THREE.MathUtils.damp(
+        hero.aquosTailMidPivot.rotation.y,
+        waveB * (swimAmp * 1.45),
+        10,
+        safeDt
+      );
     }
   }
 
@@ -1719,9 +1967,10 @@ export function animatePlayerCharacter(hero, state, dt) {
       hero.bodyGroup.rotation.x = THREE.MathUtils.damp(hero.bodyGroup.rotation.x, prof.idleLean || 0, 10, safeDt);
       hero.leftArmPivot.rotation.x = THREE.MathUtils.damp(hero.leftArmPivot.rotation.x, -0.22 + breath * 0.04, 10, safeDt);
       const isBow = activeWeapon === 'bow';
+      const isTrident = activeWeapon === 'trident';
       hero.rightArmPivot.rotation.x = THREE.MathUtils.damp(
         hero.rightArmPivot.rotation.x,
-        (isBow ? -0.66 : -0.3) - breath * 0.035,
+        (isBow ? -0.66 : isTrident ? -0.44 : -0.3) - breath * 0.035,
         10,
         safeDt
       );
@@ -1923,7 +2172,7 @@ export function createPlayerInputAndCamera({
     const sensitivity = (tracked.pointerType === 'touch' ? 0.0092 : 0.0065) * sensScale;
     cameraState.setYaw(cameraState.getYaw() - dx * sensitivity);
     cameraState.setPitch(
-      THREE.MathUtils.clamp(cameraState.getPitch() + dy * (sensitivity * 0.82), 0.18, 1.05)
+      THREE.MathUtils.clamp(cameraState.getPitch() + dy * (sensitivity * 0.85), -1.12, 1.28)
     );
   };
 
@@ -2344,8 +2593,14 @@ export function updatePlayerCamera(
   targetVec.lerp(tempVec.set(x, y + 1.35, z), 1 - Math.exp(-10 * dt));
 
   const targetDist = camDist + (isDragonFlight ? 2 : isTornadoFlight ? 1.15 : 0);
-  const horizRaw = Math.cos(camPitch) * targetDist;
-  const vertRaw = Math.sin(camPitch) * targetDist;
+  // Kamera 360 derajat penuh: saat menatap ke atas (camPitch < 0), orbit diturunkan lembut
+  // di atas tanah agar tidak menembus lantai, lalu arah pandang kamera mendongak mulus ke langit.
+  const lookingUp = camPitch < 0;
+  const upFrac = lookingUp ? THREE.MathUtils.clamp(-camPitch / 1.12, 0, 1) : 0;
+  const orbitDist = lookingUp ? targetDist * (1 - upFrac * 0.42) : targetDist;
+  const orbitPitch = lookingUp ? Math.max(-0.14, camPitch * 0.22) : camPitch;
+  const horizRaw = Math.cos(orbitPitch) * orbitDist;
+  const vertRaw = Math.sin(orbitPitch) * orbitDist;
 
   const rawX = targetVec.x + Math.sin(camYaw) * horizRaw;
   const rawZ = targetVec.z + Math.cos(camYaw) * horizRaw;
@@ -2366,7 +2621,7 @@ export function updatePlayerCamera(
   );
 
   // Spring-arm distance smoothing: cepat menarik masuk saat kena dinding, halus memanjang saat bebas
-  const targetArmDist = targetDist * occlusion.fraction;
+  const targetArmDist = orbitDist * occlusion.fraction;
   let activeDist = targetArmDist;
   if (springArmState) {
     if (springArmState.currentDist === undefined || springArmState.currentDist <= 0) {
@@ -2382,14 +2637,14 @@ export function updatePlayerCamera(
     activeDist = Math.min(springArmState.currentDist, targetArmDist + 0.15);
   }
 
-  const activeHoriz = Math.cos(camPitch) * activeDist;
-  const activeVert = Math.sin(camPitch) * activeDist;
+  const activeHoriz = Math.cos(orbitPitch) * activeDist;
+  const activeVert = Math.sin(orbitPitch) * activeDist;
   const finalX = targetVec.x + Math.sin(camYaw) * activeHoriz;
   const finalZ = targetVec.z + Math.cos(camYaw) * activeHoriz;
   let finalY = targetVec.y + activeVert;
 
   // Pastikan kamera selalu di atas permukaan tanah/lantai (anti-clip floor)
-  const floorClearance = getTerrainHeight(finalX, finalZ, biomeId) + 0.95;
+  const floorClearance = getTerrainHeight(finalX, finalZ, biomeId) + (lookingUp ? 0.72 : 0.95);
   if (finalY < floorClearance) finalY = floorClearance;
 
   const nextShake = THREE.MathUtils.damp(shake, 0, 12, dt);
@@ -2402,11 +2657,25 @@ export function updatePlayerCamera(
   const followLambda = occlusion.occluded ? 20 : 12;
   camera.position.lerp(desiredPosVec, 1 - Math.exp(-followLambda * dt));
   // Hard guard pasca-lerp agar kamera tidak pernah menembus lantai saat turun cepat
-  const postLerpFloor = getTerrainHeight(camera.position.x, camera.position.z, biomeId) + 0.78;
+  const postLerpFloor = getTerrainHeight(camera.position.x, camera.position.z, biomeId) + (lookingUp ? 0.65 : 0.78);
   if (camera.position.y < postLerpFloor) {
     camera.position.y = postLerpFloor;
   }
-  camera.lookAt(targetVec);
+
+  if (lookingUp) {
+    const cosPitch = Math.cos(camPitch);
+    const lookDirX = -Math.sin(camYaw) * cosPitch;
+    const lookDirY = -Math.sin(camPitch);
+    const lookDirZ = -Math.cos(camYaw) * cosPitch;
+    _camLookTarget.set(
+      camera.position.x + lookDirX * 16,
+      camera.position.y + lookDirY * 16,
+      camera.position.z + lookDirZ * 16
+    );
+    camera.lookAt(_camLookTarget);
+  } else {
+    camera.lookAt(targetVec);
+  }
 
   return nextShake;
 }
