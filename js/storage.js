@@ -14,6 +14,9 @@ import {
   UI_PRESET_WIDE as Wi,
   DEFAULT_UI_LAYOUT as zl,
   LEVELS as cn,
+  TOTAL_CHAPTERS,
+  LEVELS_PER_CHAPTER,
+  MAX_LEVEL_ID,
   DAILY_MISSION_TEMPLATES,
   ACHIEVEMENT_BADGES
 } from "./data.js";
@@ -188,14 +191,49 @@ function MU(t) {
   } catch {
   }
 }
+function computeChapterProgressMap(completedLevels = []) {
+  let doneSet = new Set(Array.isArray(completedLevels) ? completedLevels : []);
+  let map = {};
+  for (let ch = 1; ch <= TOTAL_CHAPTERS; ch++) {
+    let startId = (ch - 1) * LEVELS_PER_CHAPTER + 1;
+    let endId = ch * LEVELS_PER_CHAPTER;
+    let completedCount = 0;
+    let highestLevel = 0;
+    for (let lv = startId; lv <= endId; lv++) {
+      if (doneSet.has(lv)) {
+        completedCount += 1;
+        highestLevel = lv - startId + 1;
+      }
+    }
+    let bossDefeated = doneSet.has(endId);
+    map[ch] = {
+      chapterId: ch,
+      completedCount,
+      totalLevels: LEVELS_PER_CHAPTER,
+      highestLevel,
+      bossDefeated,
+      cleared: completedCount >= LEVELS_PER_CHAPTER || bossDefeated
+    };
+  }
+  return map;
+}
+function createDefaultProgressState() {
+  return {
+    completedLevels: [],
+    bestTimesByLevel: {},
+    chapterProgress: computeChapterProgressMap([]),
+    selectedChapter: 1,
+    selectedLevel: 1
+  };
+}
 function sanitizeProgressState(e) {
-  if (!_isPlainObj(e)) return { completedLevels: [], bestTimesByLevel: {} };
+  if (!_isPlainObj(e)) return createDefaultProgressState();
   let safeTimes = {};
   if (_isPlainObj(e.bestTimesByLevel)) {
     Object.keys(e.bestTimesByLevel).forEach((k) => {
       let lvNum = Number(k);
       let v = Number(e.bestTimesByLevel[k]);
-      if (Number.isInteger(lvNum) && lvNum >= 1 && lvNum <= 20 && Number.isFinite(v) && v >= 0) {
+      if (Number.isInteger(lvNum) && lvNum >= 1 && lvNum <= MAX_LEVEL_ID && Number.isFinite(v) && v >= 0) {
         safeTimes[lvNum] = Math.round(v * 10) / 10;
       }
     });
@@ -203,21 +241,31 @@ function sanitizeProgressState(e) {
   let lvSet = new Set();
   if (Array.isArray(e.completedLevels)) {
     e.completedLevels.forEach((a) => {
-      if (typeof a === "number" && Number.isInteger(a) && a >= 1 && a <= 20) lvSet.add(a);
+      let num = Number(a);
+      if (Number.isInteger(num) && num >= 1 && num <= MAX_LEVEL_ID) lvSet.add(num);
     });
   }
+  let completedLevels = Array.from(lvSet).sort((a, b) => a - b);
+  let rawSelLv = Number(e.selectedLevel);
+  let selectedLevel = Number.isInteger(rawSelLv) && rawSelLv >= 1 && rawSelLv <= MAX_LEVEL_ID ? rawSelLv : 1;
+  let rawSelCh = Number(e.selectedChapter);
+  let derivedCh = Math.floor((selectedLevel - 1) / LEVELS_PER_CHAPTER) + 1;
+  let selectedChapter = Number.isInteger(rawSelCh) && rawSelCh >= 1 && rawSelCh <= TOTAL_CHAPTERS ? rawSelCh : derivedCh;
   return {
-    completedLevels: Array.from(lvSet).sort((a, b) => a - b),
-    bestTimesByLevel: safeTimes
+    completedLevels,
+    bestTimesByLevel: safeTimes,
+    chapterProgress: computeChapterProgressMap(completedLevels),
+    selectedChapter,
+    selectedLevel
   };
 }
 function EU() {
   try {
     let t = localStorage.getItem(f3);
-    if (!t) return { completedLevels: [], bestTimesByLevel: {} };
+    if (!t) return createDefaultProgressState();
     return sanitizeProgressState(JSON.parse(t));
   } catch {
-    return { completedLevels: [], bestTimesByLevel: {} };
+    return createDefaultProgressState();
   }
 }
 function u3(t) {
@@ -457,7 +505,7 @@ function sanitizePlayerRecords(raw) {
     soloClears: numInt(raw.soloClears),
     totalRelicsCollected: numInt(raw.totalRelicsCollected),
     fastestClearSec: Number.isFinite(fastSec) && fastSec > 0 ? Math.round(fastSec * 10) / 10 : null,
-    fastestClearLevel: Number.isInteger(fastLv) && fastLv >= 1 && fastLv <= 20 ? fastLv : null
+    fastestClearLevel: Number.isInteger(fastLv) && fastLv >= 1 && fastLv <= MAX_LEVEL_ID ? fastLv : null
   };
 }
 function loadPlayerRecords() {
@@ -489,13 +537,18 @@ function evaluateAchievementBadges(records, armory, completedLevels = [], bestTi
       }
     });
   }
+  let doneList = Array.isArray(completedLevels) ? completedLevels : [];
+  let hasAnyChapterBoss = [10, 20, 30, 40, 50].some((id) => doneList.includes(id));
+  let hasFinalChapter = doneList.includes(MAX_LEVEL_ID);
   let unlockedMap = {
     speed_runner: minBestTime !== null && minBestTime <= 150,
     boss_slayer: rec.bossesDefeated >= 3,
     duel_champ: rec.duelWins >= 1,
     coop_ally: rec.coopClears >= 1,
     dragon_tamer_badge: hasDragonPet,
-    relic_collector: (Array.isArray(completedLevels) ? completedLevels.length : 0) >= 4 || ownedPetsCount >= 3
+    relic_collector: doneList.length >= 4 || ownedPetsCount >= 3,
+    chapter_conqueror: hasAnyChapterBoss,
+    sky_legend: hasFinalChapter
   };
   return ACHIEVEMENT_BADGES.map((b) => ({
     ...b,
@@ -560,6 +613,7 @@ function createDefaultStoryProgress() {
     seenBeats: [],
     highestChapterReached: 1,
     highestLevelEntered: 1,
+    chaptersCleared: [],
     checkpointsActivatedTotal: 0,
     lv10DragonSealed: false,
     babyDragonHatched: false,
@@ -572,7 +626,7 @@ function sanitizeStoryProgress(raw) {
   let seen = [];
   if (Array.isArray(raw.seenBeats)) {
     let uniq = new Set();
-    for (let i = 0; i < raw.seenBeats.length && seen.length < 64; i++) {
+    for (let i = 0; i < raw.seenBeats.length && seen.length < 96; i++) {
       let b = raw.seenBeats[i];
       if (typeof b === "string" && b.length > 0 && b.length <= 48 && !uniq.has(b)) {
         uniq.add(b);
@@ -580,10 +634,18 @@ function sanitizeStoryProgress(raw) {
       }
     }
   }
+  let clearedSet = new Set();
+  if (Array.isArray(raw.chaptersCleared)) {
+    raw.chaptersCleared.forEach((c) => {
+      let n = Number(c);
+      if (Number.isInteger(n) && n >= 1 && n <= TOTAL_CHAPTERS) clearedSet.add(n);
+    });
+  }
   return {
     seenBeats: seen,
-    highestChapterReached: Math.max(1, Math.min(4, Math.floor(Number(raw.highestChapterReached) || 1))),
-    highestLevelEntered: Math.max(1, Math.min(20, Math.floor(Number(raw.highestLevelEntered) || 1))),
+    highestChapterReached: Math.max(1, Math.min(TOTAL_CHAPTERS, Math.floor(Number(raw.highestChapterReached) || 1))),
+    highestLevelEntered: Math.max(1, Math.min(MAX_LEVEL_ID, Math.floor(Number(raw.highestLevelEntered) || 1))),
+    chaptersCleared: Array.from(clearedSet).sort((a, b) => a - b),
     checkpointsActivatedTotal: Math.max(0, Math.min(9999, Math.floor(Number(raw.checkpointsActivatedTotal) || 0))),
     lv10DragonSealed: Boolean(raw.lv10DragonSealed),
     babyDragonHatched: Boolean(raw.babyDragonHatched),
@@ -611,14 +673,20 @@ function recordStoryBeatSeen(state, beatId, opts = {}) {
   let cur = sanitizeStoryProgress(state);
   let cleanId = typeof beatId === "string" ? beatId.slice(0, 48) : "";
   let nextSeen = cleanId && !cur.seenBeats.includes(cleanId)
-    ? [...cur.seenBeats, cleanId].slice(-64)
+    ? [...cur.seenBeats, cleanId].slice(-96)
     : cur.seenBeats;
   let lv = Number(opts.levelId) || 0;
-  let ch = lv > 0 ? (lv <= 3 ? 1 : lv <= 6 ? 2 : lv <= 10 ? 3 : 4) : Number(opts.chapterId) || 0;
+  let ch = lv > 0 ? Math.floor((Math.max(1, Math.min(MAX_LEVEL_ID, lv)) - 1) / LEVELS_PER_CHAPTER) + 1 : Number(opts.chapterId) || 0;
+  let nextCleared = new Set(cur.chaptersCleared || []);
+  let clearedCh = Number(opts.chapterCleared) || 0;
+  if (Number.isInteger(clearedCh) && clearedCh >= 1 && clearedCh <= TOTAL_CHAPTERS) {
+    nextCleared.add(clearedCh);
+  }
   let next = {
     seenBeats: nextSeen,
-    highestChapterReached: ch > 0 ? Math.max(cur.highestChapterReached, Math.min(4, ch)) : cur.highestChapterReached,
-    highestLevelEntered: lv > 0 ? Math.max(cur.highestLevelEntered, Math.min(20, lv)) : cur.highestLevelEntered,
+    highestChapterReached: ch > 0 ? Math.max(cur.highestChapterReached, Math.min(TOTAL_CHAPTERS, ch)) : cur.highestChapterReached,
+    highestLevelEntered: lv > 0 ? Math.max(cur.highestLevelEntered, Math.min(MAX_LEVEL_ID, lv)) : cur.highestLevelEntered,
+    chaptersCleared: Array.from(nextCleared).sort((a, b) => a - b),
     checkpointsActivatedTotal: cur.checkpointsActivatedTotal + (opts.checkpointDelta ? Math.max(0, Math.floor(opts.checkpointDelta)) : 0),
     lv10DragonSealed: cur.lv10DragonSealed || Boolean(opts.lv10DragonSealed),
     babyDragonHatched: cur.babyDragonHatched || Boolean(opts.babyDragonHatched),
@@ -649,16 +717,18 @@ function encodeSaveBackupCode(bundle) {
 function decodeSaveBackupCode(rawCode) {
   let clean = String(rawCode || "").replace(/\s+/g, "").trim();
   if (!clean) return { ok: false, error: "Tempel kode backup terlebih dahulu." };
-  let parts = clean.split("-");
-  if (parts.length !== 3 || parts[0] !== "ER3D1" || !/^[0-9a-f]{8}$/i.test(parts[1]) || !parts[2]) {
+  let match = clean.match(/^ER3D1-([0-9a-f]{8})-(.+)$/i);
+  if (!match) {
     return { ok: false, error: "Format kode backup tidak dikenali (harus diawali ER3D1-)." };
   }
-  let expectedSig = _fnv1aHex(parts[2]);
-  if (expectedSig !== parts[1].toLowerCase()) {
+  let sigPart = match[1].toLowerCase();
+  let bodyPart = match[2];
+  let expectedSig = _fnv1aHex(bodyPart);
+  if (expectedSig !== sigPart) {
     return { ok: false, error: "Kode backup rusak atau tidak lengkap (checksum tidak cocok)." };
   }
   try {
-    let json = _base64UrlToUtf8(parts[2]);
+    let json = _base64UrlToUtf8(bodyPart);
     let parsed = JSON.parse(json);
     if (!_isPlainObj(parsed) || parsed.v !== 1) {
       return { ok: false, error: "Versi data backup tidak didukung." };
@@ -717,7 +787,7 @@ function resetAllSavedDataSafe() {
   } catch {
   }
   let fresh = {
-    progress: { completedLevels: [], bestTimesByLevel: {} },
+    progress: createDefaultProgressState(),
     progression: AL(),
     armory: createDefaultArmory(),
     records: createDefaultPlayerRecords(),
@@ -762,9 +832,11 @@ export {
   applyImportedSaveBundle,
   bU,
   claimDailyMissionReward,
+  computeChapterProgressMap,
   fi as coopClient,
   createDailyMissionsState,
   createDefaultPlayerRecords,
+  createDefaultProgressState,
   createDefaultStoryProgress,
   d3,
   decodeSaveBackupCode,

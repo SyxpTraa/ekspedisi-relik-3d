@@ -31,11 +31,11 @@ const {
   MeshPhysicalMaterial: Ho,
   TextureLoader: _TexLoader
 } = THREE;
-var $B = [{ id: 0, name: "Relik Fajar Utara", x: 0, z: -34, colorHex: "#f59e0b" }, { id: 1, name: "Relik Sungai Timur", x: 36, z: -12, colorHex: "#10b981" }, { id: 2, name: "Relik Jurang Barat", x: -38, z: -10, colorHex: "#06b6d4" }, { id: 3, name: "Relik Menara Selatan", x: 22, z: 38, colorHex: "#a855f7" }, { id: 4, name: "Relik Lembah Barat Daya", x: -30, z: 34, colorHex: "#f43f5e" }, { id: 5, name: "Relik Altar Timur Laut", x: 34, z: -36, colorHex: "#eab308" }, { id: 6, name: "Relik Tebing Barat Laut", x: -42, z: -40, colorHex: "#ec4899" }, { id: 7, name: "Relik Puncak Tenggara", x: 42, z: 36, colorHex: "#6366f1" }], e8 = [{ id: 0, name: "Relik Kristal Salju Utara", x: 0, z: -36, colorHex: "#38bdf8" }, { id: 1, name: "Relik Danau Beku Timur", x: 38, z: -8, colorHex: "#67e8f9" }, { id: 2, name: "Relik Gua Es Barat", x: -38, z: -12, colorHex: "#818cf8" }, { id: 3, name: "Relik Menara Gletser", x: 24, z: 36, colorHex: "#bae6fd" }, { id: 4, name: "Relik Puncak Badai", x: -28, z: 34, colorHex: "#06b6d4" }, { id: 5, name: "Relik Altar Embun Beku", x: 36, z: -34, colorHex: "#a5f3fc" }, { id: 6, name: "Relik Jurang Es Abadi", x: -40, z: -36, colorHex: "#60a5fa" }, { id: 7, name: "Relik Tahta Salju", x: 40, z: 32, colorHex: "#c084fc" }], t8 = [{ id: 0, name: "Relik Aether Utara", x: 0, z: -36, colorHex: "#c084fc" }, { id: 1, name: "Relik Pulau Sayap Timur", x: 36, z: 0, colorHex: "#f59e0b" }, { id: 2, name: "Relik Pulau Cahaya Barat", x: -36, z: 0, colorHex: "#38bdf8" }, { id: 3, name: "Relik Menara Awan Selatan", x: 0, z: 36, colorHex: "#e879f9" }, { id: 4, name: "Relik Teras Barat Daya", x: -28, z: 28, colorHex: "#fbbf24" }, { id: 5, name: "Relik Teras Timur Laut", x: 28, z: -28, colorHex: "#22d3ee" }, { id: 6, name: "Relik Teras Barat Laut", x: -28, z: -28, colorHex: "#a855f7" }, { id: 7, name: "Relik Teras Tenggara", x: 28, z: 28, colorHex: "#f472b6" }];
+var $B = [{ id: 0, name: "Relik Fajar Utara", x: 0, z: -34, colorHex: "#f59e0b" }, { id: 1, name: "Relik Sungai Timur", x: 36, z: -12, colorHex: "#10b981" }, { id: 2, name: "Relik Jurang Barat", x: -38, z: -10, colorHex: "#06b6d4" }, { id: 3, name: "Relik Menara Selatan", x: 22, z: 38, colorHex: "#a855f7" }, { id: 4, name: "Relik Lembah Barat Daya", x: -30, z: 34, colorHex: "#f43f5e" }, { id: 5, name: "Relik Altar Timur Laut", x: 34, z: -36, colorHex: "#eab308" }, { id: 6, name: "Relik Tebing Barat Laut", x: -42, z: -40, colorHex: "#ec4899" }, { id: 7, name: "Relik Puncak Tenggara", x: 42, z: 36, colorHex: "#6366f1" }], m8 = [{ id: 0, name: "Relik Kabut Utara", x: 0, z: -35, colorHex: "#f97316" }, { id: 1, name: "Relik Rimba Timur", x: 36, z: -10, colorHex: "#fb923c" }, { id: 2, name: "Relik Kawah Barat", x: -37, z: -12, colorHex: "#f59e0b" }, { id: 3, name: "Relik Altar Bara", x: 24, z: 36, colorHex: "#ef4444" }, { id: 4, name: "Relik Akar Purba", x: -29, z: 34, colorHex: "#84cc16" }, { id: 5, name: "Relik Tebing Magma", x: 34, z: -35, colorHex: "#fbbf24" }, { id: 6, name: "Relik Lembah Abu", x: -40, z: -38, colorHex: "#ea580c" }, { id: 7, name: "Relik Puncak Kawah", x: 40, z: 34, colorHex: "#f43f5e" }], c8 = [{ id: 0, name: "Relik Karang Utara", x: 0, z: -35, colorHex: "#06b6d4" }, { id: 1, name: "Relik Arus Timur", x: 37, z: -11, colorHex: "#22d3ee" }, { id: 2, name: "Relik Palung Barat", x: -37, z: -11, colorHex: "#38bdf8" }, { id: 3, name: "Relik Atol Selatan", x: 23, z: 37, colorHex: "#14b8a6" }, { id: 4, name: "Relik Terumbu Mutiara", x: -30, z: 33, colorHex: "#f472b6" }, { id: 5, name: "Relik Pusaran Badai", x: 35, z: -35, colorHex: "#0ea5e9" }, { id: 6, name: "Relik Mercusuar Kuno", x: -40, z: -37, colorHex: "#67e8f9" }, { id: 7, name: "Relik Takhta Baruna", x: 40, z: 34, colorHex: "#2dd4bf" }], e8 = [{ id: 0, name: "Relik Kristal Salju Utara", x: 0, z: -36, colorHex: "#38bdf8" }, { id: 1, name: "Relik Danau Beku Timur", x: 38, z: -8, colorHex: "#67e8f9" }, { id: 2, name: "Relik Gua Es Barat", x: -38, z: -12, colorHex: "#818cf8" }, { id: 3, name: "Relik Menara Gletser", x: 24, z: 36, colorHex: "#bae6fd" }, { id: 4, name: "Relik Puncak Badai", x: -28, z: 34, colorHex: "#06b6d4" }, { id: 5, name: "Relik Altar Embun Beku", x: 36, z: -34, colorHex: "#a5f3fc" }, { id: 6, name: "Relik Jurang Es Abadi", x: -40, z: -36, colorHex: "#60a5fa" }, { id: 7, name: "Relik Tahta Salju", x: 40, z: 32, colorHex: "#c084fc" }], t8 = [{ id: 0, name: "Relik Aether Utara", x: 0, z: -36, colorHex: "#c084fc" }, { id: 1, name: "Relik Pulau Sayap Timur", x: 36, z: 0, colorHex: "#f59e0b" }, { id: 2, name: "Relik Pulau Cahaya Barat", x: -36, z: 0, colorHex: "#38bdf8" }, { id: 3, name: "Relik Menara Awan Selatan", x: 0, z: 36, colorHex: "#e879f9" }, { id: 4, name: "Relik Teras Barat Daya", x: -28, z: 28, colorHex: "#fbbf24" }, { id: 5, name: "Relik Teras Timur Laut", x: 28, z: -28, colorHex: "#22d3ee" }, { id: 6, name: "Relik Teras Barat Laut", x: -28, z: -28, colorHex: "#a855f7" }, { id: 7, name: "Relik Teras Tenggara", x: 28, z: 28, colorHex: "#f472b6" }];
 function rd(t) {
-  return t === "frost_peaks" ? e8 : t === "sky_throne" ? t8 : $B;
+  return t === "frost_peaks" ? e8 : t === "sky_throne" ? t8 : t === "mist_crater" ? m8 : t === "coral_maelstrom" ? c8 : $B;
 }
-var a8 = [{ x: 22.8, z: -7.6, yaw: Math.atan2(36, -12) }, { x: 17.3, z: -18.3, yaw: Math.atan2(34, -36) }, { x: 12.2, z: 21.1, yaw: Math.atan2(22, 38) }], Rm = [{ id: "center", x: 0, z: 0, radius: 17.5, y: 0.4 }, { id: "north", x: 0, z: -36, radius: 13.5, y: 1.4 }, { id: "east", x: 36, z: 0, radius: 13.5, y: 1 }, { id: "west", x: -36, z: 0, radius: 13.5, y: 1 }, { id: "south", x: 0, z: 36, radius: 13.5, y: 1.2 }, { id: "nw", x: -28, z: -28, radius: 11.5, y: 1.8 }, { id: "ne", x: 28, z: -28, radius: 11.5, y: 1.8 }, { id: "sw", x: -28, z: 28, radius: 11.5, y: 1.5 }, { id: "se", x: 28, z: 28, radius: 11.5, y: 1.5 }], cS = [{ x1: 0, z1: -15, y1: 0.4, x2: 0, z2: -24, y2: 1.4, halfWidth: 2.8 }, { x1: 15, z1: 0, y1: 0.4, x2: 24, z2: 0, y2: 1, halfWidth: 2.8 }, { x1: -15, z1: 0, y1: 0.4, x2: -24, z2: 0, y2: 1, halfWidth: 2.8 }, { x1: 0, z1: 15, y1: 0.4, x2: 0, z2: 24, y2: 1.2, halfWidth: 2.8 }, { x1: -11, z1: -11, y1: 0.4, x2: -20, z2: -20, y2: 1.8, halfWidth: 2.5 }, { x1: 11, z1: -11, y1: 0.4, x2: 20, z2: -20, y2: 1.8, halfWidth: 2.5 }, { x1: -11, z1: 11, y1: 0.4, x2: -20, z2: 20, y2: 1.5, halfWidth: 2.5 }, { x1: 11, z1: 11, y1: 0.4, x2: 20, z2: 20, y2: 1.5, halfWidth: 2.5 }, { x1: -10, z1: -34, y1: 1.4, x2: -21, z2: -29, y2: 1.8, halfWidth: 2.3 }, { x1: 10, z1: -34, y1: 1.4, x2: 21, z2: -29, y2: 1.8, halfWidth: 2.3 }, { x1: -34, z1: -10, y1: 1, x2: -29, z2: -21, y2: 1.8, halfWidth: 2.3 }, { x1: 34, z1: -10, y1: 1, x2: 29, z2: -21, y2: 1.8, halfWidth: 2.3 }, { x1: -34, z1: 10, y1: 1, x2: -29, z2: 21, y2: 1.5, halfWidth: 2.3 }, { x1: 34, z1: 10, y1: 1, x2: 29, z2: 21, y2: 1.5, halfWidth: 2.3 }, { x1: -10, z1: 34, y1: 1.2, x2: -21, z2: 29, y2: 1.5, halfWidth: 2.3 }, { x1: 10, z1: 34, y1: 1.2, x2: 21, z2: 29, y2: 1.5, halfWidth: 2.3 }], Xy = [{ x: 0, z: -17, rx: 8.5, rz: 6.5 }, { x: 24, z: -6, rx: 10.5, rz: 7.5 }, { x: -24, z: 6, rx: 9.5, rz: 8 }, { x: 8, z: 22, rx: 9, rz: 6.8 }], ld = { valley_dawn: [], valley_storm: [], valley_abyss: [], frost_peaks: [{ id: "fire_center", kind: "campfire", x: 7.5, z: -5.5, radius: 5.5 }, { id: "fire_nw", kind: "campfire", x: -22, z: -22, radius: 5.5 }, { id: "fire_ne", kind: "campfire", x: 24, z: -22, radius: 5.5 }, { id: "fire_south", kind: "campfire", x: -12, z: 26, radius: 5.5 }], sky_throne: [{ id: "wind_n", kind: "wind_pad", x: 0, z: -13.5, radius: 2.4 }, { id: "wind_e", kind: "wind_pad", x: 13.5, z: 0, radius: 2.4 }, { id: "wind_w", kind: "wind_pad", x: -13.5, z: 0, radius: 2.4 }, { id: "wind_s", kind: "wind_pad", x: 0, z: 13.5, radius: 2.4 }, { id: "altar_nw", kind: "aether_altar", x: -28, z: -28, radius: 5.2 }, { id: "altar_se", kind: "aether_altar", x: 28, z: 28, radius: 5.2 }] };
+var a8 = [{ x: 22.8, z: -7.6, yaw: Math.atan2(36, -12) }, { x: 17.3, z: -18.3, yaw: Math.atan2(34, -36) }, { x: 12.2, z: 21.1, yaw: Math.atan2(22, 38) }], Rm = [{ id: "center", x: 0, z: 0, radius: 17.5, y: 0.4 }, { id: "north", x: 0, z: -36, radius: 13.5, y: 1.4 }, { id: "east", x: 36, z: 0, radius: 13.5, y: 1 }, { id: "west", x: -36, z: 0, radius: 13.5, y: 1 }, { id: "south", x: 0, z: 36, radius: 13.5, y: 1.2 }, { id: "nw", x: -28, z: -28, radius: 11.5, y: 1.8 }, { id: "ne", x: 28, z: -28, radius: 11.5, y: 1.8 }, { id: "sw", x: -28, z: 28, radius: 11.5, y: 1.5 }, { id: "se", x: 28, z: 28, radius: 11.5, y: 1.5 }], cS = [{ x1: 0, z1: -15, y1: 0.4, x2: 0, z2: -24, y2: 1.4, halfWidth: 2.8 }, { x1: 15, z1: 0, y1: 0.4, x2: 24, z2: 0, y2: 1, halfWidth: 2.8 }, { x1: -15, z1: 0, y1: 0.4, x2: -24, z2: 0, y2: 1, halfWidth: 2.8 }, { x1: 0, z1: 15, y1: 0.4, x2: 0, z2: 24, y2: 1.2, halfWidth: 2.8 }, { x1: -11, z1: -11, y1: 0.4, x2: -20, z2: -20, y2: 1.8, halfWidth: 2.5 }, { x1: 11, z1: -11, y1: 0.4, x2: 20, z2: -20, y2: 1.8, halfWidth: 2.5 }, { x1: -11, z1: 11, y1: 0.4, x2: -20, z2: 20, y2: 1.5, halfWidth: 2.5 }, { x1: 11, z1: 11, y1: 0.4, x2: 20, z2: 20, y2: 1.5, halfWidth: 2.5 }, { x1: -10, z1: -34, y1: 1.4, x2: -21, z2: -29, y2: 1.8, halfWidth: 2.3 }, { x1: 10, z1: -34, y1: 1.4, x2: 21, z2: -29, y2: 1.8, halfWidth: 2.3 }, { x1: -34, z1: -10, y1: 1, x2: -29, z2: -21, y2: 1.8, halfWidth: 2.3 }, { x1: 34, z1: -10, y1: 1, x2: 29, z2: -21, y2: 1.8, halfWidth: 2.3 }, { x1: -34, z1: 10, y1: 1, x2: -29, z2: 21, y2: 1.5, halfWidth: 2.3 }, { x1: 34, z1: 10, y1: 1, x2: 29, z2: 21, y2: 1.5, halfWidth: 2.3 }, { x1: -10, z1: 34, y1: 1.2, x2: -21, z2: 29, y2: 1.5, halfWidth: 2.3 }, { x1: 10, z1: 34, y1: 1.2, x2: 21, z2: 29, y2: 1.5, halfWidth: 2.3 }], Xy = [{ x: 0, z: -17, rx: 8.5, rz: 6.5 }, { x: 24, z: -6, rx: 10.5, rz: 7.5 }, { x: -24, z: 6, rx: 9.5, rz: 8 }, { x: 8, z: 22, rx: 9, rz: 6.8 }], ld = { valley_dawn: [], valley_storm: [], valley_abyss: [], mist_crater: [], coral_maelstrom: [], frost_peaks: [{ id: "fire_center", kind: "campfire", x: 7.5, z: -5.5, radius: 5.5 }, { id: "fire_nw", kind: "campfire", x: -22, z: -22, radius: 5.5 }, { id: "fire_ne", kind: "campfire", x: 24, z: -22, radius: 5.5 }, { id: "fire_south", kind: "campfire", x: -12, z: 26, radius: 5.5 }], sky_throne: [{ id: "wind_n", kind: "wind_pad", x: 0, z: -13.5, radius: 2.4 }, { id: "wind_e", kind: "wind_pad", x: 13.5, z: 0, radius: 2.4 }, { id: "wind_w", kind: "wind_pad", x: -13.5, z: 0, radius: 2.4 }, { id: "wind_s", kind: "wind_pad", x: 0, z: 13.5, radius: 2.4 }, { id: "altar_nw", kind: "aether_altar", x: -28, z: -28, radius: 5.2 }, { id: "altar_se", kind: "aether_altar", x: 28, z: 28, radius: 5.2 }] };
 function ML(t, e, a) {
   return t < e ? e : t > a ? a : t;
 }
@@ -69,6 +69,7 @@ function uS(t, e, a) {
 }
 function EL(t, e, a) {
   let n = ld[t];
+  if (!n) return false;
   for (let i of n) if (i.kind === "campfire" && Math.hypot(e - i.x, a - i.z) <= i.radius) return true;
   return false;
 }
@@ -146,14 +147,14 @@ function dS(t, e, a) {
     let m = Cm(n, 55, 96);
     return p * i * f + m * m * 22;
   }
-  let o = t === "valley_abyss" ? 1.18 : t === "valley_storm" ? 1.08 : 1, s = (Math.sin(e * 0.065) * Math.cos(a * 0.065) * 1.65 + Math.sin(e * 0.14 + 1.2) * Math.sin(a * 0.13 - 0.5) * 0.65 + Math.cos((e + a) * 0.045) * 0.65) * o, l = ch(e, a), c = 0;
+  let o = t === "mist_crater" ? 1.22 : t === "valley_abyss" ? 1.18 : t === "valley_storm" ? 1.08 : t === "coral_maelstrom" ? 0.88 : 1, s = (Math.sin(e * 0.065) * Math.cos(a * 0.065) * 1.65 + Math.sin(e * 0.14 + 1.2) * Math.sin(a * 0.13 - 0.5) * 0.65 + Math.cos((e + a) * 0.045) * 0.65) * o, l = ch(e, a), c = 0;
   l.inArc && l.dist < 3.1 && (c = -0.75 * (1 - Cm(l.dist, 0.85, 3.1)));
   let u = Cm(n, 56, 98), h = u * u * 18.5;
   return s * i + c + h;
 }
 function vo(t, e, a) {
   let n = dS(t, e, a);
-  if (t === "valley_dawn" || t === "valley_storm" || t === "valley_abyss") for (let i of a8) {
+  if (t !== "frost_peaks" && t !== "sky_throne") for (let i of a8) {
     let o = e - i.x, s = a - i.z, l = Math.cos(-i.yaw), c = Math.sin(-i.yaw), u = o * l - s * c, h = o * c + s * l;
     if (Math.abs(u) < 1.65 && Math.abs(h) < 3) {
       let f = 0.28 + Math.cos(h / 3 * (Math.PI / 2)) * 0.48;
@@ -187,8 +188,8 @@ function fS(t) {
     a.push({ id: `sky_pillar_${l}`, kind: "pillar", x: o, z: s, radius: 1.05, height: 4.2 });
   });
   else {
-    let o = vL(t === "valley_dawn" ? 42 : t === "valley_storm" ? 108 : 777);
-    (t === "valley_storm" ? [[-14, -14], [14, -14], [38, 12], [-38, 12], [28, -42], [-28, -42], [8, 42], [-8, 42], [44, -8], [-44, -8], [20, 26], [-20, 26]] : t === "valley_abyss" ? [[-11, -18], [11, -18], [42, 18], [-42, 18], [30, -44], [-30, -44], [16, 42], [-16, 42], [46, -2], [-46, -2], [26, -22], [-26, -22], [28, 30], [-28, 30]] : [[-12, -16], [13, -16], [42, 16], [-44, 15], [32, -46], [-34, -40], [6, 46], [-44, -24], [48, -4], [-18, 44], [40, 34], [-46, 36], [16, -48], [-16, -48]]).forEach(([l, c], u) => {
+    let o = vL(t === "valley_dawn" ? 42 : t === "valley_storm" ? 108 : t === "mist_crater" ? 303 : t === "coral_maelstrom" ? 505 : 777);
+    (t === "mist_crater" ? [[-13, -15], [13, -15], [40, 14], [-40, 14], [30, -40], [-30, -40], [14, 42], [-14, 42], [44, -6], [-44, -6], [24, 24], [-24, 24]] : t === "coral_maelstrom" ? [[-12, -16], [12, -16], [39, 10], [-39, 10], [28, -42], [-28, -42], [12, 40], [-12, 40], [45, -10], [-45, -10], [22, 26], [-22, 26]] : t === "valley_storm" ? [[-14, -14], [14, -14], [38, 12], [-38, 12], [28, -42], [-28, -42], [8, 42], [-8, 42], [44, -8], [-44, -8], [20, 26], [-20, 26]] : t === "valley_abyss" ? [[-11, -18], [11, -18], [42, 18], [-42, 18], [30, -44], [-30, -44], [16, 42], [-16, 42], [46, -2], [-46, -2], [26, -22], [-26, -22], [28, 30], [-28, 30]] : [[-12, -16], [13, -16], [42, 16], [-44, 15], [32, -46], [-34, -40], [6, 46], [-44, -24], [48, -4], [-18, 44], [40, 34], [-46, 36], [16, -48], [-16, -48]]).forEach(([l, c], u) => {
       a.push({ id: `ruin_${u}`, kind: "pillar", x: l, z: c, radius: 1.08, height: u % 2 === 0 ? 3.8 : 2.8 });
     }), a.push({ id: "arch_n_l", kind: "arch_col", x: -2.3, z: -18, radius: 0.65, height: 4.5 }, { id: "arch_n_r", kind: "arch_col", x: 2.3, z: -18, radius: 0.65, height: 4.5 });
     for (let l = 0; l < 42; l++) {
@@ -313,6 +314,33 @@ function _L(t, e, q = "high") {
     for (let s = 0; s < cnt; s++) {
       let l = Math.random() * sz, c = Math.random() * sz, u = (1 + Math.random() * 3) * sc;
       i.fillStyle = s % 3 === 0 ? "rgba(226, 232, 240, 0.22)" : s % 3 === 1 ? "rgba(168, 85, 247, 0.16)" : "rgba(251, 191, 36, 0.14)", i.beginPath(), i.arc(l, c, u, 0, Math.PI * 2), i.fill();
+    }
+  } else if (e === "mist_crater") {
+    i.fillStyle = "#1d1a18", i.fillRect(0, 0, sz, sz);
+    let cnt = Math.round(2800 * pr.texDots);
+    for (let s = 0; s < cnt; s++) {
+      let l = Math.random() * sz, c = Math.random() * sz, u = (1 + Math.random() * 3.4) * sc;
+      i.fillStyle = s % 7 === 0 ? "rgba(249, 115, 22, 0.24)" : s % 3 === 0 ? "rgba(56, 46, 41, 0.34)" : "rgba(15, 13, 12, 0.38)", i.beginPath(), i.arc(l, c, u, 0, Math.PI * 2), i.fill();
+    }
+    // Subtle dark basalt fracture lines & warm ember veins (drawn once on canvas)
+    i.strokeStyle = "rgba(10, 9, 8, 0.48)";
+    i.lineWidth = Math.max(1, 1.8 * sc);
+    for (let k0 = 0; k0 < 18; k0++) {
+      let sx = (k0 * 73) % sz, sy = (k0 * 131) % sz;
+      i.beginPath(), i.moveTo(sx, sy), i.lineTo(sx + 28 * sc, sy + 18 * sc), i.lineTo(sx + 14 * sc, sy + 44 * sc), i.stroke();
+    }
+    i.strokeStyle = "rgba(249, 115, 22, 0.22)";
+    i.lineWidth = Math.max(1, 1.2 * sc);
+    for (let k0 = 0; k0 < 9; k0++) {
+      let sx = (k0 * 97 + 19) % sz, sy = (k0 * 61 + 27) % sz;
+      i.beginPath(), i.moveTo(sx, sy), i.lineTo(sx + 22 * sc, sy + 14 * sc), i.stroke();
+    }
+  } else if (e === "coral_maelstrom") {
+    i.fillStyle = "#1f4e5c", i.fillRect(0, 0, sz, sz);
+    let cnt = Math.round(3000 * pr.texDots);
+    for (let s = 0; s < cnt; s++) {
+      let l = Math.random() * sz, c = Math.random() * sz, u = (1 + Math.random() * 3.8) * sc;
+      i.fillStyle = s % 4 === 0 ? "rgba(34, 211, 238, 0.24)" : s % 3 === 0 ? "rgba(217, 198, 165, 0.24)" : "rgba(15, 62, 76, 0.28)", i.beginPath(), i.arc(l, c, u, 0, Math.PI * 2), i.fill();
     }
   } else {
     i.fillStyle = e === "valley_abyss" ? "#2c3e32" : "#334d38", i.fillRect(0, 0, sz, sz);
@@ -742,7 +770,7 @@ function RL(t, e, a, n = "valley_dawn", initQ = "high") {
     g.uAuroraIntensity.value = baseAurora * pr.skyFx, g.uStarIntensity.value = baseStar * pr.skyFx;
   }, w = (d) => {
     let g = i.material.uniforms;
-    d === "frost_peaks" ? (g.uTopColor.value.setHex(595501), g.uHorizonColor.value.setHex(2046559), g.uBottomColor.value.setHex(725792), g.uAuroraColor.value.setHex(3718648), baseAurora = 0.42, baseStar = 0.9) : d === "sky_throne" ? (g.uTopColor.value.setHex(1510195), g.uHorizonColor.value.setHex(4988309), g.uBottomColor.value.setHex(1973067), g.uAuroraColor.value.setHex(16498468), baseAurora = 0.48, baseStar = 1) : d === "valley_storm" ? (g.uTopColor.value.setHex(1379620), g.uHorizonColor.value.setHex(2956093), g.uBottomColor.value.setHex(1116953), g.uAuroraColor.value.setHex(15485081), baseAurora = 0.3, baseStar = 0.7) : d === "valley_abyss" ? (g.uTopColor.value.setHex(1574670), g.uHorizonColor.value.setHex(3871257), g.uBottomColor.value.setHex(1181194), g.uAuroraColor.value.setHex(16347926), baseAurora = 0.34, baseStar = 0.65) : (g.uTopColor.value.setHex(988970), g.uHorizonColor.value.setHex(1981023), g.uBottomColor.value.setHex(1120295), g.uAuroraColor.value.setHex(2282478), baseAurora = 0.24, baseStar = 0.85), applySkyFx();
+    d === "frost_peaks" ? (g.uTopColor.value.setHex(595501), g.uHorizonColor.value.setHex(2046559), g.uBottomColor.value.setHex(725792), g.uAuroraColor.value.setHex(3718648), baseAurora = 0.42, baseStar = 0.9) : d === "sky_throne" ? (g.uTopColor.value.setHex(1510195), g.uHorizonColor.value.setHex(4988309), g.uBottomColor.value.setHex(1973067), g.uAuroraColor.value.setHex(16498468), baseAurora = 0.48, baseStar = 1) : d === "mist_crater" ? (g.uTopColor.value.setHex(0x18100d), g.uHorizonColor.value.setHex(0x5e2815), g.uBottomColor.value.setHex(0x140d0b), g.uAuroraColor.value.setHex(0xf97316), baseAurora = 0.34, baseStar = 0.55) : d === "coral_maelstrom" ? (g.uTopColor.value.setHex(0x092032), g.uHorizonColor.value.setHex(0x134e6f), g.uBottomColor.value.setHex(0x071a26), g.uAuroraColor.value.setHex(0x22d3ee), baseAurora = 0.4, baseStar = 0.8) : d === "valley_storm" ? (g.uTopColor.value.setHex(1379620), g.uHorizonColor.value.setHex(2956093), g.uBottomColor.value.setHex(1116953), g.uAuroraColor.value.setHex(15485081), baseAurora = 0.3, baseStar = 0.7) : d === "valley_abyss" ? (g.uTopColor.value.setHex(1574670), g.uHorizonColor.value.setHex(3871257), g.uBottomColor.value.setHex(1181194), g.uAuroraColor.value.setHex(16347926), baseAurora = 0.34, baseStar = 0.65) : (g.uTopColor.value.setHex(988970), g.uHorizonColor.value.setHex(1981023), g.uBottomColor.value.setHex(1120295), g.uAuroraColor.value.setHex(2282478), baseAurora = 0.24, baseStar = 0.85), applySkyFx();
   }, x = (d) => {
     let pr = _gfxProfiles[curQ] || _gfxProfiles.high;
     for (builtSegs = pr.terrainSegs, s = d, mS(d), w(d); o.children.length > 0; ) {
@@ -821,7 +849,7 @@ function RL(t, e, a, n = "valley_dawn", initQ = "high") {
     } else {
       let segs = pr.terrainSegs, _ = new wi(220, 220, segs, segs);
       _.rotateX(-Math.PI / 2);
-      let N = _.attributes.position, k = new Float32Array(N.count * 3), V = d === "frost_peaks", te = new da(V ? 9741240 : d === "valley_abyss" ? 2240040 : 2637359), q = new da(V ? 14870768 : d === "valley_storm" ? 3099971 : 3824192), H = new da(V ? 6583435 : 4937059), se = new da(V ? 8246268 : 6583435), O = new da(V ? 3718648 : 3886410), Z = new da();
+      let N = _.attributes.position, k = new Float32Array(N.count * 3), V = d === "frost_peaks", isCrater = d === "mist_crater", isCoral = d === "coral_maelstrom", te = new da(V ? 9741240 : isCrater ? 0x1a1513 : isCoral ? 0x164e63 : d === "valley_abyss" ? 2240040 : 2637359), q = new da(V ? 14870768 : isCrater ? 0x2b2522 : isCoral ? 0x2c6e78 : d === "valley_storm" ? 3099971 : 3824192), H = new da(V ? 6583435 : isCrater ? 0x3c2c24 : isCoral ? 0x4a6b7c : 4937059), se = new da(V ? 8246268 : isCrater ? 0x6b4734 : isCoral ? 0x9fb8a8 : 6583435), O = new da(V ? 3718648 : isCrater ? 0xea580c : isCoral ? 0x06b6d4 : 3886410), Z = new da();
       for (let Se = 0; Se < N.count; Se++) {
         let W = N.getX(Se), pe = N.getZ(Se), fe = dS(d, W, pe);
         N.setY(Se, fe);
@@ -919,10 +947,10 @@ function RL(t, e, a, n = "valley_dawn", initQ = "high") {
           }
         }
         W.setAttribute("position", new an(pe, 3)), W.setIndex(fe), W.computeVertexNormals();
-        let K = new Ho({ color: d === "valley_abyss" ? 9133302 : 959977, emissive: d === "valley_abyss" ? 7153881 : 223649, emissiveIntensity: 0.35, roughness: 0.12, metalness: 0.1, clearcoat: pr.clearcoat, transparent: true, opacity: 0.78 });
+        let K = new Ho({ color: d === "mist_crater" ? 0xea580c : d === "coral_maelstrom" ? 0x0891b2 : d === "valley_abyss" ? 9133302 : 959977, emissive: d === "mist_crater" ? 0xf97316 : d === "coral_maelstrom" ? 0x06b6d4 : d === "valley_abyss" ? 7153881 : 223649, emissiveIntensity: d === "mist_crater" ? 0.92 : d === "coral_maelstrom" ? 0.48 : 0.35, roughness: 0.14, metalness: 0.1, clearcoat: pr.clearcoat, transparent: true, opacity: d === "mist_crater" ? 0.9 : 0.82 });
         physMats.push(K), l = new T(W, K), l.receiveShadow = true, g.add(l);
         let _rStoneTex = getCarvedStoneTexture(e), _rTileTex = getAncientTileTexture(e), _rGoldTex = getGoldMetalTexture(e);
-        let Pe = new qe({ color: 0x7c8798, map: _rTileTex, roughness: 0.82, metalness: 0.14, flatShading: true }), plankGeo = new We(3.15, 0.25, 0.78), plankInst = new ui(plankGeo, Pe, o8.length * 8), plankIdx = 0;
+        let Pe = new qe({ color: d === "mist_crater" ? 0x473a34 : d === "coral_maelstrom" ? 0x7ca2ad : 0x7c8798, map: _rTileTex, roughness: 0.84, metalness: 0.14, flatShading: true }), plankGeo = new We(3.15, 0.25, 0.78), plankInst = new ui(plankGeo, Pe, o8.length * 8), plankIdx = 0;
         o8.forEach((ne) => {
           let sy = Math.sin(ne.yaw), cy = Math.cos(ne.yaw), $e = 8;
           for (let Ve = 0; Ve < $e; Ve++) {
@@ -932,7 +960,7 @@ function RL(t, e, a, n = "valley_dawn", initQ = "high") {
         }), plankInst.receiveShadow = true, plankInst.computeBoundingSphere(), g.add(plankInst);
         let ee = new Ne();
         ee.position.set(0, vo(d, 0, -18), -18);
-        let _archStoneMat = new qe({ color: 0x6b7789, map: _rStoneTex, roughness: 0.84, metalness: 0.12, flatShading: true }), _archGoldMat = new qe({ color: 0xe6c16d, map: _rGoldTex, roughness: 0.34, metalness: 0.78, flatShading: true });
+        let _archStoneMat = new qe({ color: d === "mist_crater" ? 0x332a26 : d === "coral_maelstrom" ? 0x5b828e : 0x6b7789, map: _rStoneTex, roughness: 0.86, metalness: 0.12, flatShading: true }), _archGoldMat = new qe({ color: d === "mist_crater" ? 0xf97316 : d === "coral_maelstrom" ? 0x38bdf8 : 0xe6c16d, map: _rGoldTex, emissive: d === "mist_crater" ? 0xea580c : 0x000000, emissiveIntensity: d === "mist_crater" ? 0.65 : 0, roughness: 0.34, metalness: 0.78, flatShading: true });
         let Ge = new We(0.75, 4.3, 0.75), nt = new T(Ge, _archStoneMat);
         nt.position.set(-2.3, 2.15, 0);
         let rt = new T(Ge, _archStoneMat);
@@ -941,7 +969,7 @@ function RL(t, e, a, n = "valley_dawn", initQ = "high") {
         Wt.position.set(0, 4.45, 0);
         let _archTrim = new T(new We(6.0, 0.16, 0.96), _archGoldMat);
         _archTrim.position.set(0, 4.84, 0), ee.add(nt, rt, Wt, _archTrim), g.add(ee);
-        let Qt = d === "valley_storm" ? [[-18, -20], [18, -20], [26, 20], [-26, 20]] : [[-16, -24], [22, -26], [28, 18], [-26, 20]], qt = new qe({ color: 0x526074, map: _rStoneTex, roughness: 0.8, flatShading: true }), jt = new sa({ color: 2282478, transparent: true, opacity: 0.75, side: la }), wsBaseGeo = new kt(0.85, 1.05, 0.35, 8), wsRingGeo = new ln(0.7, 0.06, 6, 18);
+        let Qt = d === "valley_storm" ? [[-18, -20], [18, -20], [26, 20], [-26, 20]] : [[-16, -24], [22, -26], [28, 18], [-26, 20]], qt = new qe({ color: d === "mist_crater" ? 0x352b27 : 0x526074, map: _rStoneTex, roughness: 0.82, flatShading: true }), jt = new sa({ color: d === "mist_crater" ? 0xf97316 : d === "coral_maelstrom" ? 0x22d3ee : 2282478, transparent: true, opacity: 0.75, side: la }), wsBaseGeo = new kt(0.85, 1.05, 0.35, 8), wsRingGeo = new ln(0.7, 0.06, 6, 18);
         u = Qt.map(([ne, ue]) => {
           let $e = vo(d, ne, ue), Ve = new Ne();
           Ve.position.set(ne, $e, ue);
@@ -950,40 +978,56 @@ function RL(t, e, a, n = "valley_dawn", initQ = "high") {
           let At = new T(wsRingGeo, jt);
           return At.position.y = 1.35, Ve.add(he, At), g.add(Ve), { x: ne, z: ue, ringMesh: At, cooldown: 0 };
         });
-        let fa = new qe({ color: 0x627084, map: _rStoneTex, roughness: 0.86, metalness: 0.12, flatShading: true }), at = new qe({ color: d === "valley_abyss" ? 16347926 : 0xf59e0b, emissive: d === "valley_abyss" ? 15357964 : 0xd97706, emissiveIntensity: 0.9, roughness: 0.25 }), pilBaseGeo = new We(1.6, 0.44, 1.6), pilRingGeo = new ln(0.52, 0.055, 6, 14);
+        let fa = new qe({ color: d === "mist_crater" ? 0x2c2421 : d === "coral_maelstrom" ? 0x4b7482 : 0x627084, map: _rStoneTex, roughness: 0.88, metalness: 0.14, flatShading: true }), at = new qe({ color: d === "mist_crater" ? 0xfb923c : d === "coral_maelstrom" ? 0x22d3ee : d === "valley_abyss" ? 16347926 : 0xf59e0b, emissive: d === "mist_crater" ? 0xf97316 : d === "coral_maelstrom" ? 0x06b6d4 : d === "valley_abyss" ? 15357964 : 0xd97706, emissiveIntensity: d === "mist_crater" ? 1.25 : 0.9, roughness: 0.25 }), pilBaseGeo = new We(1.6, 0.44, 1.6), pilRingGeo = new ln(0.52, 0.055, 6, 14);
         S.filter((ne) => ne.kind === "pillar").forEach((ne, ue) => {
           let $e = vo(d, ne.x, ne.z), Ve = new Ne();
           Ve.position.set(ne.x, $e, ne.z);
           let he = new T(pilBaseGeo, fa);
           he.position.y = 0.22;
-          let At = new T(new kt(0.45, 0.58, ne.height, 7), fa);
+          let At = new T(new kt(d === "mist_crater" ? 0.36 : 0.45, d === "mist_crater" ? 0.64 : 0.58, ne.height, 6), fa);
           At.position.y = 0.44 + ne.height * 0.5, At.castShadow = !a;
           let Ft = new T(pilRingGeo, at);
-          Ft.rotation.x = Math.PI / 2, Ft.position.y = 0.44 + ne.height * 0.65, Ve.add(he, At, Ft), Ve.rotation.y = ue * 0.7, g.add(Ve);
+          Ft.rotation.x = Math.PI / 2, Ft.position.y = 0.44 + ne.height * 0.65;
+          Ve.add(he, At, Ft);
+          if (d === "mist_crater") {
+            // Second molten fissure collar on charred basalt crater pillars
+            let Ft2 = new T(pilRingGeo, at);
+            Ft2.rotation.x = Math.PI / 2, Ft2.scale.setScalar(1.12), Ft2.position.y = 0.44 + ne.height * 0.28;
+            Ve.add(Ft2);
+          }
+          Ve.rotation.y = ue * 0.7, g.add(Ve);
         });
         let ze = [];
         S.filter((ne) => ne.kind === "tree").forEach((ne, ue) => {
           ze.push({ x: ne.x, z: ne.z, scale: 1, rot: ue * 1.1 });
         });
-        let Be = d === "valley_abyss" ? 91 : 42, ha = () => (Be = (Be * 1664525 + 1013904223) % 4294967296, Be / 4294967296), ae = rd(d);
+        let Be = d === "valley_abyss" ? 91 : d === "mist_crater" ? 137 : d === "coral_maelstrom" ? 211 : 42, ha = () => (Be = (Be * 1664525 + 1013904223) % 4294967296, Be / 4294967296), ae = rd(d);
         for (let ne = 0; ne < 120; ne++) {
           let ue = ha() * Math.PI * 2, $e = 58 + ha() * 24, Ve = Math.cos(ue) * $e, he = Math.sin(ue) * $e;
           ae.some((At) => Math.hypot(Ve - At.x, he - At.z) < 5) || ze.push({ x: Ve, z: he, scale: 0.9 + ha() * 0.4, rot: ha() * Math.PI * 2 });
         }
-        let Ca = ze.length, ga = new kt(0.18, 0.28, 1.8, 7);
-        ga.translate(0, 0.9, 0);
-        let ra = new qe({ color: 4929062, roughness: 0.9 }), Ze = new ui(ga, ra, Ca), Nt = new Ut(1.35, 2.5, 7);
-        Nt.translate(0, 2.35, 0);
-        let It = new Ut(0.95, 2, 7);
-        It.translate(0, 3.65, 0);
-        let zt = new qe({ color: d === "valley_abyss" ? 2507828 : 2972220, roughness: 0.82 }), I = new ui(Nt, zt, Ca), R = new ui(It, zt, Ca);
+        let Ca = ze.length, ga = new kt(d === "mist_crater" ? 0.14 : 0.18, d === "mist_crater" ? 0.34 : 0.28, d === "mist_crater" ? 2.4 : 1.8, 6);
+        ga.translate(0, d === "mist_crater" ? 1.2 : 0.9, 0);
+        let ra = new qe({ color: d === "mist_crater" ? 0x241d1a : d === "coral_maelstrom" ? 0x7c6f64 : 4929062, roughness: 0.92, flatShading: true }), Ze = new ui(ga, ra, Ca), Nt = d === "mist_crater" ? new Ut(0.72, 2.35, 5) : new Ut(1.35, 2.5, 7);
+        Nt.translate(0, d === "mist_crater" ? 2.45 : 2.35, 0);
+        let It = d === "mist_crater" ? new Ut(0.32, 1.55, 5) : new Ut(0.95, 2, 7);
+        It.translate(0, d === "mist_crater" ? 3.5 : 3.65, 0);
+        let zt = new qe({ color: d === "mist_crater" ? 0x3b2c26 : d === "coral_maelstrom" ? 0x0d9488 : d === "valley_abyss" ? 2507828 : 2972220, emissive: d === "mist_crater" ? 0x431407 : 0x000000, emissiveIntensity: d === "mist_crater" ? 0.35 : 0, roughness: 0.86, flatShading: true }), I = new ui(Nt, zt, Ca), R = new ui(It, zt, Ca);
         ze.forEach((ne, ue) => {
           let $e = vo(d, ne.x, ne.z);
-          E.position.set(ne.x, $e - 0.08, ne.z), E.rotation.set(0, ne.rot, 0), E.scale.setScalar(ne.scale), E.updateMatrix(), Ze.setMatrixAt(ue, E.matrix), I.setMatrixAt(ue, E.matrix), R.setMatrixAt(ue, E.matrix);
+          E.position.set(ne.x, $e - 0.08, ne.z), E.rotation.set(d === "mist_crater" ? (ue % 2 === 0 ? 0.12 : -0.1) : 0, ne.rot, d === "mist_crater" ? (ue % 3 === 0 ? 0.14 : -0.08) : 0), E.scale.setScalar(ne.scale), E.updateMatrix(), Ze.setMatrixAt(ue, E.matrix), I.setMatrixAt(ue, E.matrix), R.setMatrixAt(ue, E.matrix);
           let Ve = 0.85 + ha() * 0.3;
-          C.setRGB(0.18 * Ve, 0.38 * Ve, 0.24 * Ve), I.setColorAt(ue, C), R.setColorAt(ue, C);
+          if (d === "coral_maelstrom") {
+            ue % 3 === 0 ? C.setRGB(0.85 * Ve, 0.38 * Ve, 0.48 * Ve) : C.setRGB(0.14 * Ve, 0.62 * Ve, 0.68 * Ve);
+          } else if (d === "mist_crater") {
+            // Scorched ash-root spires near crater, muted misty-olive & charred ember-bark on forest rim
+            ue % 3 === 0 ? C.setRGB(0.56 * Ve, 0.24 * Ve, 0.12 * Ve) : ue % 2 === 0 ? C.setRGB(0.24 * Ve, 0.2 * Ve, 0.18 * Ve) : C.setRGB(0.26 * Ve, 0.32 * Ve, 0.22 * Ve);
+          } else {
+            C.setRGB(0.18 * Ve, 0.38 * Ve, 0.24 * Ve);
+          }
+          I.setColorAt(ue, C), R.setColorAt(ue, C);
         }), Ze.computeBoundingSphere(), I.computeBoundingSphere(), R.computeBoundingSphere(), g.add(Ze, I, R);
-        let me = S.filter((ne) => ne.kind === "rock"), ot = new En(0.95, 0), He = new qe({ color: 6583435, roughness: 0.88, metalness: 0.06 }), ht = me.length + 45, xt = new ui(ot, He, ht);
+        let me = S.filter((ne) => ne.kind === "rock"), ot = new En(0.95, 0), He = new qe({ color: d === "mist_crater" ? 0x2e2623 : d === "coral_maelstrom" ? 0x4f7885 : 6583435, roughness: 0.9, metalness: 0.08, flatShading: true }), ht = me.length + 45, xt = new ui(ot, He, ht);
         me.forEach((ne, ue) => {
           let $e = vo(d, ne.x, ne.z);
           E.position.set(ne.x, $e + 0.38, ne.z), E.rotation.set(ue * 0.3, ue * 1.1, 0), E.scale.set(1.15, 0.82, 1.08), E.updateMatrix(), xt.setMatrixAt(ue, E.matrix);
@@ -995,14 +1039,33 @@ function RL(t, e, a, n = "valley_dawn", initQ = "high") {
         xt.computeBoundingSphere(), g.add(xt);
         let ke = 46, Ae = new Ut(0.18, 0.72, 6);
         Ae.translate(0, 0.36, 0);
-        let yt = new qe({ color: d === "valley_abyss" ? 16007006 : 2282478, emissive: d === "valley_abyss" ? 12456508 : 561586, emissiveIntensity: 0.9, roughness: 0.2 }), X = new ui(Ae, yt, ke);
+        let yt = new qe({ color: d === "mist_crater" ? 0xf97316 : d === "coral_maelstrom" ? 0x22d3ee : d === "valley_abyss" ? 16007006 : 2282478, emissive: d === "mist_crater" ? 0xea580c : d === "coral_maelstrom" ? 0x06b6d4 : d === "valley_abyss" ? 12456508 : 561586, emissiveIntensity: d === "mist_crater" ? 1.35 : 0.9, roughness: 0.2 }), X = new ui(Ae, yt, ke);
         for (let ne = 0; ne < ke; ne++) {
           let ue = ha() * Math.PI * 2, $e = 10 + ha() * 46, Ve = Math.cos(ue) * $e, he = Math.sin(ue) * $e, At = vo(d, Ve, he), Ft = 0.8 + ha() * 0.75;
           E.position.set(Ve, At - 0.05, he), E.rotation.set((ha() - 0.5) * 0.4, ha() * Math.PI, (ha() - 0.5) * 0.4), E.scale.setScalar(Ft), E.updateMatrix(), X.setMatrixAt(ne, E.matrix);
         }
         X.computeBoundingSphere(), g.add(X);
+        if (d === "mist_crater") {
+          // Lightweight instanced glowing basalt magma cracks flush on crater floor (1 draw call, zero smoke overhead)
+          let crackCount = 26;
+          let crackGeo = new We(0.28, 0.06, 3.2);
+          let crackMat = new sa({ color: 0xf97316, transparent: true, opacity: 0.78, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+          let crackInst = new ui(crackGeo, crackMat, crackCount);
+          for (let ci0 = 0; ci0 < crackCount; ci0++) {
+            let ang = (ci0 / crackCount) * Math.PI * 2 + (ha() - 0.5) * 0.24;
+            let rad = 9.5 + ha() * 34;
+            let cx = Math.cos(ang) * rad, cz = Math.sin(ang) * rad, cy = vo(d, cx, cz);
+            E.position.set(cx, cy + 0.05, cz);
+            E.rotation.set(0, ha() * Math.PI, 0);
+            E.scale.set(0.75 + ha() * 0.7, 1, 0.7 + ha() * 0.85);
+            E.updateMatrix();
+            crackInst.setMatrixAt(ci0, E.matrix);
+          }
+          crackInst.computeBoundingSphere();
+          g.add(crackInst);
+        }
       }
-      let ie = new qe({ color: V ? 3718648 : 3359061, roughness: 0.6, metalness: 0.28 }), de = new qe({ color: V ? 12248829 : 16096779, emissive: V ? 165063 : 14251782, emissiveIntensity: 1.1, roughness: 0.2 }), monoConeGeo = new Ut(1.6, 6.4, 6), monoOctGeo = new Ma(0.85, 0);
+      let ie = new qe({ color: V ? 3718648 : d === "mist_crater" ? 0x261d19 : d === "coral_maelstrom" ? 0x164e63 : 3359061, roughness: 0.65, metalness: 0.28 }), de = new qe({ color: V ? 12248829 : d === "mist_crater" ? 0xf97316 : d === "coral_maelstrom" ? 0x22d3ee : 16096779, emissive: V ? 165063 : d === "mist_crater" ? 0xea580c : d === "coral_maelstrom" ? 0x06b6d4 : 14251782, emissiveIntensity: d === "mist_crater" ? 1.35 : 1.1, roughness: 0.2 }), monoConeGeo = new Ut(1.6, 6.4, 6), monoOctGeo = new Ma(0.85, 0);
       for (let Se = 0; Se < 8; Se++) {
         let W = Se / 8 * Math.PI * 2 + 0.2, pe = 68, fe = new Ne();
         fe.position.set(Math.cos(W) * pe, 14.5 + Se % 2 * 3, Math.sin(W) * pe);
@@ -1246,6 +1309,24 @@ function createProceduralRunMapController(parentGroup, isSoftwareGl = false) {
         bridge: 0xa855f7,
       };
     }
+    if (biomeId === "mist_crater") {
+      return {
+        stone: 0x5c4b43,
+        trim: 0xf97316,
+        accent: 0xfb923c,
+        wall: 0x3f332e,
+        bridge: 0xea580c,
+      };
+    }
+    if (biomeId === "coral_maelstrom") {
+      return {
+        stone: 0x4b7482,
+        trim: 0x22d3ee,
+        accent: 0x06b6d4,
+        wall: 0x2f5360,
+        bridge: 0x38bdf8,
+      };
+    }
     if (biomeId === "valley_abyss") {
       return {
         stone: 0x5c5b66,
@@ -1297,7 +1378,7 @@ function createProceduralRunMapController(parentGroup, isSoftwareGl = false) {
     if (disposed) return getSummary();
     clearRunGroup();
     currentBiome = biomeId;
-    currentLevelId = Math.max(1, Math.min(20, Number(levelId) || 1));
+    currentLevelId = Math.max(1, Math.min(50, Number(levelId) || 1));
     _runSeedCounter += 1;
     currentSeed =
       typeof explicitSeed === "number"

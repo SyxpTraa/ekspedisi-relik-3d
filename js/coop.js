@@ -126,8 +126,13 @@ const ALLOWED_ACTION_KINDS = new Set([
   "skill",
   "shield",
   "shield_break",
-  "ulti"
+  "ulti",
+  "pet_attack"
 ]);
+const ALLOWED_ENEMY_EVENT_KINDS = new Set(["hz", "mn", "tg", "sk", "wv", "st"]);
+const ALLOWED_HAZARD_KINDS = new Set(["meteor", "inferno", "frost", "root", "poison", "abyss", "aether", "vortex", "tidal", "wind"]);
+const ALLOWED_WAVE_KINDS = new Set(["ring", "sweep", "vortex", "wind_pillar"]);
+const ALLOWED_MINION_KINDS = new Set(["snake", "imp", "sprout_golem", "drakeling"]);
 const ALLOWED_FLIGHT_KINDS = new Set(["none", "dragon", "witch"]);
 const ALLOWED_SUMMON_KINDS = new Set(["g", "t", "u"]);
 const _collectedRelicSetPool = new Set();
@@ -215,7 +220,110 @@ function sanitizeActionIntent(rawIntent, fallbackPlayer, senderId) {
   if (isFiniteNum(src.shieldHp)) clean.shieldHp = Math.round(clampNum(src.shieldHp, 0, 420, 180));
   if (isFiniteNum(src.shieldMaxHp)) clean.shieldMaxHp = Math.round(clampNum(src.shieldMaxHp, 0, 420, 180));
   if (isFiniteNum(src.shieldDuration)) clean.shieldDuration = round2(clampNum(src.shieldDuration, 0, 8, 5.5));
+  if (typeof src.petId === "string" && src.petId.length <= 24) clean.petId = src.petId;
+  if (isFiniteNum(src.boltCount)) clean.boltCount = Math.max(1, Math.min(4, Math.floor(src.boltCount)));
+  if (typeof src.isHeal === "boolean") clean.isHeal = src.isHeal;
+  if (isFiniteNum(src.aoeRadius)) clean.aoeRadius = round2(clampNum(src.aoeRadius, 0, 6, 0));
+  if (isFiniteNum(src.colorHex)) clean.colorHex = Math.max(0, Math.min(0xffffff, Math.floor(src.colorHex)));
   return clean;
+}
+
+function sanitizeEnemyEvent(raw) {
+  if (!raw || typeof raw !== "object" || typeof raw.k !== "string" || !ALLOWED_ENEMY_EVENT_KINDS.has(raw.k)) {
+    return null;
+  }
+  const k = raw.k;
+  if (k === "hz") {
+    return {
+      k: "hz",
+      x: round2(clampNum(raw.x, -120, 120, 0)),
+      z: round2(clampNum(raw.z, -120, 120, 0)),
+      rad: round2(clampNum(raw.rad, 0.8, 12, 2.5)),
+      d: round2(clampNum(raw.d, 0.15, 4.5, 0.85)),
+      c: Math.max(0, Math.min(0xffffff, Math.floor(clampNum(raw.c, 0, 0xffffff, 16007006)))),
+      dmg: Math.max(1, Math.min(6, Math.round(clampNum(raw.dmg, 1, 6, 1)))),
+      b: raw.b ? 1 : 0,
+      t: typeof raw.t === "string" && ALLOWED_HAZARD_KINDS.has(raw.t) ? raw.t : "meteor",
+      dur: round2(clampNum(raw.dur, 0, 8, 0))
+    };
+  }
+  if (k === "mn") {
+    return {
+      k: "mn",
+      mk: typeof raw.mk === "string" && ALLOWED_MINION_KINDS.has(raw.mk) ? raw.mk : "imp",
+      x: round2(clampNum(raw.x, -120, 120, 0)),
+      z: round2(clampNum(raw.z, -120, 120, 0)),
+      hp: Math.max(1, Math.min(60, Math.round(clampNum(raw.hp, 1, 60, 8)))),
+      dmg: Math.max(1, Math.min(6, Math.round(clampNum(raw.dmg, 1, 6, 1)))),
+      life: round2(clampNum(raw.life, 2, 30, 14))
+    };
+  }
+  if (k === "tg") {
+    return {
+      k: "tg",
+      idx: Math.max(0, Math.min(128, Math.floor(clampNum(raw.idx, 0, 128, 0)))),
+      sk: typeof raw.sk === "string" ? raw.sk.slice(0, 24) : "melee",
+      dur: round2(clampNum(raw.dur, 0.12, 3.5, 0.45)),
+      rad: round2(clampNum(raw.rad, 0.6, 12, 2.5)),
+      c: Math.max(0, Math.min(0xffffff, Math.floor(clampNum(raw.c, 0, 0xffffff, 0xf43f5e)))),
+      x: round2(clampNum(raw.x, -120, 120, 0)),
+      z: round2(clampNum(raw.z, -120, 120, 0)),
+      tx: round2(clampNum(raw.tx, -120, 120, 0)),
+      tz: round2(clampNum(raw.tz, -120, 120, 0)),
+      bv: typeof raw.bv === "string" ? raw.bv.slice(0, 24) : ""
+    };
+  }
+  if (k === "wv") {
+    return {
+      k: "wv",
+      wk: typeof raw.wk === "string" && ALLOWED_WAVE_KINDS.has(raw.wk) ? raw.wk : "ring",
+      x: round2(clampNum(raw.x, -120, 120, 0)),
+      z: round2(clampNum(raw.z, -120, 120, 0)),
+      yaw: round2(clampNum(raw.yaw, -12.6, 12.6, 0)),
+      rad: round2(clampNum(raw.rad, 1.5, 16, 6.5)),
+      spd: round2(clampNum(raw.spd, 2, 28, 12)),
+      dur: round2(clampNum(raw.dur, 0.25, 5.5, 0.7)),
+      c: Math.max(0, Math.min(0xffffff, Math.floor(clampNum(raw.c, 0, 0xffffff, 0xf43f5e)))),
+      dmg: Math.max(1, Math.min(6, Math.round(clampNum(raw.dmg, 1, 6, 1)))),
+      st: typeof raw.st === "string" ? raw.st.slice(0, 16) : "",
+      h: round2(clampNum(raw.h, 0.8, 6.5, 1.85))
+    };
+  }
+  if (k === "st") {
+    return {
+      k: "st",
+      idx: Math.max(0, Math.min(128, Math.floor(clampNum(raw.idx, 0, 128, 0)))),
+      dur: round2(clampNum(raw.dur, 0.2, 6, 2.4)),
+      x: round2(clampNum(raw.x, -120, 120, 0)),
+      z: round2(clampNum(raw.z, -120, 120, 0)),
+      brk: raw.brk ? 1 : 0
+    };
+  }
+  // k === "sk" (authoritative skill / attack execution)
+  const out = {
+    k: "sk",
+    idx: Math.max(0, Math.min(128, Math.floor(clampNum(raw.idx, 0, 128, 0)))),
+    sk: typeof raw.sk === "string" ? raw.sk.slice(0, 24) : "orb",
+    x: round2(clampNum(raw.x, -120, 120, 0)),
+    y: round2(clampNum(raw.y, -20, 60, 0)),
+    z: round2(clampNum(raw.z, -120, 120, 0)),
+    tx: round2(clampNum(raw.tx, -120, 120, 0)),
+    ty: round2(clampNum(raw.ty, -20, 60, 0)),
+    tz: round2(clampNum(raw.tz, -120, 120, 0)),
+    yaw: round2(clampNum(raw.yaw, -12.6, 12.6, 0)),
+    en: raw.en ? 1 : 0,
+    ib: raw.ib ? 1 : 0,
+    ar: typeof raw.ar === "string" ? raw.ar.slice(0, 20) : "sentinel",
+    bv: typeof raw.bv === "string" ? raw.bv.slice(0, 24) : "",
+    lv: Math.max(1, Math.min(50, Math.round(clampNum(raw.lv, 1, 50, 1)))),
+    ph: round2(clampNum(raw.ph, 0, 100000, 0)),
+    c: Math.max(0, Math.min(0xffffff, Math.floor(clampNum(raw.c, 0, 0xffffff, 16007006)))),
+    rad: round2(clampNum(raw.rad, 0, 14, 0)),
+    dmg: Math.max(1, Math.min(6, Math.round(clampNum(raw.dmg, 1, 6, 1))))
+  };
+  if (isFiniteNum(raw.sx)) out.sx = round2(clampNum(raw.sx, -120, 120, out.x));
+  if (isFiniteNum(raw.sz)) out.sz = round2(clampNum(raw.sz, -120, 120, out.z));
+  return out;
 }
 
 function getConnectionStatusLabel(status, latencyMs = null) {
@@ -625,7 +733,8 @@ class CoopSessionManager {
         hostId: openedId,
         matchMode,
         mode: "peerjs",
-        levelId: Math.max(1, Math.min(20, Number(payload.levelId) || 1)),
+        levelId: Math.max(1, Math.min(50, Number(payload.levelId) || 1)),
+        chapterId: Math.floor((Math.max(1, Math.min(50, Number(payload.levelId) || 1)) - 1) / 10) + 1,
         maxPlayers: matchMode === "duel1v1" ? 2 : 3,
         scalingMult: 1,
         status: "lobby",
@@ -902,6 +1011,7 @@ class CoopSessionManager {
         if (!Number.isInteger(enemyIdx) || enemyIdx < 0 || enemyIdx > 128) return;
         this.events.onHostEnemyHit?.({
           playerId: senderId,
+          attackerId: senderId,
           enemyIdx,
           damage: Math.round(clampNum(msg.damage, 1, 999, 1)),
           dirX: round2(clampNum(msg.dirX, -1.5, 1.5, 0)),
@@ -1357,7 +1467,9 @@ class CoopSessionManager {
           this.matchMode = normalizeMatchMode(msg.room.matchMode);
         }
         if (this.room && isFiniteNum(msg.levelId)) {
-          this.room.levelId = Math.max(1, Math.min(20, Math.round(msg.levelId)));
+          const cleanIncomingLv = Math.max(1, Math.min(50, Math.round(msg.levelId)));
+          this.room.levelId = cleanIncomingLv;
+          this.room.chapterId = Math.floor((cleanIncomingLv - 1) / 10) + 1;
         }
         if (msg.snapshot && typeof msg.snapshot === "object") {
           this.snapshot = msg.snapshot;
@@ -1373,7 +1485,7 @@ class CoopSessionManager {
         const cleanState = {
           sessionId: this.sessionId,
           roundId: this.roundId,
-          levelId: Math.max(1, Math.min(20, Number(st.levelId) || this.room?.levelId || 1)),
+          levelId: Math.max(1, Math.min(50, Number(st.levelId) || this.room?.levelId || 1)),
           sealStates: sanitizeSealStates(st.sealStates),
           sealsLit: Math.max(0, Math.min(4, Math.round(Number(st.sealsLit) || 0))),
           dragonSealed: Boolean(st.dragonSealed),
@@ -1428,6 +1540,14 @@ class CoopSessionManager {
         if (typeof msg.playerId === "string" && msg.playerId !== this.playerId && msg.intent && typeof msg.intent === "object") {
           const remoteP = this.remotePlayers.get(msg.playerId) || null;
           this.events.onRemoteAction?.(msg.playerId, sanitizeActionIntent(msg.intent, remoteP, msg.playerId));
+        }
+        break;
+      }
+      case "coop:enemy_event": {
+        if (!this._isValidSessionPacket(msg, true)) return;
+        const cleanEvt = sanitizeEnemyEvent(msg.evt);
+        if (cleanEvt) {
+          this.events.onEnemyEvent?.(cleanEvt);
         }
         break;
       }
@@ -1565,8 +1685,9 @@ class CoopSessionManager {
   setRoomLevel(levelId) {
     if (!this.isHost || !this.room) return;
     if (this.room.status !== "lobby" && this.room.status !== "duel_result") return;
-    const cleanLv = Math.max(1, Math.min(20, Math.round(Number(levelId) || 1)));
+    const cleanLv = Math.max(1, Math.min(50, Math.round(Number(levelId) || 1)));
     this.room.levelId = cleanLv;
+    this.room.chapterId = Math.floor((cleanLv - 1) / 10) + 1;
     this._emitRoomState();
   }
 
@@ -1596,7 +1717,9 @@ class CoopSessionManager {
       };
     }
     if (this.isHost && this.room && typeof loadout.levelId === "number") {
-      this.room.levelId = Math.max(1, Math.min(20, loadout.levelId));
+      const cleanLoadoutLv = Math.max(1, Math.min(50, Math.round(loadout.levelId)));
+      this.room.levelId = cleanLoadoutLv;
+      this.room.chapterId = Math.floor((cleanLoadoutLv - 1) / 10) + 1;
     }
     if (this.mode === "placeholder" || this.isHost) {
       this._emitRoomState();
@@ -1695,13 +1818,16 @@ class CoopSessionManager {
   advanceNextLevel() {
     if (!this.room) return false;
     if (this.room.matchMode === "duel1v1") return false;
-    const currentLevel = Math.max(1, Math.min(20, Number(this.room.levelId) || 1));
-    if (currentLevel >= 20) {
-      this.events.onBanner?.("Semua 20 Level Ancient Ruin telah diselesaikan!");
+    const currentLevel = Math.max(1, Math.min(50, Number(this.room.levelId) || 1));
+    if (currentLevel >= 50) {
+      this.events.onBanner?.("Semua 5 Chapter (50 Level) Ekspedisi Relik telah diselesaikan!");
       return false;
     }
+    const nextLevel = Math.min(50, currentLevel + 1);
+    const nextChapter = Math.floor((nextLevel - 1) / 10) + 1;
     if (this.mode === "placeholder") {
-      this.room.levelId = Math.min(20, currentLevel + 1);
+      this.room.levelId = nextLevel;
+      this.room.chapterId = nextChapter;
       this._startPlaceholderMatch(true);
       return true;
     }
@@ -1709,7 +1835,8 @@ class CoopSessionManager {
       this.events.onBanner?.("Hanya Host yang dapat melanjutkan ke level berikutnya.");
       return false;
     }
-    this.room.levelId = Math.min(20, currentLevel + 1);
+    this.room.levelId = nextLevel;
+    this.room.chapterId = nextChapter;
     return this._startAuthoritativeLevel({ isNextLevel: true });
   }
 
@@ -1981,6 +2108,14 @@ class CoopSessionManager {
     }
   }
 
+  sendEnemyEvent(evt) {
+    if (!this.isHost || this.mode !== "peerjs" || !this.room || this.room.status !== "playing") return;
+    if (this.room.matchMode !== "coop3" || this.roundId <= 0) return;
+    const cleanEvt = sanitizeEnemyEvent(evt);
+    if (!cleanEvt) return;
+    this._broadcastToGuests(this._tagGameplayPacket({ type: "coop:enemy_event", evt: cleanEvt }));
+  }
+
   send(msg) {
     if (!msg || typeof msg !== "object") return;
     if (this.mode === "placeholder") {
@@ -2223,6 +2358,7 @@ function syncCoopWorldSnapshot({
   dragonEgg = null,
   getGroundY = null,
   onSyncLevel10State = null,
+  onRebuildEnemy = null,
   levelConfig,
   dt = 0.016,
   angleDeltaFn
@@ -2264,10 +2400,11 @@ function syncCoopWorldSnapshot({
     if (Array.isArray(snapshot.checkpointsReached) && typeof worldController?.syncCheckpoints === "function") {
       worldController.syncCheckpoints(snapshot.checkpointsReached);
     }
-    if (snapshot.levelId === 10 && Array.isArray(arenaSeals)) {
+    const sealTargetCount = levelConfig?.sealTarget || (snapshot.levelId === 10 ? 4 : snapshot.levelId === 20 ? 3 : 0);
+    if (sealTargetCount > 0 && Array.isArray(arenaSeals)) {
       const sealStates = Array.isArray(snapshot.sealStates) ? snapshot.sealStates : null;
       let litCount = 0;
-      for (let i = 0; i < arenaSeals.length; i++) {
+      for (let i = 0; i < arenaSeals.length && i < sealTargetCount; i++) {
         const seal = arenaSeals[i];
         if (!seal) continue;
         const shouldBeLit = sealStates ? Boolean(sealStates[i]) : i < (snapshot.sealsLit || 0);
@@ -2276,13 +2413,13 @@ function syncCoopWorldSnapshot({
           seal.chargeProgress = shouldBeLit ? 1 : 0;
         }
         if (shouldBeLit) litCount += 1;
-        if (snapshot.dragonSealed && seal.tetherMesh) {
+        if ((snapshot.dragonSealed || (snapshot.levelId === 20 && snapshot.bossDefeatedCount >= 1)) && seal.tetherMesh) {
           seal.tetherMesh.visible = false;
         }
       }
-      const eggSpawned = Boolean(snapshot.dragonEggSpawned);
-      const eggCollected = Boolean(snapshot.dragonEggCollected);
-      if (dragonEgg && dragonEgg.root) {
+      const eggSpawned = snapshot.levelId === 10 && Boolean(snapshot.dragonEggSpawned);
+      const eggCollected = snapshot.levelId === 10 && Boolean(snapshot.dragonEggCollected);
+      if (snapshot.levelId === 10 && dragonEgg && dragonEgg.root) {
         dragonEgg.spawned = eggSpawned;
         dragonEgg.collected = eggCollected;
         if (eggSpawned && !eggCollected) {
@@ -2303,18 +2440,24 @@ function syncCoopWorldSnapshot({
       for (let i = 0; i < snapshot.enemies.length; i++) {
         const se = snapshot.enemies[i];
         if (!se || !Number.isInteger(se.idx)) continue;
-        const e = enemies[se.idx];
+        let e = enemies[se.idx];
         if (!e) continue;
+        if (typeof se.ar === "string" && se.ar.length > 0 && !e.isBoss && e.archetype !== se.ar && typeof onRebuildEnemy === "function") {
+          const rebuilt = onRebuildEnemy(se.idx, se.ar, isFiniteNum(se.maxHp) && se.maxHp > 0 ? se.maxHp : e.maxHp);
+          if (rebuilt) e = rebuilt;
+        }
         if (isFiniteNum(se.maxHp) && se.maxHp > 0) e.maxHp = se.maxHp;
         if (isFiniteNum(se.hp)) e.hp = Math.max(0, Math.min(e.maxHp, se.hp));
         e.defeated = Boolean(se.defeated);
         if (typeof se.enraged === "boolean") e.enraged = se.enraged;
-        if (typeof se.stunned === "boolean") e.stunTimer = se.stunned ? Math.max(e.stunTimer, 0.25) : 0;
+        if (typeof se.stunned === "boolean") e.stunTimer = se.stunned ? Math.max(e.stunTimer, 0.3) : 0;
+        if (typeof se.phased === "boolean") e.phaseTimer = se.phased ? Math.max(e.phaseTimer || 0, 0.25) : 0;
 
         if (e.defeated) {
           e.root.visible = false;
           e.hpBarGroup.visible = false;
           if (e.telegraphMesh) e.telegraphMesh.visible = false;
+          if (e.dirTelegraphGroup) e.dirTelegraphGroup.visible = false;
         } else {
           e.root.visible = true;
           if (isFiniteNum(se.x) && isFiniteNum(se.z)) {
@@ -2341,6 +2484,12 @@ function syncCoopWorldSnapshot({
           e.hpBarGroup.visible = e.isBoss || e.hp < e.maxHp;
           e.hpFillMesh.scale.x = Math.max(0.01, ratio);
           e.hpFillMesh.position.x = -(1 - ratio) * 0.53;
+          if (e.poiseFillMesh && e.poiseFillMat && isFiniteNum(se.pr)) {
+            const pr = Math.max(0.01, Math.min(1, se.pr));
+            e.poiseFillMesh.scale.x = pr;
+            e.poiseFillMesh.position.x = -(1 - pr) * 0.53;
+            e.poiseFillMat.color.setHex(e.stunTimer > 0 ? 0x38bdf8 : 0xfbbf24);
+          }
         }
       }
     }
@@ -2580,17 +2729,25 @@ function syncCoopRemotePlayersToScene({
       rp.downedRing.rotation.z += dt * 1.8;
     }
 
-    // Companion pet hover animation
+    // Companion pet hover & attack lunge animation
     if (rp.pet) {
-      rp.pet.root.position.y = 1.55 + Math.sin(rp.animTime * 3.6) * 0.16;
-      const wFlap = Math.sin(rp.animTime * 11) * 0.42;
+      if (rp._petBaseZ === undefined) rp._petBaseZ = rp.pet.root.position.z;
+      rp.petCastTimer = Math.max(0, (rp.petCastTimer || 0) - dt);
+      const pCast = rp.petCastTimer > 0;
+      const lungeZ = pCast ? Math.sin((rp.petCastTimer / 0.42) * Math.PI) * 0.72 : 0;
+      rp.pet.root.position.y = 1.55 + Math.sin(rp.animTime * 3.6) * 0.16 + (pCast ? 0.22 : 0);
+      rp.pet.root.position.z = rp._petBaseZ + lungeZ;
+      if (rp.pet.bodyGroup) {
+        rp.pet.bodyGroup.rotation.x = pCast ? 0.34 : 0;
+      }
+      const wFlap = Math.sin(rp.animTime * (pCast ? 18 : 11)) * (pCast ? 0.64 : 0.42);
       if (rp.pet.leftWingPivot) rp.pet.leftWingPivot.rotation.z = wFlap;
       if (rp.pet.rightWingPivot) rp.pet.rightWingPivot.rotation.z = -wFlap;
       if (rp.pet.batLeftWingPivot) rp.pet.batLeftWingPivot.rotation.z = wFlap * 1.2;
       if (rp.pet.batRightWingPivot) rp.pet.batRightWingPivot.rotation.z = -wFlap * 1.2;
-      if (rp.pet.dragonLeftWingPivot) rp.pet.dragonLeftWingPivot.rotation.z = wFlap * 1.1;
-      if (rp.pet.dragonRightWingPivot) rp.pet.dragonRightWingPivot.rotation.z = -wFlap * 1.1;
-      if (rp.pet.haloRing) rp.pet.haloRing.rotation.z += dt * 2.2;
+      if (rp.pet.dragonLeftWingPivot) rp.pet.dragonLeftWingPivot.rotation.z = wFlap * 1.15;
+      if (rp.pet.dragonRightWingPivot) rp.pet.dragonRightWingPivot.rotation.z = -wFlap * 1.15;
+      if (rp.pet.haloRing) rp.pet.haloRing.rotation.z += dt * (pCast ? 5.6 : 2.2);
     }
 
     // HP bar billboard

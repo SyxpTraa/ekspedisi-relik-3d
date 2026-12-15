@@ -419,27 +419,134 @@ function _getSentinelShared() {
       contactShadowGeoMob: _markShared(new THREE.CircleGeometry(0.72, 16)),
       contactShadowMatBoss: _markShared(new sa({ color: 0x050811, transparent: true, opacity: 0.44, depthWrite: false })),
       contactShadowMatMob: _markShared(new sa({ color: 0x050811, transparent: true, opacity: 0.34, depthWrite: false })),
+      // Ikan Petarung (fighter_fish) shared geometries
+      fishBody: _markShared(new kt(0.28, 0.42, 1.32, 7)),
+      fishSnout: _markShared(new Ut(0.28, 0.58, 6)),
+      fishDorsal: _markShared(new We(0.08, 0.72, 0.88)),
+      fishFin: _markShared(new We(0.72, 0.08, 0.38)),
+      fishTail: _markShared(new Ut(0.44, 0.76, 4)),
+      fishEye: _markShared(new Ma(0.09, 0)),
+      // Hantu (ghost_wraith) shared geometries
+      wraithShroud: _markShared(new Ut(0.64, 1.72, 7)),
+      wraithSkirt: _markShared(new kt(0.56, 0.32, 0.64, 7, 1, true)),
+      wraithSkull: _markShared(new En(0.34, 0)),
+      wraithWisp: _markShared(new Ma(0.14, 0)),
+      wraithHorn: _markShared(new Ut(0.09, 0.44, 4)),
+      // Ruin Stalker (ruin_stalker) shared geometries
+      stalkerTorso: _markShared(new We(0.66, 0.44, 1.18)),
+      stalkerHead: _markShared(new Ut(0.32, 0.56, 5)),
+      stalkerBlade: _markShared(new We(0.1, 0.14, 0.78)),
+      stalkerLeg: _markShared(new kt(0.11, 0.08, 0.72, 5)),
+      // Magma Beetle (magma_beetle) shared geometries
+      beetleShell: _markShared(new En(0.64, 0)),
+      beetleMandible: _markShared(new Ut(0.14, 0.62, 4)),
+      beetleCore: _markShared(new Ma(0.28, 0)),
+      // Frost Crawler (frost_crawler) shared geometries
+      crawlerBody: _markShared(new kt(0.52, 0.42, 0.52, 6)),
+      crawlerSpire: _markShared(new Ut(0.16, 0.86, 4)),
+      crawlerTailSeg: _markShared(new We(0.22, 0.22, 0.52)),
+      // Sky Seraph (sky_seraph) shared geometries
+      seraphTorso: _markShared(new kt(0.34, 0.18, 1.18, 6)),
+      seraphWing: _markShared(new We(0.95, 0.26, 0.08)),
+      seraphSpear: _markShared(new kt(0.05, 0.05, 1.85, 5)),
+      seraphHalo: _markShared(new ln(0.46, 0.045, 5, 14)),
+      // Chapter 2 exclusive shared geometries (mist_stalker, spore_shaman, ember_imp, golem_kawah)
+      sporeCapGeo: _markShared(new Ut(0.86, 0.46, 8)),
+      sporePodGeo: _markShared(new Ma(0.18, 0)),
+      impTailGeo: _markShared(new Ut(0.16, 0.84, 5)),
+      impWingGeo: _markShared(new We(0.56, 0.28, 0.06)),
+      impCrestGeo: _markShared(new Ut(0.24, 0.56, 5)),
+      impHornGeo: _markShared(new Ut(0.11, 0.48, 5)),
+      impTorsoGeo: _markShared(new kt(0.32, 0.22, 0.72, 6)),
+      impLegGeo: _markShared(new kt(0.11, 0.08, 0.56, 5)),
+      golemTorsoGeo: _markShared(new kt(0.86, 0.62, 1.24, 7)),
+      golemShoulderGeo: _markShared(new En(0.54, 0)),
+      golemFistGeo: _markShared(new En(0.38, 0)),
+      golemCrackGeo: _markShared(new We(0.12, 0.74, 0.12)),
+      golemHeadGeo: _markShared(new En(0.36, 0)),
+      golemLegGeo: _markShared(new kt(0.24, 0.28, 0.78, 6)),
+      // Chapter 3 exclusive shared geometries (reef_lancer, abyss_jelly, coral_golem)
+      jellyBellGeo: _markShared(new THREE.SphereGeometry(0.68, 10, 7, 0, Math.PI * 2, 0, Math.PI * 0.62)),
+      jellyTentacleGeo: _markShared(new kt(0.06, 0.025, 1.05, 5)),
+      coralPlateGeo: _markShared(new En(0.56, 0)),
+      coralSpikeGeo: _markShared(new Ut(0.18, 0.78, 5)),
+      // Chapter 4 exclusive shared geometries (glacier_brute, blizzard_wisp)
+      bruteTorsoGeo: _markShared(new kt(0.76, 0.58, 1.18, 7)),
+      bruteClubGeo: _markShared(new kt(0.24, 0.14, 0.96, 6)),
+      prismBodyGeo: _markShared(new Ma(0.58, 0)),
+      // Chapter 5 exclusive shared geometries (cloud_warden, tempest_hawk)
+      wardenShieldGeo: _markShared(new We(0.42, 1.12, 0.16)),
+      hawkBodyGeo: _markShared(new kt(0.24, 0.34, 1.24, 6)),
+      hawkWingGeo: _markShared(new We(1.18, 0.14, 0.42)),
+      // Poise bar geo
+      poiseBgGeo: _markShared(new wi(1.15, 0.075)),
+      poiseFillGeo: _markShared(new wi(1.06, 0.048)),
+      // Directional lunge/beam ground telegraph strip
+      dirArrowShaftGeo: _markShared(new wi(0.95, 4.2)),
+      dirArrowTipGeo: _markShared(new Ut(0.72, 1.1, 3)),
     };
   }
   return _sentinelShared;
 }
-function NL(t, e, a, n, i = false, o = 4, s = i ? "boss" : "sentinel", l = "standard", c) {
+function NL(t, e, a, n, i = false, o = 4, s = i ? "boss" : "ruin_stalker", l = "standard", c, biomeId = "valley_dawn") {
   let sh = _getSentinelShared();
   let u = new Ne(), h = Vt(t, e);
   if (u.position.set(t, h, e), s === "boss") {
-    let de = l === "sky_architect" ? 1.92 : l === "ice_wyrm" ? 1.76 : l === "forest_giant" ? 1.78 : l === "demon_dragon" ? 1.72 : l === "ice_yeti" ? 1.7 : l === "demon_guardian" ? 1.62 : l === "aether_valkyrie" ? 1.58 : l === "serpent_demon" ? 1.56 : 1.52;
+    let de = l === "kala_raksasa" ? 2.02 : l === "garuda_sakti" ? 1.96 : l === "sky_architect" ? 1.92 : l === "glacier_deity" ? 1.88 : l === "baruna" ? 1.82 : l === "ice_wyrm" ? 1.76 : l === "forest_giant" ? 1.78 : l === "demon_dragon" ? 1.72 : l === "ice_yeti" ? 1.7 : l === "demon_guardian" ? 1.62 : l === "aether_valkyrie" ? 1.58 : l === "serpent_demon" ? 1.56 : 1.52;
     u.scale.setScalar(de);
-  } else s === "juggernaut" ? u.scale.setScalar(1.24) : s === "storm_wisp" && u.scale.setScalar(0.98);
+  } else {
+    let mobScale = s === "golem_kawah" ? 1.28
+      : s === "juggernaut" || s === "coral_golem" || s === "glacier_brute" || s === "cloud_warden" ? 1.24
+      : s === "magma_beetle" ? 1.15
+      : s === "abyss_jelly" || s === "spore_shaman" ? 1.1
+      : s === "frost_crawler" || s === "ghost_wraith" ? 1.08
+      : s === "fighter_fish" || s === "sky_seraph" || s === "reef_lancer" || s === "tempest_hawk" ? 1.06
+      : s === "mist_stalker" || s === "ruin_stalker" || s === "blizzard_wisp" ? 1.04
+      : s === "ember_imp" ? 0.92
+      : s === "storm_wisp" ? 0.98
+      : 1.0;
+    u.scale.setScalar(mobScale);
+  }
   let p = new Ne();
   u.add(p);
-  // Stylized Low-Poly Arcane Ruin palette (obsidian stone + weathered bronze/rune trim + vibrant glowing core)
-  let f = s === "pyromancer" ? 0x331d2c : s === "juggernaut" ? 0x262933 : s === "storm_wisp" ? 0x16243b : 0x1e2532;
-  let m = s === "pyromancer" ? 0xd97706 : s === "juggernaut" ? 0xb45309 : s === "storm_wisp" ? 0x0284c7 : 0x64748b;
-  let M = s === "pyromancer" ? 0xfb923c : s === "juggernaut" ? 0xf59e0b : s === "storm_wisp" ? 0x22d3ee : 0xf43f5e;
-  s === "boss" && (l === "demon_guardian" ? (f = 2755092, m = 10033947, M = 16007006) : l === "twin_golem" ? c === "right" ? (f = 1977641, m = 1096065, M = 3462041) : (f = 3875353, m = 14251782, M = 16096779) : l === "serpent_demon" ? (f = 1189408, m = 8266446, M = 1096065) : l === "forest_giant" ? (f = 2694420, m = 1467700, M = 4906624) : l === "demon_dragon" ? (f = 2360588, m = 12131356, M = 16498468) : l === "ice_yeti" ? (f = 1981023, m = 9684477, M = 3718648) : l === "frost_queen" ? (f = 1973067, m = 6809849, M = 12248829) : l === "ice_wyrm" ? (f = 805486, m = 3718648, M = 14742270) : l === "aether_valkyrie" ? (f = 3868516, m = 15381256, M = 15235577) : l === "sky_architect" ? (f = 1973067, m = 16498468, M = 12616956) : (f = 0x291d2e, m = 0xd97706, M = 0xfbbf24));
+  // High-contrast Stylized Low-Poly palettes calibrated per biome background
+  let PAL = {
+    // Ch.1 Ruins & Temple
+    sentinel: [0x1e2532, 0x64748b, 0xf43f5e],
+    ruin_stalker: [0x1c1917, 0xd97706, 0xf43f5e],
+    pyromancer: [0x331d2c, 0xd97706, 0xfb923c],
+    juggernaut: [0x262933, 0xb45309, 0xf59e0b],
+    storm_wisp: [0x16243b, 0x0284c7, 0x22d3ee],
+    ghost_wraith: [0x1e1b4b, 0x5eead4, 0x2dd4bf],
+    // Ch.2 Mist Forest & Volcanic Crater (basalt charcoal + blazing volcanic magma/ember contrast)
+    mist_stalker: [0x132a1e, 0x22c55e, 0x4ade80],
+    spore_shaman: [0x1b2e2b, 0x14b8a6, 0x5eead4],
+    ember_imp: [0x2e1010, 0xea580c, 0xfef08a],
+    golem_kawah: [0x1c1917, 0x44403c, 0xf97316],
+    magma_beetle: [0x231410, 0xf97316, 0xfef08a],
+    // Ch.3 Coral Reef & Storm Vortex (hot crimson, amber-coral & neon magenta contrast vs teal ocean)
+    fighter_fish: [0xbe123c, 0xfbbf24, 0xfef08a],
+    reef_lancer: [0x9a3412, 0xfbbf24, 0xfb923c],
+    abyss_jelly: [0x86198f, 0xf472b6, 0xfef08a],
+    coral_golem: [0x7c2d12, 0xf97316, 0xfde047],
+    // Ch.4 Antarctica / Frozen Peaks (deep obsidian/indigo hulls + warm amber/crimson/magenta vs white snow)
+    frost_crawler: [0x172554, 0xf59e0b, 0xf43f5e],
+    glacier_brute: [0x111827, 0xe11d48, 0xfbbf24],
+    blizzard_wisp: [0x2e1065, 0xd946ef, 0xfbbf24],
+    // Ch.5 Sky Gate & Clouds (rich royal crimson & midnight indigo + solar gold/cyan vs luminous sky)
+    tempest_hawk: [0x450a0a, 0xf59e0b, 0xf43f5e],
+    sky_seraph: [0x7f1d1d, 0xfbbf24, 0xfef08a],
+    cloud_warden: [0x1e1b4b, 0xf59e0b, 0x38bdf8]
+  };
+  let palEntry = PAL[s] || PAL.ruin_stalker;
+  let f = palEntry[0], m = palEntry[1], M = palEntry[2];
+  s === "boss" && (l === "kala_raksasa" ? (f = 0x1b1513, m = 0xb45309, M = 0xf97316) : l === "baruna" ? (f = 0x0c344d, m = 0xeab308, M = 0x22d3ee) : l === "glacier_deity" ? (f = 0x1e3a5f, m = 0x93c5fd, M = 0xe0f2fe) : l === "garuda_sakti" ? (f = 0x5c1916, m = 0xf59e0b, M = 0xfef08a) : l === "demon_guardian" ? (f = 2755092, m = 10033947, M = 16007006) : l === "twin_golem" ? c === "right" ? (f = 1977641, m = 1096065, M = 3462041) : (f = 3875353, m = 14251782, M = 16096779) : l === "serpent_demon" ? (f = 1189408, m = 8266446, M = 1096065) : l === "forest_giant" ? (f = 2694420, m = 1467700, M = 4906624) : l === "demon_dragon" ? (f = 2360588, m = 12131356, M = 16498468) : l === "ice_yeti" ? (f = 1981023, m = 9684477, M = 3718648) : l === "frost_queen" ? (f = 1973067, m = 6809849, M = 12248829) : l === "ice_wyrm" ? (f = 805486, m = 3718648, M = 14742270) : l === "aether_valkyrie" ? (f = 3868516, m = 15381256, M = 15235577) : l === "sky_architect" ? (f = 1973067, m = 16498468, M = 12616956) : (f = 0x291d2e, m = 0xd97706, M = 0xfbbf24));
   let _sentStoneTex = getCarvedStoneTexture(4), _sentGoldTex = getGoldMetalTexture(4), _sentArmorTex = getArmorPlateTexture(4), _sentScaleTex = getDragonScaleTexture(4);
-  let w = new qe({ color: f, map: s === "juggernaut" ? _sentArmorTex : l === "demon_dragon" || l === "serpent_demon" || l === "ice_wyrm" ? _sentScaleTex : _sentStoneTex, roughness: s === "storm_wisp" || l === "frost_queen" || l === "ice_wyrm" ? 0.34 : s === "juggernaut" ? 0.42 : 0.64, metalness: s === "juggernaut" || l === "aether_valkyrie" || l === "sky_architect" ? 0.68 : 0.42, flatShading: true });
-  let x = new qe({ color: m, map: s === "juggernaut" ? _sentArmorTex : _sentGoldTex, roughness: s === "sentinel" || l === "forest_giant" || l === "twin_golem" ? 0.42 : 0.3, metalness: s === "sentinel" || l === "forest_giant" ? 0.62 : 0.76, flatShading: true });
+  let wraithMat = s === "ghost_wraith" ? new qe({ color: 0x312e81, emissive: 0x0d9488, emissiveIntensity: 0.62, roughness: 0.35, metalness: 0.15, transparent: true, opacity: 0.86, flatShading: true, side: la })
+    : s === "abyss_jelly" ? new qe({ color: 0xa21caf, emissive: 0xf472b6, emissiveIntensity: 0.55, roughness: 0.24, metalness: 0.12, transparent: true, opacity: 0.84, flatShading: true, side: la })
+    : null;
+  let w = wraithMat || new qe({ color: f, map: s === "juggernaut" || s === "magma_beetle" || s === "frost_crawler" || s === "coral_golem" || s === "glacier_brute" || s === "cloud_warden" || l === "kala_raksasa" || l === "baruna" ? _sentArmorTex : s === "golem_kawah" ? _sentStoneTex : s === "fighter_fish" || s === "ruin_stalker" || s === "sky_seraph" || s === "mist_stalker" || s === "reef_lancer" || s === "tempest_hawk" || s === "ember_imp" || l === "demon_dragon" || l === "serpent_demon" || l === "ice_wyrm" || l === "garuda_sakti" ? _sentScaleTex : _sentStoneTex, roughness: s === "fighter_fish" || s === "storm_wisp" || s === "sky_seraph" || s === "blizzard_wisp" || s === "tempest_hawk" || l === "frost_queen" || l === "ice_wyrm" || l === "glacier_deity" ? 0.3 : s === "golem_kawah" ? 0.82 : s === "juggernaut" || s === "magma_beetle" || s === "frost_crawler" || s === "coral_golem" || s === "glacier_brute" || s === "cloud_warden" ? 0.42 : 0.64, metalness: s === "juggernaut" || s === "fighter_fish" || s === "sky_seraph" || s === "reef_lancer" || s === "cloud_warden" || s === "tempest_hawk" || l === "aether_valkyrie" || l === "sky_architect" || l === "baruna" || l === "garuda_sakti" ? 0.66 : s === "golem_kawah" ? 0.24 : 0.42, flatShading: true });
+  let x = new qe({ color: m, map: s === "juggernaut" || s === "magma_beetle" || s === "coral_golem" || s === "glacier_brute" ? _sentArmorTex : s === "golem_kawah" ? _sentStoneTex : _sentGoldTex, roughness: s === "sentinel" || s === "spore_shaman" || s === "golem_kawah" || l === "forest_giant" || l === "twin_golem" ? 0.54 : 0.28, metalness: s === "sentinel" || s === "spore_shaman" || s === "golem_kawah" || l === "forest_giant" ? 0.38 : 0.76, flatShading: true });
   let stoneShardMat = new qe({ color: 0x475569, map: _sentStoneTex, roughness: 0.76, metalness: 0.22, flatShading: true });
   let d = new qe({ color: M, emissive: M, emissiveIntensity: 1.75, roughness: 0.16, metalness: 0.18, flatShading: true });
   let ringGlowMat = new sa({ color: M, transparent: true, opacity: 0.52, side: la, depthWrite: false, blending: pm });
@@ -476,7 +583,733 @@ function NL(t, e, a, n, i = false, o = 4, s = i ? "boss" : "sentinel", l = "stan
     }
   };
   let S, E, C, A, b, _, N, k, V = s === "boss" && l !== "standard", te = s === "pyromancer" ? 1.48 : 1.42, q = 0.44, H = i ? 2.85 : 2.58;
-  if (s === "pyromancer") {
+  if (s === "fighter_fish") {
+    // Ikan Petarung: sleek crimson-gold armored predator fish with razor dorsal fin, twin pectoral blades, and sweeping tail
+    let fishHull = new T(sh.fishBody, w);
+    fishHull.rotation.x = Math.PI / 2;
+    fishHull.scale.set(0.95, 1.05, 1.24);
+    fishHull.position.set(0, 1.18, 0.04);
+    fishHull.castShadow = !n;
+    p.add(fishHull);
+    let snout = new T(sh.fishSnout, x);
+    snout.rotation.x = Math.PI / 2;
+    snout.position.set(0, 1.18, 0.92);
+    snout.castShadow = !n;
+    p.add(snout);
+    let dorsal = new T(sh.fishDorsal, x);
+    dorsal.position.set(0, 1.76, -0.02);
+    dorsal.rotation.x = -0.34;
+    p.add(dorsal);
+    let dorsalGlow = new T(sh.shardRune, d);
+    dorsalGlow.scale.set(1.1, 2.2, 2.4);
+    dorsalGlow.position.set(0, 1.88, -0.08);
+    dorsalGlow.rotation.x = -0.34;
+    p.add(dorsalGlow);
+    // Articulated pectoral razor fins (wingLeftPivot / wingRightPivot)
+    S = new Ne();
+    S.position.set(-0.36, 1.12, 0.22);
+    let finL = new T(sh.fishFin, x);
+    finL.position.set(-0.32, -0.04, -0.1);
+    finL.rotation.set(0.18, 0.35, -0.25);
+    S.add(finL);
+    E = new Ne();
+    E.position.set(0.36, 1.12, 0.22);
+    let finR = new T(sh.fishFin, x);
+    finR.position.set(0.32, -0.04, -0.1);
+    finR.rotation.set(0.18, -0.35, 0.25);
+    E.add(finR);
+    p.add(S, E);
+    // Articulated tail fin (tailPivot)
+    C = new Ne();
+    C.position.set(0, 1.18, -0.66);
+    let tailTop = new T(sh.fishTail, x);
+    tailTop.rotation.x = -Math.PI / 2.2;
+    tailTop.scale.set(0.28, 1.15, 1.15);
+    tailTop.position.set(0, 0.16, -0.44);
+    let tailBot = new T(sh.fishTail, w);
+    tailBot.rotation.x = -Math.PI / 1.8;
+    tailBot.scale.set(0.24, 0.9, 0.9);
+    tailBot.position.set(0, -0.18, -0.38);
+    C.add(tailTop, tailBot);
+    p.add(C);
+    // Glowing hunter eyes
+    let eyeL = new T(sh.fishEye, d);
+    eyeL.position.set(-0.22, 1.28, 0.62);
+    let eyeR = new T(sh.fishEye, d);
+    eyeR.position.set(0.22, 1.28, 0.62);
+    p.add(eyeL, eyeR);
+    te = 1.24; q = 0.72; H = 2.38;
+  } else if (s === "ghost_wraith") {
+    // Hantu: floating translucent spectral shroud with ragged tails, bright skull mask, hood horns, and spirit wisps
+    let shroud = new T(sh.wraithShroud, w);
+    shroud.position.set(0, 1.46, 0);
+    shroud.castShadow = !n;
+    p.add(shroud);
+    let skirt = new T(sh.wraithSkirt, w);
+    skirt.position.set(0, 0.56, 0);
+    p.add(skirt);
+    let skullMat = new qe({ color: 0xe0f2fe, emissive: 0x2dd4bf, emissiveIntensity: 0.45, roughness: 0.32, metalness: 0.1, flatShading: true });
+    let skull = new T(sh.wraithSkull, skullMat);
+    skull.scale.set(0.86, 1.08, 0.92);
+    skull.position.set(0, 1.98, 0.12);
+    p.add(skull);
+    let hornL = new T(sh.wraithHorn, x);
+    hornL.position.set(-0.26, 2.32, -0.02);
+    hornL.rotation.z = 0.42;
+    let hornR = new T(sh.wraithHorn, x);
+    hornR.position.set(0.26, 2.32, -0.02);
+    hornR.rotation.z = -0.42;
+    p.add(hornL, hornR);
+    // Spectral floating claws (armLeftPivot / armRightPivot)
+    A = new Ne();
+    A.position.set(-0.52, 1.56, 0.12);
+    let clawL = new T(sh.wraithHorn, x);
+    clawL.rotation.x = Math.PI / 2.2;
+    clawL.scale.set(1.1, 1.25, 1.1);
+    A.add(clawL);
+    b = new Ne();
+    b.position.set(0.52, 1.56, 0.12);
+    let clawR = new T(sh.wraithHorn, x);
+    clawR.rotation.x = Math.PI / 2.2;
+    clawR.scale.set(1.1, 1.25, 1.1);
+    b.add(clawR);
+    p.add(A, b);
+    // Orbiting spirit wisps
+    for (let wi0 = 0; wi0 < 3; wi0++) {
+      let ang = wi0 / 3 * Math.PI * 2;
+      let wp = new Ne();
+      wp.position.set(Math.cos(ang) * 0.92, 0.15 + (wi0 % 2) * 0.22, Math.sin(ang) * 0.92);
+      wp.add(new T(sh.wraithWisp, d));
+      wp.userData.baseY = wp.position.y;
+      wp.userData.phase = wi0 * 2.1;
+      g.add(wp);
+      orbitShards.push(wp);
+    }
+    te = 1.94; q = 0.36; H = 2.75;
+  } else if (s === "ruin_stalker") {
+    // Pencakar Reruntuhan: hunched obsidian beast-construct with golden spine spikes, twin rune-fangs, and articulated claw blades
+    let torso = new T(sh.stalkerTorso, w);
+    torso.position.set(0, 0.88, -0.02);
+    torso.rotation.x = 0.18;
+    torso.castShadow = !n;
+    p.add(torso);
+    let head = new T(sh.stalkerHead, x);
+    head.rotation.x = Math.PI / 2 + 0.18;
+    head.position.set(0, 1.02, 0.72);
+    p.add(head);
+    for (let sp = 0; sp < 3; sp++) {
+      let spk = new T(sh.crestSpike, sp === 1 ? d : x);
+      spk.scale.set(0.75, 0.9, 0.75);
+      spk.position.set(0, 1.24 - sp * 0.08, 0.22 - sp * 0.34);
+      spk.rotation.x = -0.45;
+      p.add(spk);
+    }
+    A = new Ne();
+    A.position.set(-0.44, 0.86, 0.34);
+    let bladeL = new T(sh.stalkerBlade, d);
+    bladeL.position.set(-0.08, -0.18, 0.32);
+    bladeL.rotation.x = 0.24;
+    A.add(bladeL);
+    b = new Ne();
+    b.position.set(0.44, 0.86, 0.34);
+    let bladeR = new T(sh.stalkerBlade, d);
+    bladeR.position.set(0.08, -0.18, 0.32);
+    bladeR.rotation.x = 0.24;
+    b.add(bladeR);
+    _ = new Ne();
+    _.position.set(-0.32, 0.56, -0.34);
+    let legL = new T(sh.stalkerLeg, x);
+    legL.position.y = -0.26;
+    _.add(legL);
+    N = new Ne();
+    N.position.set(0.32, 0.56, -0.34);
+    let legR = new T(sh.stalkerLeg, x);
+    legR.position.y = -0.26;
+    N.add(legR);
+    p.add(A, b, _, N);
+    let eyeL = new T(sh.fishEye, d);
+    eyeL.position.set(-0.16, 1.08, 0.78);
+    let eyeR = new T(sh.fishEye, d);
+    eyeR.position.set(0.16, 1.08, 0.78);
+    p.add(eyeL, eyeR);
+    te = 1.08; q = 0.68; H = 2.18;
+  } else if (s === "magma_beetle") {
+    // Kumbang Magma: heavy armored obsidian carapace with blazing molten core dome, horned mandibles & volcanic legs
+    let shell = new T(sh.beetleShell, w);
+    shell.scale.set(1.12, 0.78, 1.32);
+    shell.position.set(0, 0.82, -0.05);
+    shell.castShadow = !n;
+    p.add(shell);
+    let magmaCore = new T(sh.beetleCore, d);
+    magmaCore.scale.set(1.25, 0.85, 1.45);
+    magmaCore.position.set(0, 1.18, -0.08);
+    p.add(magmaCore);
+    let rim = new T(sh.orbitTorus, x);
+    rim.rotation.x = Math.PI / 2;
+    rim.scale.set(0.76, 0.92, 0.76);
+    rim.position.set(0, 0.74, -0.05);
+    p.add(rim);
+    A = new Ne();
+    A.position.set(-0.34, 0.66, 0.66);
+    let mandL = new T(sh.beetleMandible, x);
+    mandL.rotation.set(Math.PI / 2.2, 0, -0.32);
+    mandL.position.set(-0.08, 0, 0.24);
+    A.add(mandL);
+    b = new Ne();
+    b.position.set(0.34, 0.66, 0.66);
+    let mandR = new T(sh.beetleMandible, x);
+    mandR.rotation.set(Math.PI / 2.2, 0, 0.32);
+    mandR.position.set(0.08, 0, 0.24);
+    b.add(mandR);
+    _ = new Ne();
+    _.position.set(-0.56, 0.48, 0.02);
+    let bLegL = new T(sh.stalkerLeg, w);
+    bLegL.position.set(-0.08, -0.22, 0);
+    bLegL.rotation.z = 0.28;
+    _.add(bLegL);
+    N = new Ne();
+    N.position.set(0.56, 0.48, 0.02);
+    let bLegR = new T(sh.stalkerLeg, w);
+    bLegR.position.set(0.08, -0.22, 0);
+    bLegR.rotation.z = -0.28;
+    N.add(bLegR);
+    p.add(A, b, _, N);
+    te = 0.92; q = 0.74; H = 2.15;
+  } else if (s === "frost_crawler") {
+    // Kala Es Purba: deep-indigo frost scorpion with amber crystal spires, articulated ice pincers & glowing stinger tail
+    let body = new T(sh.crawlerBody, w);
+    body.scale.set(1.12, 0.92, 1.35);
+    body.position.set(0, 0.66, 0);
+    body.castShadow = !n;
+    p.add(body);
+    let spireL = new T(sh.crawlerSpire, x);
+    spireL.position.set(-0.26, 1.18, -0.05);
+    spireL.rotation.z = 0.28;
+    let spireR = new T(sh.crawlerSpire, x);
+    spireR.position.set(0.26, 1.18, -0.05);
+    spireR.rotation.z = -0.28;
+    p.add(spireL, spireR);
+    A = new Ne();
+    A.position.set(-0.52, 0.72, 0.48);
+    let pincL = new T(sh.beetleMandible, x);
+    pincL.rotation.set(Math.PI / 2, 0, -0.24);
+    pincL.scale.set(1.25, 1.15, 1.25);
+    pincL.position.set(-0.1, 0, 0.34);
+    A.add(pincL);
+    b = new Ne();
+    b.position.set(0.52, 0.72, 0.48);
+    let pincR = new T(sh.beetleMandible, x);
+    pincR.rotation.set(Math.PI / 2, 0, 0.24);
+    pincR.scale.set(1.25, 1.15, 1.25);
+    pincR.position.set(0.1, 0, 0.34);
+    b.add(pincR);
+    C = new Ne();
+    C.position.set(0, 0.84, -0.54);
+    let tSeg = new T(sh.crawlerTailSeg, w);
+    tSeg.rotation.x = 0.75;
+    tSeg.position.set(0, 0.34, -0.24);
+    let sting = new T(sh.crawlerSpire, d);
+    sting.rotation.x = Math.PI / 2.2;
+    sting.scale.set(0.95, 0.85, 0.95);
+    sting.position.set(0, 0.78, -0.05);
+    C.add(tSeg, sting);
+    p.add(A, b, C);
+    let eyeL = new T(sh.fishEye, d);
+    eyeL.position.set(-0.18, 0.78, 0.68);
+    let eyeR = new T(sh.fishEye, d);
+    eyeR.position.set(0.18, 0.78, 0.68);
+    p.add(eyeL, eyeR);
+    te = 0.88; q = 0.68; H = 2.25;
+  } else if (s === "sky_seraph") {
+    // Sentinel Sayap Aether: crimson-gold winged celestial guardian with radiant halo and spear lance
+    let torso = new T(sh.seraphTorso, w);
+    torso.position.set(0, 1.52, 0);
+    torso.castShadow = !n;
+    p.add(torso);
+    let helm = new T(sh.wraithSkull, x);
+    helm.scale.set(0.76, 0.95, 0.76);
+    helm.position.set(0, 2.28, 0.04);
+    let halo = new T(sh.seraphHalo, d);
+    halo.position.set(0, 2.52, -0.14);
+    halo.rotation.x = 0.35;
+    p.add(helm, halo);
+    S = new Ne();
+    S.position.set(-0.28, 1.78, -0.16);
+    let wL1 = new T(sh.seraphWing, x);
+    wL1.position.set(-0.56, 0.16, -0.08);
+    wL1.rotation.set(0.15, 0.3, 0.32);
+    let wL2 = new T(sh.seraphWing, d);
+    wL2.scale.set(0.72, 0.7, 0.8);
+    wL2.position.set(-0.46, -0.18, -0.1);
+    wL2.rotation.set(0.15, 0.25, -0.18);
+    S.add(wL1, wL2);
+    E = new Ne();
+    E.position.set(0.28, 1.78, -0.16);
+    let wR1 = new T(sh.seraphWing, x);
+    wR1.position.set(0.56, 0.16, -0.08);
+    wR1.rotation.set(0.15, -0.3, -0.32);
+    let wR2 = new T(sh.seraphWing, d);
+    wR2.scale.set(0.72, 0.7, 0.8);
+    wR2.position.set(0.46, -0.18, -0.1);
+    wR2.rotation.set(0.15, -0.25, 0.18);
+    E.add(wR1, wR2);
+    b = new Ne();
+    b.position.set(0.44, 1.56, 0.18);
+    let spear = new T(sh.seraphSpear, d);
+    spear.rotation.x = Math.PI / 2;
+    spear.position.set(0, 0, 0.56);
+    b.add(spear);
+    p.add(S, E, b);
+    te = 1.88; q = 0.42; H = 2.95;
+  } else if (s === "mist_stalker") {
+    // Ch.2 Mist Forest: Pengintai Kabut — sleek emerald mantis-beast with twin curved toxic scythes & glowing antler crests
+    let torso = new T(sh.stalkerTorso, w);
+    torso.scale.set(0.84, 1.02, 1.24);
+    torso.position.set(0, 0.96, -0.04);
+    torso.rotation.x = 0.24;
+    torso.castShadow = !n;
+    p.add(torso);
+    let head = new T(sh.stalkerHead, x);
+    head.rotation.x = Math.PI / 2 + 0.14;
+    head.position.set(0, 1.22, 0.72);
+    let antL = new T(sh.wraithHorn, d);
+    antL.position.set(-0.22, 1.54, 0.54);
+    antL.rotation.set(-0.35, 0, 0.36);
+    let antR = new T(sh.wraithHorn, d);
+    antR.position.set(0.22, 1.54, 0.54);
+    antR.rotation.set(-0.35, 0, -0.36);
+    p.add(head, antL, antR);
+    A = new Ne();
+    A.position.set(-0.42, 0.96, 0.34);
+    let scyL = new T(sh.stalkerBlade, d);
+    scyL.scale.set(1.1, 1.25, 1.22);
+    scyL.position.set(-0.1, -0.18, 0.42);
+    scyL.rotation.set(0.32, 0.2, 0);
+    A.add(scyL);
+    b = new Ne();
+    b.position.set(0.42, 0.96, 0.34);
+    let scyR = new T(sh.stalkerBlade, d);
+    scyR.scale.set(1.1, 1.25, 1.22);
+    scyR.position.set(0.1, -0.18, 0.42);
+    scyR.rotation.set(0.32, -0.2, 0);
+    b.add(scyR);
+    _ = new Ne();
+    _.position.set(-0.34, 0.62, -0.34);
+    let mLegL = new T(sh.stalkerLeg, x);
+    mLegL.position.y = -0.3;
+    _.add(mLegL);
+    N = new Ne();
+    N.position.set(0.34, 0.62, -0.34);
+    let mLegR = new T(sh.stalkerLeg, x);
+    mLegR.position.y = -0.3;
+    N.add(mLegR);
+    p.add(A, b, _, N);
+    te = 1.22; q = 0.72; H = 2.3;
+  } else if (s === "spore_shaman") {
+    // Ch.2 Mist Forest: Dukun Spora — floating misty lantern-shaman with wide bioluminescent spore-cap & orbiting pods
+    let robe = new T(sh.pyroBody, w);
+    robe.scale.set(0.86, 1.02, 0.86);
+    robe.position.set(0, 1.18, 0);
+    robe.castShadow = !n;
+    p.add(robe);
+    let cap = new T(sh.sporeCapGeo, x);
+    cap.position.set(0, 2.08, 0);
+    cap.castShadow = !n;
+    let capGlow = new T(sh.orbitGlowRing, ringGlowMat);
+    capGlow.rotation.x = Math.PI / 2;
+    capGlow.scale.setScalar(0.84);
+    capGlow.position.set(0, 1.88, 0);
+    p.add(cap, capGlow);
+    b = new Ne();
+    b.position.set(0.54, 1.32, 0.24);
+    let staff = new T(sh.seraphSpear, x);
+    staff.scale.set(1.2, 0.88, 1.2);
+    let lantern = new T(sh.sporePodGeo, d);
+    lantern.position.set(0, 0.82, 0);
+    b.add(staff, lantern);
+    p.add(b);
+    for (let sp0 = 0; sp0 < 3; sp0++) {
+      let ang = sp0 / 3 * Math.PI * 2;
+      let spPivot = new Ne();
+      spPivot.position.set(Math.cos(ang) * 0.96, 0.18 + (sp0 % 2) * 0.16, Math.sin(ang) * 0.96);
+      spPivot.add(new T(sh.sporePodGeo, d));
+      spPivot.userData.baseY = spPivot.position.y;
+      spPivot.userData.phase = sp0 * 2.05;
+      g.add(spPivot);
+      orbitShards.push(spPivot);
+    }
+    te = 1.62; q = 0.42; H = 2.68;
+  } else if (s === "ember_imp") {
+    // Ch.2 Agile Volcanic Mob: Imp Bara — compact crouching fire-fiend with blazing flame crest, curved ember horns, leaping legs & cinder blades
+    let torso = new T(sh.impTorsoGeo, w);
+    torso.position.set(0, 0.96, 0.05);
+    torso.rotation.x = 0.28;
+    torso.castShadow = !n;
+    let chestEmber = new T(sh.beetleCore, d);
+    chestEmber.scale.set(0.85, 0.95, 0.65);
+    chestEmber.position.set(0, 1.0, 0.28);
+    let head = new T(sh.golemHeadGeo, w);
+    head.scale.set(0.76, 0.72, 0.84);
+    head.position.set(0, 1.48, 0.2);
+    let flameCrest = new T(sh.impCrestGeo, d);
+    flameCrest.position.set(0, 1.88, 0.06);
+    flameCrest.rotation.x = -0.35;
+    let hornL = new T(sh.impHornGeo, x);
+    hornL.position.set(-0.24, 1.76, 0.24);
+    hornL.rotation.set(0.28, 0, 0.54);
+    let hornR = new T(sh.impHornGeo, x);
+    hornR.position.set(0.24, 1.76, 0.24);
+    hornR.rotation.set(0.28, 0, -0.54);
+    p.add(torso, chestEmber, head, flameCrest, hornL, hornR);
+    // Compact ember wing-fins on shoulders
+    S = new Ne();
+    S.position.set(-0.28, 1.24, -0.14);
+    let iWingL = new T(sh.impWingGeo, d);
+    iWingL.position.set(-0.28, 0.12, -0.06);
+    iWingL.rotation.set(0.24, 0.34, 0.42);
+    S.add(iWingL);
+    E = new Ne();
+    E.position.set(0.28, 1.24, -0.14);
+    let iWingR = new T(sh.impWingGeo, d);
+    iWingR.position.set(0.28, 0.12, -0.06);
+    iWingR.rotation.set(0.24, -0.34, -0.42);
+    E.add(iWingR);
+    // Spiked volcanic tail
+    C = new Ne();
+    C.position.set(0, 0.68, -0.22);
+    let iTail = new T(sh.impTailGeo, x);
+    iTail.rotation.x = Math.PI + 0.55;
+    iTail.position.set(0, -0.12, -0.32);
+    let tailTip = new T(sh.sporePodGeo, d);
+    tailTip.position.set(0, -0.24, -0.66);
+    C.add(iTail, tailTip);
+    // Clawed cinder daggers
+    A = new Ne();
+    A.position.set(-0.42, 1.06, 0.24);
+    let bladeL = new T(sh.stalkerBlade, d);
+    bladeL.scale.set(0.88, 0.85, 0.88);
+    A.add(bladeL);
+    b = new Ne();
+    b.position.set(0.42, 1.06, 0.24);
+    let bladeR = new T(sh.stalkerBlade, d);
+    bladeR.scale.set(0.88, 0.85, 0.88);
+    b.add(bladeR);
+    // Articulated springy leaping legs
+    _ = new Ne();
+    _.position.set(-0.22, 0.62, -0.02);
+    let legL = new T(sh.impLegGeo, x);
+    legL.position.set(0, -0.26, 0.06);
+    legL.rotation.x = -0.24;
+    _.add(legL);
+    N = new Ne();
+    N.position.set(0.22, 0.62, -0.02);
+    let legR = new T(sh.impLegGeo, x);
+    legR.position.set(0, -0.26, 0.06);
+    legR.rotation.x = -0.24;
+    N.add(legR);
+    p.add(S, E, C, A, b, _, N);
+    te = 1.48; q = 0.42; H = 2.38;
+  } else if (s === "golem_kawah") {
+    // Ch.2 Tank Volcanic Mob: Golem Kawah — broad-shouldered dark basalt giant with glowing orange magma cracks & boulder slam fists
+    let torso = new T(sh.golemTorsoGeo, w);
+    torso.position.set(0, 1.48, 0);
+    torso.castShadow = !n;
+    // Glowing orange magma cracks across basalt chest & back
+    let chestCrackA = new T(sh.golemCrackGeo, d);
+    chestCrackA.position.set(-0.18, 1.56, 0.62);
+    chestCrackA.rotation.z = 0.42;
+    let chestCrackB = new T(sh.golemCrackGeo, d);
+    chestCrackB.position.set(0.18, 1.46, 0.62);
+    chestCrackB.rotation.z = -0.38;
+    let backCrack = new T(sh.golemCrackGeo, d);
+    backCrack.position.set(0, 1.52, -0.62);
+    backCrack.rotation.z = 0.18;
+    let coreGlow = new T(sh.beetleCore, d);
+    coreGlow.scale.set(1.25, 1.15, 0.72);
+    coreGlow.position.set(0, 1.52, 0.58);
+    // Broad volcanic basalt shoulders with orange fissure crests
+    let shL = new T(sh.golemShoulderGeo, w);
+    shL.scale.set(1.22, 0.96, 1.06);
+    shL.position.set(-0.98, 2.02, 0.02);
+    shL.castShadow = !n;
+    let shR = new T(sh.golemShoulderGeo, w);
+    shR.scale.set(1.22, 0.96, 1.06);
+    shR.position.set(0.98, 2.02, 0.02);
+    shR.castShadow = !n;
+    let shVeinL = new T(sh.impCrestGeo, d);
+    shVeinL.scale.set(0.75, 0.85, 0.75);
+    shVeinL.position.set(-1.12, 2.34, 0.06);
+    shVeinL.rotation.z = 0.45;
+    let shVeinR = new T(sh.impCrestGeo, d);
+    shVeinR.scale.set(0.75, 0.85, 0.75);
+    shVeinR.position.set(1.12, 2.34, 0.06);
+    shVeinR.rotation.z = -0.45;
+    // Recessed volcanic boulder head
+    let head = new T(sh.golemHeadGeo, x);
+    head.position.set(0, 2.28, 0.12);
+    let brow = new T(sh.golemCrackGeo, w);
+    brow.scale.set(2.4, 0.24, 1.4);
+    brow.position.set(0, 2.42, 0.34);
+    p.add(torso, chestCrackA, chestCrackB, backCrack, coreGlow, shL, shR, shVeinL, shVeinR, head, brow);
+    // Massive cracked-magma boulder slam arms
+    A = new Ne();
+    A.position.set(-1.08, 1.72, 0.08);
+    let armL = new T(sh.golemLegGeo, w);
+    armL.scale.set(1.18, 1.05, 1.18);
+    armL.position.set(-0.08, -0.42, 0.06);
+    let fistL = new T(sh.golemFistGeo, w);
+    fistL.scale.set(1.16, 1.08, 1.16);
+    fistL.position.set(-0.1, -0.96, 0.14);
+    let fistGlowL = new T(sh.beetleCore, d);
+    fistGlowL.position.set(-0.1, -0.98, 0.32);
+    A.add(armL, fistL, fistGlowL);
+    b = new Ne();
+    b.position.set(1.08, 1.72, 0.08);
+    let armR = new T(sh.golemLegGeo, w);
+    armR.scale.set(1.18, 1.05, 1.18);
+    armR.position.set(0.08, -0.42, 0.06);
+    let fistR = new T(sh.golemFistGeo, w);
+    fistR.scale.set(1.16, 1.08, 1.16);
+    fistR.position.set(0.1, -0.96, 0.14);
+    let fistGlowR = new T(sh.beetleCore, d);
+    fistGlowR.position.set(0.1, -0.98, 0.32);
+    b.add(armR, fistR, fistGlowR);
+    // Heavy basalt pillar legs
+    _ = new Ne();
+    _.position.set(-0.42, 0.82, 0);
+    let gLegL = new T(sh.golemLegGeo, x);
+    gLegL.position.y = -0.38;
+    _.add(gLegL);
+    N = new Ne();
+    N.position.set(0.42, 0.82, 0);
+    let gLegR = new T(sh.golemLegGeo, x);
+    gLegR.position.y = -0.38;
+    N.add(gLegR);
+    p.add(A, b, _, N);
+    te = 2.28; q = 0.44; H = 3.05;
+  } else if (s === "reef_lancer") {
+    // Ch.3 Coral Reef: Tombak Karang — golden-coral armored aquatic warrior with fin crest & blazing hydro-trident
+    let torso = new T(sh.seraphTorso, w);
+    torso.scale.set(1.15, 1.08, 1.05);
+    torso.position.set(0, 1.38, 0);
+    torso.castShadow = !n;
+    let crest = new T(sh.fishDorsal, x);
+    crest.scale.set(1.1, 0.82, 0.72);
+    crest.position.set(0, 2.24, -0.04);
+    let finShL = new T(sh.fishFin, x);
+    finShL.position.set(-0.56, 1.68, 0);
+    finShL.rotation.z = 0.48;
+    let finShR = new T(sh.fishFin, x);
+    finShR.position.set(0.56, 1.68, 0);
+    finShR.rotation.z = -0.48;
+    p.add(torso, crest, finShL, finShR);
+    C = new Ne();
+    C.position.set(0, 0.72, -0.28);
+    let lTail = new T(sh.fishTail, x);
+    lTail.rotation.x = -Math.PI / 1.9;
+    lTail.scale.set(0.32, 1.05, 1.05);
+    lTail.position.set(0, -0.18, -0.35);
+    C.add(lTail);
+    b = new Ne();
+    b.position.set(0.52, 1.44, 0.22);
+    let lance = new T(sh.seraphSpear, d);
+    lance.rotation.x = Math.PI / 2;
+    lance.position.set(0, 0, 0.62);
+    let prongA = new T(sh.wraithHorn, x);
+    prongA.rotation.set(Math.PI / 2, 0, 0.32);
+    prongA.position.set(-0.18, 0, 1.35);
+    let prongB = new T(sh.wraithHorn, x);
+    prongB.rotation.set(Math.PI / 2, 0, -0.32);
+    prongB.position.set(0.18, 0, 1.35);
+    b.add(lance, prongA, prongB);
+    p.add(C, b);
+    te = 1.72; q = 0.42; H = 2.75;
+  } else if (s === "abyss_jelly") {
+    // Ch.3 Storm Vortex: Ubur-Ubur Badai — luminous neon-magenta/gold electric jellyfish with 4 plasma tentacles
+    let bell = new T(sh.jellyBellGeo, w);
+    bell.position.set(0, 1.64, 0);
+    bell.castShadow = !n;
+    let bellRim = new T(sh.orbitTorus, x);
+    bellRim.rotation.x = Math.PI / 2;
+    bellRim.scale.setScalar(0.66);
+    bellRim.position.set(0, 1.46, 0);
+    let nucleus = new T(sh.beetleCore, d);
+    nucleus.position.set(0, 1.62, 0);
+    p.add(bell, bellRim, nucleus);
+    for (let tj = 0; tj < 4; tj++) {
+      let ang = tj / 4 * Math.PI * 2 + 0.4;
+      let tent = new T(sh.jellyTentacleGeo, tj % 2 === 0 ? d : x);
+      tent.position.set(Math.cos(ang) * 0.34, 0.92, Math.sin(ang) * 0.34);
+      tent.rotation.z = Math.cos(ang) * 0.16;
+      tent.rotation.x = Math.sin(ang) * 0.16;
+      p.add(tent);
+    }
+    _addOrbitRingAndShards(0.95, 3, 1.02, Math.PI / 2.2);
+    te = 1.62; q = 0.56; H = 2.65;
+  } else if (s === "coral_golem") {
+    // Ch.3 Coral Reef: Golem Karang — heavy coral-armored crustacean tank with jagged reef spikes & massive pincer shields
+    let coreHull = new T(sh.juggerTorso, w);
+    coreHull.scale.set(1.06, 0.95, 1.08);
+    coreHull.position.set(0, 1.18, 0);
+    coreHull.castShadow = !n;
+    let reefPlate = new T(sh.coralPlateGeo, x);
+    reefPlate.scale.set(1.24, 0.78, 1.12);
+    reefPlate.position.set(0, 1.62, -0.14);
+    let spkL = new T(sh.coralSpikeGeo, d);
+    spkL.position.set(-0.48, 2.02, -0.1);
+    spkL.rotation.z = 0.38;
+    let spkR = new T(sh.coralSpikeGeo, d);
+    spkR.position.set(0.48, 2.02, -0.1);
+    spkR.rotation.z = -0.38;
+    p.add(coreHull, reefPlate, spkL, spkR);
+    A = new Ne();
+    A.position.set(-0.78, 1.12, 0.28);
+    let clawShL = new T(sh.juggerShoulder, x);
+    clawShL.scale.set(1.15, 1.05, 1.25);
+    A.add(clawShL);
+    b = new Ne();
+    b.position.set(0.78, 1.12, 0.28);
+    let clawShR = new T(sh.juggerShoulder, x);
+    clawShR.scale.set(1.15, 1.05, 1.25);
+    b.add(clawShR);
+    _ = new Ne();
+    _.position.set(-0.42, 0.56, 0);
+    _.add(new T(sh.stalkerLeg, w));
+    N = new Ne();
+    N.position.set(0.42, 0.56, 0);
+    N.add(new T(sh.stalkerLeg, w));
+    p.add(A, b, _, N);
+    te = 1.32; q = 0.62; H = 2.55;
+  } else if (s === "glacier_brute") {
+    // Ch.4 Frozen Peaks: Brute Gletser — towering dark-charcoal polar yeti-juggernaut with crimson-gold fur & heavy ice clubs
+    let torso = new T(sh.bruteTorsoGeo, w);
+    torso.position.set(0, 1.32, 0);
+    torso.castShadow = !n;
+    let brow = new T(sh.coralPlateGeo, x);
+    brow.scale.set(0.92, 0.72, 0.85);
+    brow.position.set(0, 2.08, 0.14);
+    let shL = new T(sh.juggerShoulder, x);
+    shL.position.set(-0.78, 1.66, 0.02);
+    shL.rotation.z = 0.26;
+    let shR = new T(sh.juggerShoulder, x);
+    shR.position.set(0.78, 1.66, 0.02);
+    shR.rotation.z = -0.26;
+    p.add(torso, brow, shL, shR);
+    A = new Ne();
+    A.position.set(-0.82, 1.38, 0.22);
+    let clubL = new T(sh.bruteClubGeo, d);
+    clubL.position.set(-0.08, -0.44, 0.24);
+    clubL.rotation.x = 0.45;
+    A.add(clubL);
+    b = new Ne();
+    b.position.set(0.82, 1.38, 0.22);
+    let clubR = new T(sh.bruteClubGeo, d);
+    clubR.position.set(0.08, -0.44, 0.24);
+    clubR.rotation.x = 0.45;
+    b.add(clubR);
+    _ = new Ne();
+    _.position.set(-0.4, 0.62, 0);
+    let gLegL = new T(sh.stalkerLeg, w);
+    gLegL.scale.set(1.4, 1.1, 1.4);
+    gLegL.position.y = -0.28;
+    _.add(gLegL);
+    N = new Ne();
+    N.position.set(0.4, 0.62, 0);
+    let gLegR = new T(sh.stalkerLeg, w);
+    gLegR.scale.set(1.4, 1.1, 1.4);
+    gLegR.position.y = -0.28;
+    N.add(gLegR);
+    p.add(A, b, _, N);
+    te = 1.68; q = 0.58; H = 2.72;
+  } else if (s === "blizzard_wisp") {
+    // Ch.4 Blizzard Ridge: Roh Badai Salju — dark obsidian-violet diamond prism with blazing magenta-gold aurora blades (high contrast vs snow)
+    let prism = new T(sh.prismBodyGeo, w);
+    prism.scale.set(0.88, 1.56, 0.88);
+    prism.position.set(0, 1.52, 0);
+    prism.castShadow = !n;
+    let bladeL = new T(sh.crawlerSpire, x);
+    bladeL.position.set(-0.68, 1.58, 0);
+    bladeL.rotation.z = 0.62;
+    let bladeR = new T(sh.crawlerSpire, x);
+    bladeR.position.set(0.68, 1.58, 0);
+    bladeR.rotation.z = -0.62;
+    p.add(prism, bladeL, bladeR);
+    _addOrbitRingAndShards(0.98, 4, 1.06, Math.PI / 2.4);
+    te = 1.54; q = 0.42; H = 2.68;
+  } else if (s === "cloud_warden") {
+    // Ch.5 Sky Gate: Penjaga Awan Berat — dark-indigo & gold winged sky-monolith tank with twin tower shields & solar core
+    let body = new T(sh.bruteTorsoGeo, w);
+    body.scale.set(0.92, 1.12, 0.92);
+    body.position.set(0, 1.44, 0);
+    body.castShadow = !n;
+    let crown = new T(sh.seraphHalo, d);
+    crown.position.set(0, 2.34, -0.06);
+    crown.rotation.x = 0.25;
+    p.add(body, crown);
+    A = new Ne();
+    A.position.set(-0.74, 1.42, 0.24);
+    let tShL = new T(sh.wardenShieldGeo, x);
+    tShL.rotation.y = 0.35;
+    A.add(tShL);
+    b = new Ne();
+    b.position.set(0.74, 1.42, 0.24);
+    let tShR = new T(sh.wardenShieldGeo, x);
+    tShR.rotation.y = -0.35;
+    b.add(tShR);
+    S = new Ne();
+    S.position.set(-0.42, 1.82, -0.22);
+    let cwL = new T(sh.seraphWing, x);
+    cwL.position.set(-0.56, 0.14, -0.06);
+    cwL.rotation.z = 0.34;
+    S.add(cwL);
+    E = new Ne();
+    E.position.set(0.42, 1.82, -0.22);
+    let cwR = new T(sh.seraphWing, x);
+    cwR.position.set(0.56, 0.14, -0.06);
+    cwR.rotation.z = -0.34;
+    E.add(cwR);
+    p.add(A, b, S, E);
+    _addOrbitRingAndShards(1.14, 4, 1.2, Math.PI / 2.2, true);
+    te = 1.56; q = 0.56; H = 2.86;
+  } else if (s === "tempest_hawk") {
+    // Ch.5 Sky Islands: Elang Badai Aether — crimson-obsidian diving celestial raptor with wide swept golden wings & beak
+    let hBody = new T(sh.hawkBodyGeo, w);
+    hBody.rotation.x = Math.PI / 2 - 0.18;
+    hBody.position.set(0, 1.46, 0);
+    hBody.castShadow = !n;
+    let beak = new T(sh.fishSnout, x);
+    beak.rotation.x = Math.PI / 2 + 0.16;
+    beak.scale.set(0.68, 0.85, 0.68);
+    beak.position.set(0, 1.54, 0.78);
+    p.add(hBody, beak);
+    S = new Ne();
+    S.position.set(-0.28, 1.54, 0.08);
+    let hwL = new T(sh.hawkWingGeo, x);
+    hwL.position.set(-0.58, 0.08, -0.08);
+    hwL.rotation.set(0.14, 0.28, 0.24);
+    let hwLGlow = new T(sh.stalkerBlade, d);
+    hwLGlow.rotation.y = Math.PI / 2;
+    hwLGlow.position.set(-0.72, 0.08, 0.12);
+    S.add(hwL, hwLGlow);
+    E = new Ne();
+    E.position.set(0.28, 1.54, 0.08);
+    let hwR = new T(sh.hawkWingGeo, x);
+    hwR.position.set(0.58, 0.08, -0.08);
+    hwR.rotation.set(0.14, -0.28, -0.24);
+    let hwRGlow = new T(sh.stalkerBlade, d);
+    hwRGlow.rotation.y = -Math.PI / 2;
+    hwRGlow.position.set(0.72, 0.08, 0.12);
+    E.add(hwR, hwRGlow);
+    C = new Ne();
+    C.position.set(0, 1.32, -0.62);
+    let hTail = new T(sh.fishTail, x);
+    hTail.rotation.x = -Math.PI / 2.2;
+    hTail.scale.set(0.95, 0.9, 0.32);
+    hTail.position.set(0, 0.04, -0.34);
+    C.add(hTail);
+    p.add(S, E, C);
+    te = 1.56; q = 0.66; H = 2.48;
+  } else if (s === "pyromancer") {
     let lowerPlinth = new T(sh.lowerPlinth, stoneShardMat);
     lowerPlinth.rotation.x = Math.PI;
     lowerPlinth.scale.set(0.82, 0.85, 0.82);
@@ -908,6 +1741,188 @@ function NL(t, e, a, n, i = false, o = 4, s = i ? "boss" : "sentinel", l = "stan
       return Pe;
     };
     S = Re(-1), E = Re(1), p.add(S, E), A = new Ne(), A.position.set(-0.92, 1.75, 0.25), A.add(new T(new Ma(0.28, 0), de)), b = new Ne(), b.position.set(0.92, 1.75, 0.25), b.add(new T(new Ma(0.28, 0), de)), p.add(A, b);
+  } else if (s === "boss" && l === "kala_raksasa") {
+    // Chapter 2 Lv.10 Boss: Kala Raksasa — Imposing volcanic crater titan with glowing ember crown, curved magma horns & basalt fissure armor
+    H = 3.85;
+    let bodyCore = new T(new kt(0.86, 0.98, 1.48, 7), w);
+    bodyCore.position.y = 1.64;
+    bodyCore.castShadow = !n;
+    // Glowing volcanic furnace core & diagonal basalt chest fissures
+    let magmaChest = new T(new Ma(0.48, 0), d);
+    magmaChest.scale.set(1.05, 1.15, 0.72);
+    magmaChest.position.set(0, 1.76, 0.68);
+    let fissureL = new T(new We(0.14, 0.95, 0.14), d);
+    fissureL.position.set(-0.34, 1.84, 0.74), fissureL.rotation.z = 0.48;
+    let fissureR = new T(new We(0.14, 0.95, 0.14), d);
+    fissureR.position.set(0.34, 1.84, 0.74), fissureR.rotation.z = -0.48;
+    let beltRing = new T(new ln(0.82, 0.12, 6, 12), x);
+    beltRing.rotation.x = Math.PI / 2, beltRing.position.y = 1.04;
+    // Broad spiked basalt volcanic pauldrons
+    let pauldL = new T(new En(0.58, 0), w);
+    pauldL.scale.set(1.25, 0.92, 1.05), pauldL.position.set(-1.12, 2.34, 0);
+    let pauldR = new T(new En(0.58, 0), w);
+    pauldR.scale.set(1.25, 0.92, 1.05), pauldR.position.set(1.12, 2.34, 0);
+    let spikeL = new T(new Ut(0.2, 0.92, 5), d);
+    spikeL.position.set(-1.32, 2.82, -0.02), spikeL.rotation.z = 0.42;
+    let spikeR = new T(new Ut(0.2, 0.92, 5), d);
+    spikeR.position.set(1.32, 2.82, -0.02), spikeR.rotation.z = -0.42;
+    // Towering volcanic skull-helm + Ember Crown + Twin Sweeping Curved Ember Horns
+    let head = new T(new En(0.5, 0), w);
+    head.position.set(0, 2.68, 0.1);
+    let crownHalo = new T(new ln(0.46, 0.08, 6, 14), d);
+    crownHalo.rotation.x = Math.PI / 2, crownHalo.position.set(0, 3.04, 0.08);
+    let crownCrest = new T(new Ut(0.2, 0.78, 5), d);
+    crownCrest.position.set(0, 3.38, 0.08);
+    let hornBaseL = new T(new Ut(0.2, 0.88, 5), x);
+    hornBaseL.position.set(-0.48, 3.08, 0.08), hornBaseL.rotation.set(-0.18, 0, 0.62);
+    let hornTipL = new T(new Ut(0.14, 0.76, 5), d);
+    hornTipL.position.set(-0.84, 3.54, 0.12), hornTipL.rotation.set(0.16, 0, 0.18);
+    let hornBaseR = new T(new Ut(0.2, 0.88, 5), x);
+    hornBaseR.position.set(0.48, 3.08, 0.08), hornBaseR.rotation.set(-0.18, 0, -0.62);
+    let hornTipR = new T(new Ut(0.14, 0.76, 5), d);
+    hornTipR.position.set(0.84, 3.54, 0.12), hornTipR.rotation.set(0.16, 0, -0.18);
+    let eyeL = new T(new We(0.18, 0.08, 0.08), d);
+    eyeL.position.set(-0.19, 2.7, 0.52);
+    let eyeR = eyeL.clone();
+    eyeR.position.x = 0.19;
+    let jawGlow = new T(new We(0.32, 0.1, 0.1), d);
+    jawGlow.position.set(0, 2.48, 0.48);
+    p.add(bodyCore, magmaChest, fissureL, fissureR, beltRing, pauldL, pauldR, spikeL, spikeR, head, crownHalo, crownCrest, hornBaseL, hornTipL, hornBaseR, hornTipR, eyeL, eyeR, jawGlow);
+    // Colossal articulated magma-gauntlet arms
+    A = new Ne(), A.position.set(-1.18, 2.16, 0.06);
+    let armL = new T(new We(0.52, 1.32, 0.52), w);
+    armL.position.y = -0.56;
+    let gauntletL = new T(new kt(0.36, 0.44, 0.48, 6), x);
+    gauntletL.position.y = -1.02;
+    let fistL = new T(new En(0.44, 0), d);
+    fistL.position.y = -1.32;
+    A.add(armL, gauntletL, fistL);
+    b = new Ne(), b.position.set(1.18, 2.16, 0.06);
+    let armR = new T(new We(0.52, 1.32, 0.52), w);
+    armR.position.y = -0.56;
+    let gauntletR = new T(new kt(0.36, 0.44, 0.48, 6), x);
+    gauntletR.position.y = -1.02;
+    let fistR = new T(new En(0.44, 0), d);
+    fistR.position.y = -1.32;
+    b.add(armR, gauntletR, fistR);
+    // Heavy volcanic obsidian pillar legs
+    _ = new Ne(), _.position.set(-0.48, 0.96, 0);
+    let legCoreL = new T(new kt(0.32, 0.38, 0.96, 6), w);
+    legCoreL.position.y = -0.46;
+    _.add(legCoreL);
+    N = new Ne(), N.position.set(0.48, 0.96, 0);
+    let legCoreR = new T(new kt(0.32, 0.38, 0.96, 6), w);
+    legCoreR.position.y = -0.46;
+    N.add(legCoreR);
+    p.add(A, b, _, N);
+    _addOrbitRingAndShards(1.48, 4, 1.56, Math.PI / 2.25, true);
+  } else if (s === "boss" && l === "baruna") {
+    // Chapter 3 Lv.10 Boss: Baruna — Sovereign of Coral Seas & Maelstrom
+    H = 3.45;
+    let torso = new T(new kt(0.56, 0.42, 1.38, 8), w);
+    torso.position.y = 1.68;
+    torso.castShadow = !n;
+    let lowerWave = new T(new Ut(0.76, 1.15, 8), d);
+    lowerWave.rotation.x = Math.PI;
+    lowerWave.position.y = 0.65;
+    let head = new T(new En(0.38, 0), w);
+    head.position.set(0, 2.58, 0.06);
+    let crown = new T(new ln(0.42, 0.07, 6, 14), x);
+    crown.rotation.x = Math.PI / 2, crown.position.set(0, 2.86, 0.04);
+    let pauldL = new T(new Ut(0.36, 0.65, 5), x);
+    pauldL.position.set(-0.68, 2.15, 0), pauldL.rotation.z = 0.72;
+    let pauldR = new T(new Ut(0.36, 0.65, 5), x);
+    pauldR.position.set(0.68, 2.15, 0), pauldR.rotation.z = -0.72;
+    p.add(torso, lowerWave, head, crown, pauldL, pauldR);
+    A = new Ne(), A.position.set(-0.82, 2.02, 0.1);
+    let orbL = new T(new Ma(0.26, 0), d);
+    orbL.position.y = -0.58;
+    A.add(new T(new kt(0.16, 0.18, 0.85, 6), w), orbL);
+    b = new Ne(), b.position.set(0.84, 2.02, 0.14);
+    let tridentShaft = new T(new kt(0.06, 0.07, 2.55, 6), x);
+    tridentShaft.position.set(0.08, 0.15, 0.25);
+    let prongC = new T(new Ut(0.12, 0.65, 4), d);
+    prongC.position.set(0.08, 1.65, 0.25);
+    let prongL = new T(new Ut(0.08, 0.45, 4), d);
+    prongL.position.set(-0.18, 1.48, 0.25), prongL.rotation.z = 0.34;
+    let prongR = new T(new Ut(0.08, 0.45, 4), d);
+    prongR.position.set(0.34, 1.48, 0.25), prongR.rotation.z = -0.34;
+    b.add(tridentShaft, prongC, prongL, prongR);
+    p.add(A, b);
+    _addOrbitRingAndShards(1.38, 5, 1.45, Math.PI / 2.4);
+  } else if (s === "boss" && l === "glacier_deity") {
+    // Chapter 4 Lv.10 Boss: Sang Hyang Gletser — Winged Crystalline Polar Deity
+    H = 3.65;
+    let iceCore = new T(new Ma(0.82, 0), w);
+    iceCore.scale.set(0.95, 1.55, 0.88);
+    iceCore.position.y = 1.85;
+    iceCore.castShadow = !n;
+    let innerCrystal = new T(new Ma(0.45, 0), d);
+    innerCrystal.position.set(0, 1.9, 0.46);
+    let helm = new T(new Ut(0.42, 0.92, 6), x);
+    helm.position.set(0, 3.05, 0.04);
+    let halo = new T(new ln(0.92, 0.07, 6, 18), d);
+    halo.position.set(0, 2.65, -0.25);
+    p.add(iceCore, innerCrystal, helm, halo);
+    let makeIceWing = (dir) => {
+      let wg = new Ne();
+      wg.position.set(dir * 0.56, 2.1, -0.18);
+      for (let kIdx = 0; kIdx < 3; kIdx++) {
+        let shard = new T(new Ut(0.22, 1.65 - kIdx * 0.26, 4), kIdx === 0 ? x : d);
+        shard.position.set(dir * (0.78 + kIdx * 0.2), 0.38 - kIdx * 0.36, -0.1);
+        shard.rotation.z = -dir * (1.05 + kIdx * 0.22);
+        wg.add(shard);
+      }
+      return wg;
+    };
+    S = makeIceWing(-1), E = makeIceWing(1);
+    A = new Ne(), A.position.set(-0.92, 1.75, 0.2);
+    A.add(new T(new Ma(0.3, 0), d));
+    b = new Ne(), b.position.set(0.92, 1.75, 0.2);
+    b.add(new T(new Ma(0.3, 0), d));
+    p.add(S, E, A, b);
+    _addOrbitRingAndShards(1.42, 6, 1.5, Math.PI / 2.3);
+  } else if (s === "boss" && l === "garuda_sakti") {
+    // Chapter 5 Lv.10 Final Boss: Garuda Sakti — Radiant Celestial Sky Sovereign
+    H = 3.8;
+    let chest = new T(new kt(0.66, 0.48, 1.42, 8), w);
+    chest.position.y = 1.78;
+    chest.castShadow = !n;
+    let sunBreastplate = new T(new Ma(0.46, 0), x);
+    sunBreastplate.position.set(0, 1.92, 0.52);
+    let head = new T(new En(0.42, 0), x);
+    head.position.set(0, 2.75, 0.14);
+    let beak = new T(new Ut(0.18, 0.58, 4), d);
+    beak.rotation.x = Math.PI / 2 + 0.18;
+    beak.position.set(0, 2.68, 0.58);
+    let crest = new T(new Ut(0.26, 0.85, 5), d);
+    crest.position.set(0, 3.24, -0.02), crest.rotation.x = -0.25;
+    let solarHalo = new T(new ln(1.18, 0.08, 6, 22), d);
+    solarHalo.position.set(0, 2.55, -0.28);
+    p.add(chest, sunBreastplate, head, beak, crest, solarHalo);
+    let makeGarudaWing = (dir) => {
+      let wg = new Ne();
+      wg.position.set(dir * 0.54, 2.12, -0.14);
+      for (let fIdx = 0; fIdx < 4; fIdx++) {
+        let feather = new T(new We(1.55 - fIdx * 0.18, 0.26, 0.1), fIdx % 2 === 0 ? x : d);
+        feather.position.set(dir * (0.88 + fIdx * 0.14), 0.42 - fIdx * 0.3, -0.06 * fIdx);
+        feather.rotation.z = dir * (0.28 - fIdx * 0.22);
+        wg.add(feather);
+      }
+      return wg;
+    };
+    S = makeGarudaWing(-1), E = makeGarudaWing(1);
+    C = new Ne(), C.position.set(0, 1.15, -0.45);
+    let tailPlume = new T(new Ut(0.45, 1.45, 5), x);
+    tailPlume.rotation.x = -Math.PI * 0.65;
+    tailPlume.position.set(0, -0.32, -0.48);
+    C.add(tailPlume);
+    A = new Ne(), A.position.set(-0.78, 1.85, 0.18);
+    A.add(new T(new Ut(0.18, 0.72, 4), x));
+    b = new Ne(), b.position.set(0.78, 1.85, 0.18);
+    b.add(new T(new Ut(0.18, 0.72, 4), x));
+    p.add(S, E, C, A, b);
+    _addOrbitRingAndShards(1.52, 6, 1.62, Math.PI / 2.25);
   } else {
     // Ancient Sentinel / Guardian (default & standard boss): layered floating obsidian body + shoulder crests + orbiting runic ring & shards
     let lowerPlinth = new T(sh.lowerPlinth, stoneShardMat);
@@ -987,6 +2002,15 @@ function NL(t, e, a, n, i = false, o = 4, s = i ? "boss" : "sentinel", l = "stan
   se.add(O);
   let z = new T(sh.hpFillGeo, new sa({ color: M, side: la }));
   z.position.z = 0.01, se.add(z), se.visible = i, u.add(se);
+  let poiseFillMesh = null, poiseFillMat = null;
+  if (i) {
+    let pBg = new T(sh.poiseBgGeo, sh.hpBgMat);
+    pBg.position.set(0, -0.13, 0);
+    poiseFillMat = new sa({ color: 0xfbbf24, side: la });
+    poiseFillMesh = new T(sh.poiseFillGeo, poiseFillMat);
+    poiseFillMesh.position.set(0, -0.13, 0.01);
+    se.add(pBg, poiseFillMesh);
+  }
   let Y = new T(sh.baseRingGeo, new sa({ color: M, transparent: true, opacity: i ? 0.62 : 0.38, side: la, depthWrite: false, blending: pm }));
   Y.rotation.x = -Math.PI / 2, Y.position.y = 0.06, u.add(Y);
   let flightShadowMat = i ? sh.contactShadowMatBoss : sh.contactShadowMatMob;
@@ -999,8 +2023,21 @@ function NL(t, e, a, n, i = false, o = 4, s = i ? "boss" : "sentinel", l = "stan
   let ieBorder = new T(sh.telegraphBorderGeo, sh.telegraphBorderMat);
   ieBorder.position.z = 0.015;
   ie.add(ieBorder);
-  let canFly = s === "boss" && (l === "demon_dragon" || l === "ice_wyrm");
-  return ie.rotation.x = -Math.PI / 2, ie.position.y = 0.11, ie.visible = false, u.add(ie), { root: u, body: p, pauldronRing: g, orbitRingMesh, orbitShards, coreEyeGroup, ringGlowMat, visorMat: d, coreMat: w, hpBarGroup: se, hpFillMesh: z, telegraphMesh: ie, telegraphMat: $, flightShadowMesh, flightShadowMat, archetype: s, bossVariant: l, baseCoreColor: f, baseVisorColor: M, wingLeftPivot: S, wingRightPivot: E, tailPivot: C, armLeftPivot: A, armRightPivot: b, legLeftPivot: _, legRightPivot: N, jawPivot: k, isBoss: i, canFly, flightState: "ground", flightY: 0, flightTimer: 6.2, orbitAngle: 0, swoopStartX: 0, swoopStartZ: 0, swoopTargetX: 0, swoopTargetZ: 0, swoopProgress: 0, enraged: false, strafeDir: Math.random() < 0.5 ? -1 : 1, hp: o, maxHp: o, defeated: false, respawnTimer: 0, hitFlashTimer: 0, knockVelX: 0, knockVelZ: 0, chargeVelX: 0, chargeVelZ: 0, chargeTimer: 0, homeX: t, homeZ: e, patrolAngle: a, stunTimer: 0, chillTimer: 0, attackCooldown: 0, skillCooldown: 1.6 + Math.random() * 1.6, castingTimer: 0, castingDuration: 0, pendingSkill: null, pendingTargetX: 0, pendingTargetZ: 0, skillCounter: 0, meleeWindupTimer: 0, meleeWindupDuration: i ? 0.4 : 0.34, pendingMelee: false };
+  // Directional ground telegraph strip for linear charges, lunges, breath, and spear volleys
+  let dirTelegraphGroup = new Ne();
+  let dirTelegraphMat = new sa({ color: i ? 0xf43f5e : M, transparent: true, opacity: 0.56, side: la, depthWrite: false, blending: pm });
+  let dirShaft = new T(sh.dirArrowShaftGeo, dirTelegraphMat);
+  dirShaft.rotation.x = -Math.PI / 2;
+  dirShaft.position.set(0, 0.12, 2.6);
+  let dirTip = new T(sh.dirArrowTipGeo, dirTelegraphMat);
+  dirTip.rotation.x = Math.PI / 2;
+  dirTip.position.set(0, 0.13, 5.15);
+  dirTelegraphGroup.add(dirShaft, dirTip);
+  dirTelegraphGroup.visible = false;
+  u.add(dirTelegraphGroup);
+  let canFly = s === "boss" && (l === "demon_dragon" || l === "ice_wyrm" || l === "glacier_deity" || l === "garuda_sakti");
+  let poiseMax = i ? Math.round(70 + o * 0.24) : (s === "golem_kawah" ? 44 : (s === "juggernaut" || s === "magma_beetle" || s === "coral_golem" || s === "glacier_brute" || s === "cloud_warden") ? 42 : 0);
+  return ie.rotation.x = -Math.PI / 2, ie.position.y = 0.11, ie.visible = false, u.add(ie), { root: u, body: p, pauldronRing: g, orbitRingMesh, orbitShards, coreEyeGroup, ringGlowMat, visorMat: d, coreMat: w, wraithMat, hpBarGroup: se, hpFillMesh: z, poiseFillMesh, poiseFillMat, telegraphMesh: ie, telegraphMat: $, dirTelegraphGroup, dirTelegraphMat, flightShadowMesh, flightShadowMat, archetype: s, bossVariant: l, baseCoreColor: f, baseVisorColor: M, wingLeftPivot: S, wingRightPivot: E, tailPivot: C, armLeftPivot: A, armRightPivot: b, legLeftPivot: _, legRightPivot: N, jawPivot: k, isBoss: i, canFly, flightState: "ground", flightY: 0, flightTimer: 6.2, orbitAngle: 0, swoopStartX: 0, swoopStartZ: 0, swoopTargetX: 0, swoopTargetZ: 0, swoopProgress: 0, enraged: false, strafeDir: Math.random() < 0.5 ? -1 : 1, hp: o, maxHp: o, poiseMax, poise: poiseMax, poiseBreakCooldown: 0, poiseRegenDelay: 0, hitFlinchTimer: 0, phaseTimer: 0, defeated: false, respawnTimer: 0, hitFlashTimer: 0, knockVelX: 0, knockVelZ: 0, chargeVelX: 0, chargeVelZ: 0, chargeTimer: 0, homeX: t, homeZ: e, patrolAngle: a, stunTimer: 0, chillTimer: 0, attackCooldown: 0, skillCooldown: 1.6 + Math.random() * 1.6, castingTimer: 0, castingDuration: 0, pendingSkill: null, pendingTargetX: 0, pendingTargetZ: 0, skillCounter: 0, meleeWindupTimer: 0, meleeWindupDuration: i ? 0.4 : 0.34, pendingMelee: false };
 }
 var _arrowShared = null;
 function UL(t) {
@@ -1161,18 +2198,27 @@ function createArenaSealCrystal(index, x, z, isSoftwareGl = false) {
   let crystal = new T(new Ma(0.52, 0), crystalMat);
   crystal.scale.set(0.85, 1.48, 0.85);
   crystal.position.y = 3.25;
+  // Chapter 2 Crater Valve wheel (reused on pooled seal pedestal, zero extra draw calls when hidden)
+  let valveWheel = new Ne();
+  valveWheel.position.y = 2.66;
+  let wheelRim = new T(new ln(0.76, 0.1, 6, 12), goldMat);
+  wheelRim.rotation.x = Math.PI / 2;
+  let spokeA = new T(new We(1.48, 0.1, 0.12), stoneMat);
+  let spokeB = new T(new We(0.12, 0.1, 1.48), stoneMat);
+  valveWheel.add(wheelRim, spokeA, spokeB);
+  valveWheel.visible = false;
   let ring = new T(new ti(1.65, 2.35, 24), ringMat);
   ring.rotation.x = -Math.PI / 2;
   ring.position.y = 0.08;
   let skyBeam = new T(new kt(0.28, 0.55, 14, 8, 1, true), pillarBeamMat);
   skyBeam.position.y = 7.6;
   skyBeam.visible = false;
-  // Energy tether beam linking seal to the Demon Dragon (cylinder along local Y to match d8=(0,1,0))
+  // Energy tether beam linking seal/valve to the active Boss (cylinder along local Y to match d8=(0,1,0))
   let tetherGeo = new kt(0.11, 0.11, 1, 6, 1, true);
   let tetherMesh = new T(tetherGeo, tetherMat);
   tetherMesh.visible = false;
 
-  root.add(basePlinth, shaft, collar, crystal, ring, skyBeam);
+  root.add(basePlinth, shaft, collar, crystal, valveWheel, ring, skyBeam);
   root.position.set(x, Vt(x, z), z);
   root.visible = false;
 
@@ -1183,6 +2229,10 @@ function createArenaSealCrystal(index, x, z, isSoftwareGl = false) {
     root,
     crystal,
     crystalMat,
+    stoneMat,
+    goldMat,
+    valveWheel,
+    theme: "dragon_seal",
     ring,
     runeRing: ring,
     ringMat,
@@ -1192,25 +2242,37 @@ function createArenaSealCrystal(index, x, z, isSoftwareGl = false) {
     tetherMat,
     lit: false,
     chargeProgress: 0,
+    setTheme(mode = "dragon_seal") {
+      this.theme = mode === "crater_valve" ? "crater_valve" : "dragon_seal";
+      let isValve = this.theme === "crater_valve";
+      this.valveWheel.visible = isValve;
+      this.stoneMat.color.setHex(isValve ? 0x1c1917 : 0x262e3d);
+      this.goldMat.color.setHex(isValve ? 0xb45309 : 0xd97706);
+      this.crystal.scale.set(isValve ? 0.96 : 0.85, isValve ? 1.15 : 1.48, isValve ? 0.96 : 0.85);
+      this.crystal.position.y = isValve ? 3.35 : 3.25;
+      this.setLit(this.lit);
+    },
     setLit(isLit) {
       this.lit = Boolean(isLit);
+      let isValve = this.theme === "crater_valve";
       if (this.lit) {
-        this.crystalMat.color.setHex(0x67e8f9);
-        this.crystalMat.emissive.setHex(0x06b6d4);
-        this.crystalMat.emissiveIntensity = 2.1;
-        this.ringMat.color.setHex(0x38bdf8);
-        this.ringMat.opacity = 0.82;
-        this.tetherMat.color.setHex(0x38bdf8);
-        this.tetherMat.opacity = 0.72;
+        this.crystalMat.color.setHex(isValve ? 0x34d399 : 0x67e8f9);
+        this.crystalMat.emissive.setHex(isValve ? 0x06b6d4 : 0x06b6d4);
+        this.crystalMat.emissiveIntensity = 2.15;
+        this.ringMat.color.setHex(isValve ? 0x22d3ee : 0x38bdf8);
+        this.ringMat.opacity = 0.84;
+        this.pillarBeamMat.color.setHex(isValve ? 0x22d3ee : 0x38bdf8);
+        this.tetherMat.color.setHex(isValve ? 0x22d3ee : 0x38bdf8);
+        this.tetherMat.opacity = 0.74;
         this.skyBeam.visible = true;
       } else {
-        this.crystalMat.color.setHex(0xf43f5e);
-        this.crystalMat.emissive.setHex(0xbe123c);
-        this.crystalMat.emissiveIntensity = 1.2;
-        this.ringMat.color.setHex(0xf43f5e);
-        this.ringMat.opacity = 0.62;
-        this.tetherMat.color.setHex(0xef4444);
-        this.tetherMat.opacity = 0.45;
+        this.crystalMat.color.setHex(isValve ? 0xf97316 : 0xf43f5e);
+        this.crystalMat.emissive.setHex(isValve ? 0xea580c : 0xbe123c);
+        this.crystalMat.emissiveIntensity = isValve ? 1.55 : 1.2;
+        this.ringMat.color.setHex(isValve ? 0xf97316 : 0xf43f5e);
+        this.ringMat.opacity = isValve ? 0.72 : 0.62;
+        this.tetherMat.color.setHex(isValve ? 0xf97316 : 0xef4444);
+        this.tetherMat.opacity = isValve ? 0.54 : 0.45;
         this.skyBeam.visible = false;
       }
     }
