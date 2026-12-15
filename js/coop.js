@@ -314,7 +314,7 @@ function sanitizeEnemyEvent(raw) {
     yaw: round2(clampNum(raw.yaw, -12.6, 12.6, 0)),
     en: raw.en ? 1 : 0,
     ib: raw.ib ? 1 : 0,
-    ar: typeof raw.ar === "string" ? raw.ar.slice(0, 20) : "sentinel",
+    ar: typeof raw.ar === "string" ? raw.ar.slice(0, 24) : "",
     bv: typeof raw.bv === "string" ? raw.bv.slice(0, 24) : "",
     lv: Math.max(1, Math.min(50, Math.round(clampNum(raw.lv, 1, 50, 1)))),
     ph: round2(clampNum(raw.ph, 0, 100000, 0)),

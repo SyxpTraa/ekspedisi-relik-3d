@@ -91,6 +91,7 @@ import {
   QUEST_PHASES,
   MAX_LEVEL_ID,
   getChapterByLevel,
+  getChapterLevelNumber,
   getNextLevelId,
   getQuickStartTip,
   getStoryBeatText,
@@ -98,6 +99,7 @@ import {
   getBossTacticalCue,
   getBiomeDefaultArchetype,
   getEnemyArchetypeStats,
+  pickNextBiomeArchetype,
   MISSION_TYPES,
   MISSION_STATES,
   createDefaultMissionSnapshot,
@@ -355,6 +357,7 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
       }
       return res;
     };
+    let _recentWaveArchetypes = [], _waveRotationSeed = 1;
     function Yt(v) {
       try {
         let oe = cn[v] || cn[1];
@@ -364,7 +367,9 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
           we.id = pt.id, we.root.position.set(pt.x, Vt(pt.x, pt.z, oe.biomeId), pt.z), we.root.visible = _e, we.collected = !_e, we.crystal.visible = _e, we.runeRing.visible = _e, we.beam.visible = _e;
         }), he.forEach((we) => {
           r8(we.root), Ve.remove(we.root);
-        }), he = isDuel ? [] : (oe.sentinels || []).map((we) => {
+        });
+        let _initWaveRecent = [];
+        he = isDuel ? [] : (oe.sentinels || []).map((we) => {
           let gt = we.archetype || (we.isBoss ? "boss" : getBiomeDefaultArchetype(oe.biomeId));
           let meta = getEnemyArchetypeStats(gt);
           let _e = we.isBoss
@@ -372,10 +377,16 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
             : Math.max(5, Math.round(oe.sentinelHp * (meta.hpMult || 1)));
           let pt = NL(we.x, we.z, we.angle, Ze, !!we.isBoss, _e, gt, we.bossVariant ?? oe.bossVariant ?? "standard", we.twinSide, oe.biomeId);
           pt.zoneId = we.zoneId || "";
+          if (!we.isBoss) _initWaveRecent.push(gt);
           return Ve.add(pt.root), pt;
-        }), Tt.forEach((we) => {
+        });
+        _recentWaveArchetypes = _initWaveRecent.slice(-8);
+        _waveRotationSeed = v * 7 + 3;
+        Tt.forEach((we) => {
           we.active = false, we.hp = 0, we.life = 0, we.root.visible = false, we.hpBarGroup.visible = false;
-        }), sealsLit = 0, dragonEggSpawned = false, dragonEggCollected = false, sealPromptThrottle = 0, lastGuestSealReqAt = 0, lastGuestEggReqAt = 0, arenaSeals.forEach((seal, sIdx) => {
+          we.applyBiomeTheme?.(oe.biomeId);
+        });
+        sealsLit = 0, dragonEggSpawned = false, dragonEggCollected = false, sealPromptThrottle = 0, lastGuestSealReqAt = 0, lastGuestEggReqAt = 0, arenaSeals.forEach((seal, sIdx) => {
           if (!seal || !seal.root) return;
           let lvSealTarget = oe.sealTarget || 0;
           let spPos = Array.isArray(oe.sealPositions) ? oe.sealPositions[sIdx] : null;
@@ -1055,8 +1066,11 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
       if (Tt.filter((et) => et.active).length >= _maxMinions) return;
       let vt = Tt.find((et) => !et.active);
       if (!vt) return;
+      let _curBiome = (cn[fe.current] || cn[1]).biomeId || "valley_dawn";
       let ft = St.clamp(oe, -tt + 1.5, tt - 1.5), De = St.clamp(we, -tt + 1.5, tt - 1.5), bt = Vt(ft, De);
-      vt.active = true, vt.kind = v, vt.maxHp = gt, vt.hp = gt, vt.damage = _e, vt.life = pt, vt.attackCooldown = 0.75, vt.hitFlashTimer = 0, vt.chillTimer = 0, vt.phase = Math.random() * Math.PI * 2, vt.snakeGroup.visible = v === "snake", vt.impGroup.visible = v === "imp", vt.golemGroup.visible = v === "sprout_golem", vt.drakelingGroup.visible = v === "drakeling", vt.hpBarGroup.visible = true, vt.hpFillMesh.scale.x = 1, vt.hpFillMesh.position.x = 0, vt.root.position.set(ft, bt, De), vt.root.rotation.y = Math.atan2(le - ft, ce - De), vt.root.visible = true, Be.playBossMinionSpawn(), wt(ft, bt + 0.85, De, v === "snake" ? "#10b981" : v === "sprout_golem" ? "#22c55e" : v === "drakeling" ? "#f97316" : "#e11d48");
+      vt.applyBiomeTheme?.(_curBiome);
+      let _mFxHex = _curBiome === "mist_crater" ? "#f97316" : _curBiome === "coral_maelstrom" ? "#22d3ee" : _curBiome === "frost_peaks" ? "#38bdf8" : _curBiome === "sky_throne" ? "#fbbf24" : v === "snake" ? "#10b981" : v === "sprout_golem" ? "#22c55e" : v === "drakeling" ? "#f97316" : "#e11d48";
+      vt.active = true, vt.kind = v, vt.maxHp = gt, vt.hp = gt, vt.damage = _e, vt.life = pt, vt.attackCooldown = 0.75, vt.hitFlashTimer = 0, vt.chillTimer = 0, vt.phase = Math.random() * Math.PI * 2, vt.snakeGroup.visible = v === "snake", vt.impGroup.visible = v === "imp", vt.golemGroup.visible = v === "sprout_golem", vt.drakelingGroup.visible = v === "drakeling", vt.hpBarGroup.visible = true, vt.hpFillMesh.scale.x = 1, vt.hpFillMesh.position.x = 0, vt.root.position.set(ft, bt, De), vt.root.rotation.y = Math.atan2(le - ft, ce - De), vt.root.visible = true, Be.playBossMinionSpawn(), wt(ft, bt + 0.85, De, _mFxHex);
       if (!fromSync && _isCoopHostOnline()) {
         _emitEnemyEvent({ k: "mn", mk: v, x: _r2(ft), z: _r2(De), hp: gt, dmg: _e, life: _r2(pt) });
       }
@@ -1262,7 +1276,7 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
         il(missionShieldLocked ? `KRISTAL ${mSt.progress}/${mSt.target}!` : valveLocked ? `KATUP ${sealsLit}/3!` : beaconLocked ? `MERCUSUAR ${sealsLit}/3!` : crystalLocked ? `KRISTAL ${sealsLit}/3!` : towerLocked ? `MENARA ${sealsLit}/3!` : `SEGEL ${sealsLit}/4!`, v.root.position.x, v.root.position.y + 3.2, v.root.position.z, missionShieldLocked ? "#c084fc" : valveLocked ? "#fb923c" : beaconLocked ? "#22d3ee" : crystalLocked ? "#fb7185" : "#fbbf24", true);
         if (!missionShieldLocked) _pushTacticalCue(valveLocked ? "valve_locked" : beaconLocked ? "beacon_locked" : crystalLocked ? "crystal_locked" : towerLocked ? "tower_locked" : "seal_locked", true);
       }
-      let vt = v.isBoss ? (v.stunTimer > 0 ? 0.26 : 0.08) : ((v.archetype === "glacier_brute" || v.archetype === "cloud_warden") ? 0.30 : (v.archetype === "golem_kawah" || v.archetype === "coral_golem" ? 0.32 : (v.archetype === "juggernaut" || v.archetype === "magma_beetle") ? 0.35 : 1));
+      let vt = v.isBoss ? (v.stunTimer > 0 ? 0.26 : 0.08) : ((v.archetype === "glacier_brute" || v.archetype === "cloud_warden") ? 0.30 : (v.archetype === "golem_kawah" || v.archetype === "coral_golem" || v.archetype === "trench_crab" ? 0.32 : (v.archetype === "juggernaut" || v.archetype === "magma_beetle") ? 0.35 : 1));
       v.knockVelX = we * _e * vt, v.knockVelZ = gt * _e * vt;
       let ft = Fe >= 6 || _e >= 11 || (v.isBoss && v.stunTimer > 0.05);
       il(`${Fe}${ft ? "!" : ""}`, v.root.position.x, v.root.position.y + (v.isBoss ? 2.8 : 2.1), v.root.position.z, ft ? "#fbbf24" : "#e2e8f0", ft), ft && !fromRemote && _triggerImpactFeel(0.16, 0.03);
@@ -5372,7 +5386,39 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
           return;
         }
         if (r.defeated) {
-          (!r.isBoss || _e && !Ue.current && fe.current !== 10) && (r.respawnTimer -= v, r.respawnTimer <= 0 && (r.defeated = false, r.enraged = false, r.hp = r.maxHp, r.poise = r.poiseMax || 0, r.poiseBreakCooldown = 0, r.poiseRegenDelay = 0, r.hitFlinchTimer = 0, r.stunTimer = 0, r.chillTimer = 0, r.hitFlashTimer = 0, r.knockVelX = 0, r.knockVelZ = 0, r.chargeVelX = 0, r.chargeVelZ = 0, r.chargeTimer = 0, r.pendingSkill = null, r.castingTimer = 0, r.pendingMelee = false, r.meleeWindupTimer = 0, r.flightState = "ground", r.flightY = 0, r.flightTimer = 5.5, r._aggroPlayerId = null, r._aggroTimer = 0, r._preferredPlayerId = null, r._targetSwitchTimer = 0, r._threatMap && (r._threatMap = {}), r._guestTelegraphTimer = 0, r._guestSwoopTimer = 0, r._guestChargeTimer = 0, r.coreEyeGroup && r.coreEyeGroup.scale.setScalar(1), r.telegraphMesh.visible = false, r.dirTelegraphGroup && (r.dirTelegraphGroup.visible = false), r.hpBarGroup.visible = r.isBoss, r.hpFillMesh.scale.x = 1, r.hpFillMesh.position.x = 0, r.poiseFillMesh && (r.poiseFillMesh.scale.x = 1, r.poiseFillMesh.position.x = 0), r.root.position.set(r.homeX, Vt(r.homeX, r.homeZ), r.homeZ), r.root.visible = true, r.isBoss && (Be.playBossEnrage(), xi = 0.28, ka(r.homeX, r.homeZ, 6.8, 16007006), wt(r.homeX, Vt(r.homeX, r.homeZ) + 1.8, r.homeZ, "#f43f5e"), at.current.onBossRespawned())));
+          let _isFinalBossLv = fe.current === 10 || fe.current === 20 || fe.current === 30 || fe.current === 40 || fe.current === 50;
+          if (!r.isBoss || (_e && !Ue.current && !_isFinalBossLv)) {
+            r.respawnTimer -= v;
+            if (r.respawnTimer <= 0) {
+              if (!r.isBoss && !r._isMissionElite) {
+                let _nextArch = pickNextBiomeArchetype({
+                  biomeId: Fe.biomeId,
+                  zoneId: r.zoneId || "",
+                  chapterLevel: getChapterLevelNumber(fe.current),
+                  seed: (_waveRotationSeed++ + _mobIdx),
+                  recent: _recentWaveArchetypes,
+                  excludeArchetype: r.archetype
+                });
+                _recentWaveArchetypes.push(_nextArch);
+                if (_recentWaveArchetypes.length > 8) _recentWaveArchetypes.shift();
+                if (_nextArch && _nextArch !== r.archetype) {
+                  let _nMeta = getEnemyArchetypeStats(_nextArch);
+                  let _nMaxHp = Math.max(5, Math.round(Fe.sentinelHp * (_nMeta.hpMult || 1)));
+                  let _hx = r.homeX, _hz = r.homeZ, _pa = r.patrolAngle || 0, _zid = r.zoneId || "";
+                  r8(r.root), Ve.remove(r.root);
+                  let _swapped = NL(_hx, _hz, _pa, Ze, false, _nMaxHp, _nextArch, "standard", undefined, Fe.biomeId);
+                  _swapped.zoneId = _zid;
+                  _swapped.homeX = _hx;
+                  _swapped.homeZ = _hz;
+                  Ve.add(_swapped.root);
+                  he[_mobIdx] = _swapped;
+                  wt(_hx, Vt(_hx, _hz) + 1.1, _hz, Fe.accentHex || "#fb923c");
+                  return;
+                }
+              }
+              r.defeated = false, r.enraged = false, r.hp = r.maxHp, r.poise = r.poiseMax || 0, r.poiseBreakCooldown = 0, r.poiseRegenDelay = 0, r.hitFlinchTimer = 0, r.stunTimer = 0, r.chillTimer = 0, r.hitFlashTimer = 0, r.knockVelX = 0, r.knockVelZ = 0, r.chargeVelX = 0, r.chargeVelZ = 0, r.chargeTimer = 0, r.pendingSkill = null, r.castingTimer = 0, r.pendingMelee = false, r.meleeWindupTimer = 0, r.flightState = "ground", r.flightY = 0, r.flightTimer = 5.5, r._aggroPlayerId = null, r._aggroTimer = 0, r._preferredPlayerId = null, r._targetSwitchTimer = 0, r._threatMap && (r._threatMap = {}), r._guestTelegraphTimer = 0, r._guestSwoopTimer = 0, r._guestChargeTimer = 0, r.coreEyeGroup && r.coreEyeGroup.scale.setScalar(1), r.telegraphMesh.visible = false, r.dirTelegraphGroup && (r.dirTelegraphGroup.visible = false), r.hpBarGroup.visible = r.isBoss, r.hpFillMesh.scale.x = 1, r.hpFillMesh.position.x = 0, r.poiseFillMesh && (r.poiseFillMesh.scale.x = 1, r.poiseFillMesh.position.x = 0), r.root.position.set(r.homeX, Vt(r.homeX, r.homeZ), r.homeZ), r.root.visible = true, r.isBoss && (Be.playBossEnrage(), xi = 0.28, ka(r.homeX, r.homeZ, 6.8, 16007006), wt(r.homeX, Vt(r.homeX, r.homeZ) + 1.8, r.homeZ, "#f43f5e"), at.current.onBossRespawned());
+            }
+          }
           return;
         }
         let _preDistSq = _nearestAliveDistSq(r.root.position.x, r.root.position.z);
@@ -5692,7 +5738,7 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
               }
             } else if (Sa === "earth_fissure") {
               Be.playHammerSlam();
-              let isVolcanic = r.bossVariant === "kala_raksasa" || r.archetype === "golem_kawah" || _mobBurn;
+              let isVolcanic = r.bossVariant === "kala_raksasa" || r.bossVariant === "crater_colossus" || r.bossVariant === "obsidian_warlord" || r.archetype === "golem_kawah" || _mobBurn;
               let pa = r.isBoss ? (r.enraged ? 5 : 4) : 3, Bt = Math.sin(xn), Xt = Math.cos(xn), mt = r.bossVariant === "forest_giant" || r.bossVariant === "twin_golem", isFr = _mobFrost || r.bossVariant === "ice_yeti" || r.bossVariant === "glacier_deity";
               if (isVolcanic) {
                 ka(D, F, r.isBoss ? 5.6 : 4.2, 0xf97316);
@@ -5724,12 +5770,12 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
               }
             } else if (Sa === "meteor") {
               Be.playEnemySkillCast();
-              let pa = r.isBoss ? r.enraged ? 5 : 4 : fe.current >= 4 ? 3 : 2, Bt = r.isBoss && r.enraged && fe.current >= 4, Xt = r.bossVariant === "demon_dragon" || r.bossVariant === "demon_guardian" || r.bossVariant === "kala_raksasa" || _mobBurn;
+              let pa = r.isBoss ? r.enraged ? 5 : 4 : fe.current >= 4 ? 3 : 2, Bt = r.isBoss && r.enraged && fe.current >= 4, Xt = r.bossVariant === "demon_dragon" || r.bossVariant === "demon_guardian" || r.bossVariant === "kala_raksasa" || r.bossVariant === "crater_colossus" || r.bossVariant === "cinder_wyrm" || r.bossVariant === "obsidian_warlord" || _mobBurn;
               for (let mt = 0; mt < pa; mt++) {
                 let xa = mt / pa * Math.PI * 2 + oe, va = mt === 0 ? 0.35 : 3.5;
                 er(Oe + Math.cos(xa) * va, Ke + Math.sin(xa) * va, r.isBoss ? 2.85 : 2.45, r.isBoss && r.enraged ? 0.78 : 0.92, Xt ? 16347926 : _mobCol, Bt ? 2 : 1, r.isBoss, Xt ? "inferno" : "meteor", Xt ? 3 : 0);
               }
-              if (r.isBoss && r.bossVariant === "demon_dragon") zo("drakeling", Oe + 3.2, Ke, 8, 2, 15), zo("drakeling", Oe - 3.2, Ke, 8, 2, 15);
+              if (r.isBoss && (r.bossVariant === "demon_dragon" || r.bossVariant === "cinder_wyrm" || r.bossVariant === "sky_dragon")) zo("drakeling", Oe + 3.2, Ke, 8, 2, 15), zo("drakeling", Oe - 3.2, Ke, 8, 2, 15);
               else if (r.isBoss && fe.current >= 2 && fe.current <= 5) {
                 let mt = 6 + Math.floor(fe.current * 0.5);
                 zo("imp", Oe + 2.8, Ke, mt, 1, 14), zo("imp", Oe - 2.8, Ke, mt, 1, 14);
@@ -5767,14 +5813,15 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
               }
               fe.current >= 2 && (er(Oe, Ke, Bt ? 2.75 : 2.25, 0.78, Bt ? 1096065 : _mobCol, 1, false, Bt ? "poison" : "meteor", Bt ? 4.2 : 0), r.isBoss && Bt && zo("snake", Oe + 2.2, Ke, 6, 1, 14));
             } else if (Sa === "abyss_vortex") {
-              Be.playDarkCurse(), ka(D, F, 6.4, r.bossVariant === "baruna" ? 0x06b6d4 : 14753096), wt(D, r.root.position.y + 1.5, F, r.bossVariant === "baruna" ? "#06b6d4" : "#e11d48");
+              let isSeaBoss = r.bossVariant === "baruna" || r.bossVariant === "reef_leviathan" || r.bossVariant === "tide_warden";
+              Be.playDarkCurse(), ka(D, F, 6.4, isSeaBoss ? 0x06b6d4 : 14753096), wt(D, r.root.position.y + 1.5, F, isSeaBoss ? "#06b6d4" : "#e11d48");
               let pa = r.isBoss && (r.enraged || fe.current >= 6) ? 2 : 1;
-              _spawnBossWave("vortex", Oe, Ke, xn, r.bossVariant === "baruna" ? 3.6 : 3.2, 0, r.enraged ? 3.4 : 2.8, r.bossVariant === "baruna" ? 0x06b6d4 : 14753096, pa, r.bossVariant === "baruna" ? "frost" : "curse", 3.6);
-              er(Oe, Ke, 3.45, 0.85, r.bossVariant === "baruna" ? 0x06b6d4 : 14753096, pa, true, "abyss", 2.6);
+              _spawnBossWave("vortex", Oe, Ke, xn, isSeaBoss ? 3.6 : 3.2, 0, r.enraged ? 3.4 : 2.8, isSeaBoss ? 0x06b6d4 : 14753096, pa, isSeaBoss ? "frost" : "curse", 3.6);
+              er(Oe, Ke, 3.45, 0.85, isSeaBoss ? 0x06b6d4 : 14753096, pa, true, "abyss", 2.6);
               let Bt = r.enraged ? 10 : 8;
               for (let Xt = 0; Xt < Bt; Xt++) {
                 let mt = Xt / Bt * Math.PI * 2 + xn, xa = 15.5, va = ta(xa), ri = Math.sqrt(Math.max(0.15, xa * xa - va * va)) / xa;
-                Cn(D, r.root.position.y + 1.4, F, Math.sin(mt) * ri * xa, va, Math.cos(mt) * ri * xa, r.bossVariant === "baruna" ? 0x38bdf8 : 14753096, 1, 2.2, true, 1.3);
+                Cn(D, r.root.position.y + 1.4, F, Math.sin(mt) * ri * xa, va, Math.cos(mt) * ri * xa, isSeaBoss ? 0x38bdf8 : 14753096, 1, 2.2, true, 1.3);
               }
               if (r.isBoss && (r.bossVariant === "demon_guardian" || (fe.current >= 4 && fe.current <= 10))) {
                 let Xt = 6 + Math.floor(fe.current * 0.5);
@@ -5804,13 +5851,13 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
                 let xa = mt / Xt * Math.PI * 2 + xn, va = 15, ri = ta(va), uc = Math.sqrt(Math.max(0.15, va * va - ri * ri)) / va;
                 Cn(D, r.root.position.y + 1.6, F, Math.sin(xa) * uc * va, ri, Math.cos(xa) * uc * va, 16347926, 1, 2.2, true, 1.35);
               }
-              if (r.isBoss && r.bossVariant === "demon_dragon") zo("drakeling", Oe + 3.2, Ke + 1.2, 8, 2, 15), zo("drakeling", Oe - 3.2, Ke - 1.2, 8, 2, 15);
-              else if (r.isBoss && (r.bossVariant === "demon_guardian" || r.bossVariant === "kala_raksasa" || fe.current <= 20)) {
+              if (r.isBoss && (r.bossVariant === "demon_dragon" || r.bossVariant === "cinder_wyrm")) zo("drakeling", Oe + 3.2, Ke + 1.2, 8, 2, 15), zo("drakeling", Oe - 3.2, Ke - 1.2, 8, 2, 15);
+              else if (r.isBoss && (r.bossVariant === "demon_guardian" || r.bossVariant === "kala_raksasa" || r.bossVariant === "crater_colossus" || r.bossVariant === "obsidian_warlord" || fe.current <= 20)) {
                 let mt = 6 + Math.floor(fe.current * 0.5);
                 zo("imp", Oe + 2.6, Ke, mt, 1, 14);
               }
             } else if (Sa === "root_quake") {
-              let isKala = r.bossVariant === "kala_raksasa";
+              let isKala = r.bossVariant === "kala_raksasa" || r.bossVariant === "crater_colossus" || r.bossVariant === "obsidian_warlord";
               Be.playHammerSlam(), ka(D, F, 7.2, isKala ? 0xf97316 : 2278750), wt(D, r.root.position.y + 0.8, F, isKala ? "#fb923c" : "#4ade80");
               _spawnBossWave("sweep", D + Math.sin(xn) * 1.2, F + Math.cos(xn) * 1.2, xn, 3.1, 15.8, 0.78, isKala ? 0xf97316 : 2278750, r.enraged ? 2 : 1, isKala ? "burn" : "root", 1.85);
               let pa = [-0.4, 0, 0.4], Bt = r.enraged ? 4 : 3;
@@ -5982,11 +6029,18 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
           if (r.skillCooldown <= 0 && Rt < 19.5 && An) {
             if (r.skillCounter += 1, r.isBoss || (activeCasters += 1, ji = activeCasters >= maxCasters, Sh = fe.current >= 7 ? 0.72 : 1.05), r.archetype === "boss") {
               let ta = r.skillCounter % 6;
-              r.bossVariant === "kala_raksasa" ? ta === 1 || Rt < 5.6 ? (r.pendingSkill = "slam", r.castingDuration = 0.58, r.castingTimer = 0.58, r.skillCooldown = 2.05 * J) : ta === 2 || ta === 5 ? (r.pendingSkill = "ember_jet", r.castingDuration = 0.54, r.castingTimer = 0.54, r.skillCooldown = 2.0 * J) : ta === 3 ? (r.pendingSkill = "earth_fissure", r.castingDuration = 0.56, r.castingTimer = 0.56, r.skillCooldown = 2.05 * J) : ta === 4 ? (r.pendingSkill = "root_quake", r.castingDuration = 0.56, r.castingTimer = 0.56, r.skillCooldown = 2.05 * J) : (r.pendingSkill = "inferno_ring", r.castingDuration = 0.58, r.castingTimer = 0.58, r.skillCooldown = 2.1 * J) : r.bossVariant === "baruna" ? ta === 1 ? (r.pendingSkill = "tidal_wave", r.castingDuration = 0.54, r.castingTimer = 0.54, r.skillCooldown = 2.05 * J) : ta === 2 ? (r.pendingSkill = "abyss_vortex", r.castingDuration = 0.54, r.castingTimer = 0.54, r.skillCooldown = 2.05 * J) : ta === 3 ? (r.pendingSkill = "aether_spear", r.castingDuration = 0.5, r.castingTimer = 0.5, r.skillCooldown = 1.95 * J) : ta === 4 ? (r.pendingSkill = Rt < 6.0 ? "slam" : "dash_slash", r.castingDuration = 0.52, r.castingTimer = 0.52, r.skillCooldown = 2.0 * J) : ta === 5 ? (r.pendingSkill = "shock_nova", r.castingDuration = 0.52, r.castingTimer = 0.52, r.skillCooldown = 2.0 * J) : (r.pendingSkill = "homing_spark", r.castingDuration = 0.48, r.castingTimer = 0.48, r.skillCooldown = 1.95 * J) : r.bossVariant === "glacier_deity" ? ta === 1 ? (r.pendingSkill = "glacier_spire", r.castingDuration = 0.52, r.castingTimer = 0.52, r.skillCooldown = 2.0 * J) : ta === 2 ? (r.pendingSkill = "blizzard_nova", r.castingDuration = 0.52, r.castingTimer = 0.52, r.skillCooldown = 2.0 * J) : ta === 3 ? (r.pendingSkill = "glacial_breath", r.castingDuration = 0.5, r.castingTimer = 0.5, r.skillCooldown = 1.95 * J) : ta === 4 ? (r.pendingSkill = Rt < 6.4 ? "slam" : "charge", r.castingDuration = 0.5, r.castingTimer = 0.5, r.skillCooldown = 1.95 * J) : ta === 5 ? (r.pendingSkill = "meteor", r.castingDuration = 0.5, r.castingTimer = 0.5, r.skillCooldown = 2.0 * J) : (r.pendingSkill = "homing_spark", r.castingDuration = 0.48, r.castingTimer = 0.48, r.skillCooldown = 1.95 * J) : r.bossVariant === "garuda_sakti" ? ta === 1 ? (r.pendingSkill = "garuda_gale", r.castingDuration = 0.52, r.castingTimer = 0.52, r.skillCooldown = 1.95 * J) : ta === 2 ? (r.pendingSkill = "aether_spear", r.castingDuration = 0.48, r.castingTimer = 0.48, r.skillCooldown = 1.9 * J) : ta === 3 ? (r.pendingSkill = "garuda_dive", r.castingDuration = 0.5, r.castingTimer = 0.5, r.skillCooldown = 1.95 * J) : ta === 4 ? (r.pendingSkill = "sky_beam", r.castingDuration = 0.5, r.castingTimer = 0.5, r.skillCooldown = 1.95 * J) : ta === 5 ? (r.pendingSkill = "shock_nova", r.castingDuration = 0.48, r.castingTimer = 0.48, r.skillCooldown = 1.9 * J) : (r.pendingSkill = "meteor", r.castingDuration = 0.5, r.castingTimer = 0.5, r.skillCooldown = 1.95 * J) : r.bossVariant === "demon_guardian" ? ta === 1 || Rt < 5.6 ? (r.pendingSkill = "slam", r.castingDuration = 0.5, r.castingTimer = 0.5, r.skillCooldown = 2.15 * J) : ta === 2 ? (r.pendingSkill = "dash_slash", r.castingDuration = 0.45, r.castingTimer = 0.45, r.skillCooldown = 2.05 * J) : ta === 3 ? (r.pendingSkill = "abyss_vortex", r.castingDuration = 0.48, r.castingTimer = 0.48, r.skillCooldown = 2.2 * J) : ta === 4 ? (r.pendingSkill = "flame_spiral", r.castingDuration = 0.46, r.castingTimer = 0.46, r.skillCooldown = 2.1 * J) : ta === 5 ? (r.pendingSkill = "inferno_ring", r.castingDuration = 0.5, r.castingTimer = 0.5, r.skillCooldown = 2.25 * J) : (r.pendingSkill = "charge", r.castingDuration = 0.48, r.castingTimer = 0.48, r.skillCooldown = 2.15 * J) : r.bossVariant === "twin_golem" || r.bossVariant === "forest_giant" ? ta === 1 || Rt < 5.8 ? (r.pendingSkill = "slam", r.castingDuration = 0.52, r.castingTimer = 0.52, r.skillCooldown = 2.25 * J) : ta === 2 ? (r.pendingSkill = "root_quake", r.castingDuration = 0.5, r.castingTimer = 0.5, r.skillCooldown = 2.2 * J) : ta === 3 ? (r.pendingSkill = "charge", r.castingDuration = 0.48, r.castingTimer = 0.48, r.skillCooldown = 2.25 * J) : ta === 4 ? (r.pendingSkill = "earth_fissure", r.castingDuration = 0.48, r.castingTimer = 0.48, r.skillCooldown = 2.15 * J) : ta === 5 ? (r.pendingSkill = "meteor", r.castingDuration = 0.5, r.castingTimer = 0.5, r.skillCooldown = 2.25 * J) : (r.pendingSkill = "shock_nova", r.castingDuration = 0.46, r.castingTimer = 0.46, r.skillCooldown = 2.15 * J) : r.bossVariant === "serpent_demon" ? ta === 1 ? (r.pendingSkill = "blink", r.castingDuration = 0.38, r.castingTimer = 0.38, r.skillCooldown = 2 * J) : ta === 2 ? (r.pendingSkill = "venom_barrage", r.castingDuration = 0.44, r.castingTimer = 0.44, r.skillCooldown = 2.05 * J) : ta === 3 ? (r.pendingSkill = "dash_slash", r.castingDuration = 0.42, r.castingTimer = 0.42, r.skillCooldown = 2 * J) : ta === 4 ? (r.pendingSkill = "homing_spark", r.castingDuration = 0.44, r.castingTimer = 0.44, r.skillCooldown = 2.1 * J) : ta === 5 ? (r.pendingSkill = "abyss_vortex", r.castingDuration = 0.46, r.castingTimer = 0.46, r.skillCooldown = 2.15 * J) : (r.pendingSkill = "shock_nova", r.castingDuration = 0.44, r.castingTimer = 0.44, r.skillCooldown = 2.05 * J) : r.bossVariant === "demon_dragon" ? ta === 1 ? (r.pendingSkill = "inferno_ring", r.castingDuration = 0.46, r.castingTimer = 0.46, r.skillCooldown = 1.95 * J) : ta === 2 ? (r.pendingSkill = "flame_spiral", r.castingDuration = 0.44, r.castingTimer = 0.44, r.skillCooldown = 1.9 * J) : ta === 3 ? (r.pendingSkill = Rt < 6.4 ? "slam" : "charge", r.castingDuration = 0.46, r.castingTimer = 0.46, r.skillCooldown = 1.95 * J) : ta === 4 ? (r.pendingSkill = "abyss_vortex", r.castingDuration = 0.46, r.castingTimer = 0.46, r.skillCooldown = 2 * J) : ta === 5 ? (r.pendingSkill = "meteor", r.castingDuration = 0.46, r.castingTimer = 0.46, r.skillCooldown = 2 * J) : (r.pendingSkill = "shock_nova", r.castingDuration = 0.44, r.castingTimer = 0.44, r.skillCooldown = 1.95 * J) : r.bossVariant === "ice_yeti" ? ta === 1 || Rt < 5.6 ? (r.pendingSkill = "slam", r.castingDuration = 0.52, r.castingTimer = 0.52, r.skillCooldown = 2.15 * J) : ta === 2 || ta === 5 ? (r.pendingSkill = "blizzard_nova", r.castingDuration = 0.48, r.castingTimer = 0.48, r.skillCooldown = 2.1 * J) : ta === 3 ? (r.pendingSkill = "charge", r.castingDuration = 0.46, r.castingTimer = 0.46, r.skillCooldown = 2.1 * J) : (r.pendingSkill = "earth_fissure", r.castingDuration = 0.48, r.castingTimer = 0.48, r.skillCooldown = 2.15 * J) : r.bossVariant === "frost_queen" ? ta === 1 || ta === 4 ? (r.pendingSkill = "blizzard_nova", r.castingDuration = 0.44, r.castingTimer = 0.44, r.skillCooldown = 1.95 * J) : ta === 2 ? (r.pendingSkill = "blink", r.castingDuration = 0.38, r.castingTimer = 0.38, r.skillCooldown = 1.95 * J) : ta === 3 ? (r.pendingSkill = "homing_spark", r.castingDuration = 0.44, r.castingTimer = 0.44, r.skillCooldown = 2 * J) : (r.pendingSkill = "fan", r.castingDuration = 0.44, r.castingTimer = 0.44, r.skillCooldown = 2 * J) : r.bossVariant === "ice_wyrm" ? ta === 1 || ta === 4 ? (r.pendingSkill = "glacial_breath", r.castingDuration = 0.46, r.castingTimer = 0.46, r.skillCooldown = 1.95 * J) : ta === 2 ? (r.pendingSkill = "blizzard_nova", r.castingDuration = 0.46, r.castingTimer = 0.46, r.skillCooldown = 2 * J) : ta === 3 ? (r.pendingSkill = Rt < 6.2 ? "slam" : "charge", r.castingDuration = 0.46, r.castingTimer = 0.46, r.skillCooldown = 1.95 * J) : (r.pendingSkill = "meteor", r.castingDuration = 0.48, r.castingTimer = 0.48, r.skillCooldown = 2.05 * J) : r.bossVariant === "aether_valkyrie" ? ta === 1 || ta === 4 ? (r.pendingSkill = "aether_spear", r.castingDuration = 0.42, r.castingTimer = 0.42, r.skillCooldown = 1.85 * J) : ta === 2 ? (r.pendingSkill = "blink", r.castingDuration = 0.38, r.castingTimer = 0.38, r.skillCooldown = 1.9 * J) : ta === 3 ? (r.pendingSkill = "dash_slash", r.castingDuration = 0.42, r.castingTimer = 0.42, r.skillCooldown = 1.9 * J) : (r.pendingSkill = "shock_nova", r.castingDuration = 0.44, r.castingTimer = 0.44, r.skillCooldown = 1.95 * J) : r.bossVariant === "sky_architect" ? ta === 1 || ta === 4 ? (r.pendingSkill = "sky_beam", r.castingDuration = 0.46, r.castingTimer = 0.46, r.skillCooldown = 1.85 * J) : ta === 2 ? (r.pendingSkill = "abyss_vortex", r.castingDuration = 0.46, r.castingTimer = 0.46, r.skillCooldown = 1.95 * J) : ta === 3 ? (r.pendingSkill = "aether_spear", r.castingDuration = 0.42, r.castingTimer = 0.42, r.skillCooldown = 1.85 * J) : ta === 5 ? (r.pendingSkill = "homing_spark", r.castingDuration = 0.44, r.castingTimer = 0.44, r.skillCooldown = 1.95 * J) : (r.pendingSkill = "shock_nova", r.castingDuration = 0.44, r.castingTimer = 0.44, r.skillCooldown = 1.9 * J) : ta === 1 ? (r.pendingSkill = "meteor", r.castingDuration = 0.5, r.castingTimer = 0.5, r.skillCooldown = 2.3 * J) : ta === 2 ? (r.pendingSkill = "flame_spiral", r.castingDuration = 0.46, r.castingTimer = 0.46, r.skillCooldown = 2.15 * J) : ta === 3 ? (r.pendingSkill = Rt < 6 ? "slam" : "charge", r.castingDuration = 0.54, r.castingTimer = 0.54, r.skillCooldown = 2.3 * J) : ta === 4 ? (r.pendingSkill = "abyss_vortex", r.castingDuration = 0.48, r.castingTimer = 0.48, r.skillCooldown = 2.25 * J) : ta === 5 ? (r.pendingSkill = "inferno_ring", r.castingDuration = 0.5, r.castingTimer = 0.5, r.skillCooldown = 2.3 * J) : (r.pendingSkill = r.enraged ? "shock_nova" : "homing_spark", r.castingDuration = 0.46, r.castingTimer = 0.46, r.skillCooldown = 2.15 * J);
+              r.bossVariant === "kala_raksasa" ? ta === 1 || Rt < 5.6 ? (r.pendingSkill = "slam", r.castingDuration = 0.58, r.castingTimer = 0.58, r.skillCooldown = 2.05 * J) : ta === 2 || ta === 5 ? (r.pendingSkill = "ember_jet", r.castingDuration = 0.54, r.castingTimer = 0.54, r.skillCooldown = 2.0 * J) : ta === 3 ? (r.pendingSkill = "earth_fissure", r.castingDuration = 0.56, r.castingTimer = 0.56, r.skillCooldown = 2.05 * J) : ta === 4 ? (r.pendingSkill = "root_quake", r.castingDuration = 0.56, r.castingTimer = 0.56, r.skillCooldown = 2.05 * J) : (r.pendingSkill = "inferno_ring", r.castingDuration = 0.58, r.castingTimer = 0.58, r.skillCooldown = 2.1 * J)
+                : r.bossVariant === "crater_colossus" ? ta === 1 || Rt < 5.6 ? (r.pendingSkill = "slam", r.castingDuration = 0.54, r.castingTimer = 0.54, r.skillCooldown = 2.15 * J) : ta === 2 ? (r.pendingSkill = "earth_fissure", r.castingDuration = 0.52, r.castingTimer = 0.52, r.skillCooldown = 2.15 * J) : ta === 3 ? (r.pendingSkill = "charge", r.castingDuration = 0.48, r.castingTimer = 0.48, r.skillCooldown = 2.1 * J) : ta === 4 ? (r.pendingSkill = "inferno_ring", r.castingDuration = 0.52, r.castingTimer = 0.52, r.skillCooldown = 2.2 * J) : (r.pendingSkill = "meteor", r.castingDuration = 0.52, r.castingTimer = 0.52, r.skillCooldown = 2.15 * J)
+                : r.bossVariant === "cinder_wyrm" ? ta === 1 || ta === 4 ? (r.pendingSkill = "ember_jet", r.castingDuration = 0.48, r.castingTimer = 0.48, r.skillCooldown = 2.0 * J) : ta === 2 ? (r.pendingSkill = "flame_spiral", r.castingDuration = 0.46, r.castingTimer = 0.46, r.skillCooldown = 2.0 * J) : ta === 3 ? (r.pendingSkill = "dash_slash", r.castingDuration = 0.44, r.castingTimer = 0.44, r.skillCooldown = 2.0 * J) : (r.pendingSkill = "inferno_ring", r.castingDuration = 0.5, r.castingTimer = 0.5, r.skillCooldown = 2.1 * J)
+                : r.bossVariant === "obsidian_warlord" ? ta === 1 || Rt < 5.4 ? (r.pendingSkill = "slam", r.castingDuration = 0.5, r.castingTimer = 0.5, r.skillCooldown = 2.1 * J) : ta === 2 ? (r.pendingSkill = "dash_slash", r.castingDuration = 0.44, r.castingTimer = 0.44, r.skillCooldown = 2.0 * J) : ta === 3 ? (r.pendingSkill = "earth_fissure", r.castingDuration = 0.5, r.castingTimer = 0.5, r.skillCooldown = 2.1 * J) : ta === 4 ? (r.pendingSkill = "inferno_ring", r.castingDuration = 0.5, r.castingTimer = 0.5, r.skillCooldown = 2.15 * J) : (r.pendingSkill = "charge", r.castingDuration = 0.48, r.castingTimer = 0.48, r.skillCooldown = 2.1 * J)
+                : r.bossVariant === "tide_warden" ? ta === 1 ? (r.pendingSkill = "tidal_wave", r.castingDuration = 0.52, r.castingTimer = 0.52, r.skillCooldown = 2.1 * J) : ta === 2 ? (r.pendingSkill = "aether_spear", r.castingDuration = 0.48, r.castingTimer = 0.48, r.skillCooldown = 2.0 * J) : ta === 3 || Rt < 5.4 ? (r.pendingSkill = "slam", r.castingDuration = 0.52, r.castingTimer = 0.52, r.skillCooldown = 2.1 * J) : ta === 4 ? (r.pendingSkill = "dash_slash", r.castingDuration = 0.44, r.castingTimer = 0.44, r.skillCooldown = 2.0 * J) : (r.pendingSkill = "shock_nova", r.castingDuration = 0.48, r.castingTimer = 0.48, r.skillCooldown = 2.05 * J)
+                : r.bossVariant === "reef_leviathan" ? ta === 1 ? (r.pendingSkill = "tidal_wave", r.castingDuration = 0.5, r.castingTimer = 0.5, r.skillCooldown = 2.05 * J) : ta === 2 ? (r.pendingSkill = "blink", r.castingDuration = 0.4, r.castingTimer = 0.4, r.skillCooldown = 2.0 * J) : ta === 3 ? (r.pendingSkill = "abyss_vortex", r.castingDuration = 0.5, r.castingTimer = 0.5, r.skillCooldown = 2.1 * J) : ta === 4 ? (r.pendingSkill = "homing_spark", r.castingDuration = 0.46, r.castingTimer = 0.46, r.skillCooldown = 2.0 * J) : (r.pendingSkill = "charge", r.castingDuration = 0.46, r.castingTimer = 0.46, r.skillCooldown = 2.05 * J)
+                : r.bossVariant === "sky_dragon" ? ta === 1 ? (r.pendingSkill = "garuda_gale", r.castingDuration = 0.5, r.castingTimer = 0.5, r.skillCooldown = 1.95 * J) : ta === 2 ? (r.pendingSkill = "sky_beam", r.castingDuration = 0.48, r.castingTimer = 0.48, r.skillCooldown = 1.95 * J) : ta === 3 ? (r.pendingSkill = "aether_spear", r.castingDuration = 0.46, r.castingTimer = 0.46, r.skillCooldown = 1.95 * J) : ta === 4 ? (r.pendingSkill = "shock_nova", r.castingDuration = 0.46, r.castingTimer = 0.46, r.skillCooldown = 1.95 * J) : (r.pendingSkill = "meteor", r.castingDuration = 0.48, r.castingTimer = 0.48, r.skillCooldown = 2.0 * J)
+                : r.bossVariant === "baruna" ? ta === 1 ? (r.pendingSkill = "tidal_wave", r.castingDuration = 0.54, r.castingTimer = 0.54, r.skillCooldown = 2.05 * J) : ta === 2 ? (r.pendingSkill = "abyss_vortex", r.castingDuration = 0.54, r.castingTimer = 0.54, r.skillCooldown = 2.05 * J) : ta === 3 ? (r.pendingSkill = "aether_spear", r.castingDuration = 0.5, r.castingTimer = 0.5, r.skillCooldown = 1.95 * J) : ta === 4 ? (r.pendingSkill = Rt < 6.0 ? "slam" : "dash_slash", r.castingDuration = 0.52, r.castingTimer = 0.52, r.skillCooldown = 2.0 * J) : ta === 5 ? (r.pendingSkill = "shock_nova", r.castingDuration = 0.52, r.castingTimer = 0.52, r.skillCooldown = 2.0 * J) : (r.pendingSkill = "homing_spark", r.castingDuration = 0.48, r.castingTimer = 0.48, r.skillCooldown = 1.95 * J) : r.bossVariant === "glacier_deity" ? ta === 1 ? (r.pendingSkill = "glacier_spire", r.castingDuration = 0.52, r.castingTimer = 0.52, r.skillCooldown = 2.0 * J) : ta === 2 ? (r.pendingSkill = "blizzard_nova", r.castingDuration = 0.52, r.castingTimer = 0.52, r.skillCooldown = 2.0 * J) : ta === 3 ? (r.pendingSkill = "glacial_breath", r.castingDuration = 0.5, r.castingTimer = 0.5, r.skillCooldown = 1.95 * J) : ta === 4 ? (r.pendingSkill = Rt < 6.4 ? "slam" : "charge", r.castingDuration = 0.5, r.castingTimer = 0.5, r.skillCooldown = 1.95 * J) : ta === 5 ? (r.pendingSkill = "meteor", r.castingDuration = 0.5, r.castingTimer = 0.5, r.skillCooldown = 2.0 * J) : (r.pendingSkill = "homing_spark", r.castingDuration = 0.48, r.castingTimer = 0.48, r.skillCooldown = 1.95 * J) : r.bossVariant === "garuda_sakti" ? ta === 1 ? (r.pendingSkill = "garuda_gale", r.castingDuration = 0.52, r.castingTimer = 0.52, r.skillCooldown = 1.95 * J) : ta === 2 ? (r.pendingSkill = "aether_spear", r.castingDuration = 0.48, r.castingTimer = 0.48, r.skillCooldown = 1.9 * J) : ta === 3 ? (r.pendingSkill = "garuda_dive", r.castingDuration = 0.5, r.castingTimer = 0.5, r.skillCooldown = 1.95 * J) : ta === 4 ? (r.pendingSkill = "sky_beam", r.castingDuration = 0.5, r.castingTimer = 0.5, r.skillCooldown = 1.95 * J) : ta === 5 ? (r.pendingSkill = "shock_nova", r.castingDuration = 0.48, r.castingTimer = 0.48, r.skillCooldown = 1.9 * J) : (r.pendingSkill = "meteor", r.castingDuration = 0.5, r.castingTimer = 0.5, r.skillCooldown = 1.95 * J) : r.bossVariant === "demon_guardian" ? ta === 1 || Rt < 5.6 ? (r.pendingSkill = "slam", r.castingDuration = 0.5, r.castingTimer = 0.5, r.skillCooldown = 2.15 * J) : ta === 2 ? (r.pendingSkill = "dash_slash", r.castingDuration = 0.45, r.castingTimer = 0.45, r.skillCooldown = 2.05 * J) : ta === 3 ? (r.pendingSkill = "abyss_vortex", r.castingDuration = 0.48, r.castingTimer = 0.48, r.skillCooldown = 2.2 * J) : ta === 4 ? (r.pendingSkill = "flame_spiral", r.castingDuration = 0.46, r.castingTimer = 0.46, r.skillCooldown = 2.1 * J) : ta === 5 ? (r.pendingSkill = "inferno_ring", r.castingDuration = 0.5, r.castingTimer = 0.5, r.skillCooldown = 2.25 * J) : (r.pendingSkill = "charge", r.castingDuration = 0.48, r.castingTimer = 0.48, r.skillCooldown = 2.15 * J) : r.bossVariant === "twin_golem" || r.bossVariant === "forest_giant" ? ta === 1 || Rt < 5.8 ? (r.pendingSkill = "slam", r.castingDuration = 0.52, r.castingTimer = 0.52, r.skillCooldown = 2.25 * J) : ta === 2 ? (r.pendingSkill = "root_quake", r.castingDuration = 0.5, r.castingTimer = 0.5, r.skillCooldown = 2.2 * J) : ta === 3 ? (r.pendingSkill = "charge", r.castingDuration = 0.48, r.castingTimer = 0.48, r.skillCooldown = 2.25 * J) : ta === 4 ? (r.pendingSkill = "earth_fissure", r.castingDuration = 0.48, r.castingTimer = 0.48, r.skillCooldown = 2.15 * J) : ta === 5 ? (r.pendingSkill = "meteor", r.castingDuration = 0.5, r.castingTimer = 0.5, r.skillCooldown = 2.25 * J) : (r.pendingSkill = "shock_nova", r.castingDuration = 0.46, r.castingTimer = 0.46, r.skillCooldown = 2.15 * J) : r.bossVariant === "serpent_demon" ? ta === 1 ? (r.pendingSkill = "blink", r.castingDuration = 0.38, r.castingTimer = 0.38, r.skillCooldown = 2 * J) : ta === 2 ? (r.pendingSkill = "venom_barrage", r.castingDuration = 0.44, r.castingTimer = 0.44, r.skillCooldown = 2.05 * J) : ta === 3 ? (r.pendingSkill = "dash_slash", r.castingDuration = 0.42, r.castingTimer = 0.42, r.skillCooldown = 2 * J) : ta === 4 ? (r.pendingSkill = "homing_spark", r.castingDuration = 0.44, r.castingTimer = 0.44, r.skillCooldown = 2.1 * J) : ta === 5 ? (r.pendingSkill = "abyss_vortex", r.castingDuration = 0.46, r.castingTimer = 0.46, r.skillCooldown = 2.15 * J) : (r.pendingSkill = "shock_nova", r.castingDuration = 0.44, r.castingTimer = 0.44, r.skillCooldown = 2.05 * J) : r.bossVariant === "demon_dragon" ? ta === 1 ? (r.pendingSkill = "inferno_ring", r.castingDuration = 0.46, r.castingTimer = 0.46, r.skillCooldown = 1.95 * J) : ta === 2 ? (r.pendingSkill = "flame_spiral", r.castingDuration = 0.44, r.castingTimer = 0.44, r.skillCooldown = 1.9 * J) : ta === 3 ? (r.pendingSkill = Rt < 6.4 ? "slam" : "charge", r.castingDuration = 0.46, r.castingTimer = 0.46, r.skillCooldown = 1.95 * J) : ta === 4 ? (r.pendingSkill = "abyss_vortex", r.castingDuration = 0.46, r.castingTimer = 0.46, r.skillCooldown = 2 * J) : ta === 5 ? (r.pendingSkill = "meteor", r.castingDuration = 0.46, r.castingTimer = 0.46, r.skillCooldown = 2 * J) : (r.pendingSkill = "shock_nova", r.castingDuration = 0.44, r.castingTimer = 0.44, r.skillCooldown = 1.95 * J) : r.bossVariant === "ice_yeti" ? ta === 1 || Rt < 5.6 ? (r.pendingSkill = "slam", r.castingDuration = 0.52, r.castingTimer = 0.52, r.skillCooldown = 2.15 * J) : ta === 2 || ta === 5 ? (r.pendingSkill = "blizzard_nova", r.castingDuration = 0.48, r.castingTimer = 0.48, r.skillCooldown = 2.1 * J) : ta === 3 ? (r.pendingSkill = "charge", r.castingDuration = 0.46, r.castingTimer = 0.46, r.skillCooldown = 2.1 * J) : (r.pendingSkill = "earth_fissure", r.castingDuration = 0.48, r.castingTimer = 0.48, r.skillCooldown = 2.15 * J) : r.bossVariant === "frost_queen" ? ta === 1 || ta === 4 ? (r.pendingSkill = "blizzard_nova", r.castingDuration = 0.44, r.castingTimer = 0.44, r.skillCooldown = 1.95 * J) : ta === 2 ? (r.pendingSkill = "blink", r.castingDuration = 0.38, r.castingTimer = 0.38, r.skillCooldown = 1.95 * J) : ta === 3 ? (r.pendingSkill = "homing_spark", r.castingDuration = 0.44, r.castingTimer = 0.44, r.skillCooldown = 2 * J) : (r.pendingSkill = "fan", r.castingDuration = 0.44, r.castingTimer = 0.44, r.skillCooldown = 2 * J) : r.bossVariant === "ice_wyrm" ? ta === 1 || ta === 4 ? (r.pendingSkill = "glacial_breath", r.castingDuration = 0.46, r.castingTimer = 0.46, r.skillCooldown = 1.95 * J) : ta === 2 ? (r.pendingSkill = "blizzard_nova", r.castingDuration = 0.46, r.castingTimer = 0.46, r.skillCooldown = 2 * J) : ta === 3 ? (r.pendingSkill = Rt < 6.2 ? "slam" : "charge", r.castingDuration = 0.46, r.castingTimer = 0.46, r.skillCooldown = 1.95 * J) : (r.pendingSkill = "meteor", r.castingDuration = 0.48, r.castingTimer = 0.48, r.skillCooldown = 2.05 * J) : r.bossVariant === "aether_valkyrie" ? ta === 1 || ta === 4 ? (r.pendingSkill = "aether_spear", r.castingDuration = 0.42, r.castingTimer = 0.42, r.skillCooldown = 1.85 * J) : ta === 2 ? (r.pendingSkill = "blink", r.castingDuration = 0.38, r.castingTimer = 0.38, r.skillCooldown = 1.9 * J) : ta === 3 ? (r.pendingSkill = "dash_slash", r.castingDuration = 0.42, r.castingTimer = 0.42, r.skillCooldown = 1.9 * J) : (r.pendingSkill = "shock_nova", r.castingDuration = 0.44, r.castingTimer = 0.44, r.skillCooldown = 1.95 * J) : r.bossVariant === "sky_architect" ? ta === 1 || ta === 4 ? (r.pendingSkill = "sky_beam", r.castingDuration = 0.46, r.castingTimer = 0.46, r.skillCooldown = 1.85 * J) : ta === 2 ? (r.pendingSkill = "abyss_vortex", r.castingDuration = 0.46, r.castingTimer = 0.46, r.skillCooldown = 1.95 * J) : ta === 3 ? (r.pendingSkill = "aether_spear", r.castingDuration = 0.42, r.castingTimer = 0.42, r.skillCooldown = 1.85 * J) : ta === 5 ? (r.pendingSkill = "homing_spark", r.castingDuration = 0.44, r.castingTimer = 0.44, r.skillCooldown = 1.95 * J) : (r.pendingSkill = "shock_nova", r.castingDuration = 0.44, r.castingTimer = 0.44, r.skillCooldown = 1.9 * J) : ta === 1 ? (r.pendingSkill = "meteor", r.castingDuration = 0.5, r.castingTimer = 0.5, r.skillCooldown = 2.3 * J) : ta === 2 ? (r.pendingSkill = "flame_spiral", r.castingDuration = 0.46, r.castingTimer = 0.46, r.skillCooldown = 2.15 * J) : ta === 3 ? (r.pendingSkill = Rt < 6 ? "slam" : "charge", r.castingDuration = 0.54, r.castingTimer = 0.54, r.skillCooldown = 2.3 * J) : ta === 4 ? (r.pendingSkill = "abyss_vortex", r.castingDuration = 0.48, r.castingTimer = 0.48, r.skillCooldown = 2.25 * J) : ta === 5 ? (r.pendingSkill = "inferno_ring", r.castingDuration = 0.5, r.castingTimer = 0.5, r.skillCooldown = 2.3 * J) : (r.pendingSkill = r.enraged ? "shock_nova" : "homing_spark", r.castingDuration = 0.46, r.castingTimer = 0.46, r.skillCooldown = 2.15 * J);
             } else if (r.archetype === "pyromancer") {
               let ta = r.skillCounter % 3;
               ta === 1 ? (r.pendingSkill = "fan", r.castingDuration = 0.5, r.castingTimer = 0.5, r.skillCooldown = 2.7) : ta === 2 ? (r.pendingSkill = "meteor", r.castingDuration = 0.58, r.castingTimer = 0.58, r.skillCooldown = 3.1) : (r.pendingSkill = "flame_spiral", r.castingDuration = 0.54, r.castingTimer = 0.54, r.skillCooldown = 2.9);
-            } else if (r.archetype === "golem_kawah" || r.archetype === "juggernaut" || r.archetype === "coral_golem") {
+            } else if (r.archetype === "golem_kawah" || r.archetype === "juggernaut" || r.archetype === "coral_golem" || r.archetype === "trench_crab") {
               let ta = r.skillCounter % 3;
               Rt < 5.1 ? (r.pendingSkill = "slam", r.castingDuration = 0.62, r.castingTimer = 0.62, r.skillCooldown = 2.85) : ta === 1 ? (r.pendingSkill = "earth_fissure", r.castingDuration = 0.58, r.castingTimer = 0.58, r.skillCooldown = 2.95) : (r.pendingSkill = "charge", r.castingDuration = 0.54, r.castingTimer = 0.54, r.skillCooldown = 2.85);
             } else if (r.archetype === "magma_beetle") {
@@ -5998,13 +6052,16 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
             } else if (r.archetype === "spore_shaman") {
               let ta = r.skillCounter % 3;
               ta === 1 ? (r.pendingSkill = "venom_barrage", r.castingDuration = 0.48, r.castingTimer = 0.48, r.skillCooldown = 2.75) : ta === 2 ? (r.pendingSkill = "blink", r.castingDuration = 0.42, r.castingTimer = 0.42, r.skillCooldown = 2.65) : (r.pendingSkill = "homing_spark", r.castingDuration = 0.48, r.castingTimer = 0.48, r.skillCooldown = 2.8);
-            } else if (r.archetype === "ember_imp") {
+            } else if (r.archetype === "ember_imp" || r.archetype === "cinder_hound") {
               let ta = r.skillCounter % 3;
               ta === 1 ? (r.pendingSkill = "dash_slash", r.castingDuration = 0.42, r.castingTimer = 0.42, r.skillCooldown = 2.4) : ta === 2 ? (r.pendingSkill = "charge", r.castingDuration = 0.44, r.castingTimer = 0.44, r.skillCooldown = 2.55) : (r.pendingSkill = "fan", r.castingDuration = 0.46, r.castingTimer = 0.46, r.skillCooldown = 2.65);
+            } else if (r.archetype === "ash_wraith") {
+              let ta = r.skillCounter % 3;
+              ta === 1 ? (r.pendingSkill = "flame_spiral", r.castingDuration = 0.48, r.castingTimer = 0.48, r.skillCooldown = 2.7) : ta === 2 ? (r.pendingSkill = "blink", r.castingDuration = 0.42, r.castingTimer = 0.42, r.skillCooldown = 2.6) : (r.pendingSkill = "meteor", r.castingDuration = 0.54, r.castingTimer = 0.54, r.skillCooldown = 2.9);
             } else if (r.archetype === "fighter_fish") {
               let ta = r.skillCounter % 3;
               ta === 1 || Rt < 6.5 ? (r.pendingSkill = "dash_slash", r.castingDuration = 0.44, r.castingTimer = 0.44, r.skillCooldown = 2.55) : ta === 2 ? (r.pendingSkill = "charge", r.castingDuration = 0.46, r.castingTimer = 0.46, r.skillCooldown = 2.65) : (r.pendingSkill = "orb", r.castingDuration = 0.46, r.castingTimer = 0.46, r.skillCooldown = 2.65);
-            } else if (r.archetype === "reef_lancer") {
+            } else if (r.archetype === "reef_lancer" || r.archetype === "solar_lancer") {
               let ta = r.skillCounter % 3;
               ta === 1 ? (r.pendingSkill = "aether_spear", r.castingDuration = 0.46, r.castingTimer = 0.46, r.skillCooldown = 2.65) : ta === 2 ? (r.pendingSkill = "dash_slash", r.castingDuration = 0.44, r.castingTimer = 0.44, r.skillCooldown = 2.55) : (r.pendingSkill = "charge", r.castingDuration = 0.48, r.castingTimer = 0.48, r.skillCooldown = 2.75);
             } else if (r.archetype === "abyss_jelly" || r.archetype === "ghost_wraith" || r.archetype === "storm_wisp") {
@@ -6016,6 +6073,9 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
             } else if (r.archetype === "frost_hunter") {
               let ta = r.skillCounter % 3;
               ta === 1 || Rt < 6.2 ? (r.pendingSkill = "dash_slash", r.castingDuration = 0.42, r.castingTimer = 0.42, r.skillCooldown = 2.45) : ta === 2 ? (r.pendingSkill = "charge", r.castingDuration = 0.44, r.castingTimer = 0.44, r.skillCooldown = 2.6) : (r.pendingSkill = "orb", r.castingDuration = 0.46, r.castingTimer = 0.46, r.skillCooldown = 2.6);
+            } else if (r.archetype === "glacial_archer") {
+              let ta = r.skillCounter % 3;
+              ta === 1 ? (r.pendingSkill = "aether_spear", r.castingDuration = 0.46, r.castingTimer = 0.46, r.skillCooldown = 2.6) : ta === 2 ? (r.pendingSkill = "fan", r.castingDuration = 0.48, r.castingTimer = 0.48, r.skillCooldown = 2.75) : (r.pendingSkill = "homing_spark", r.castingDuration = 0.48, r.castingTimer = 0.48, r.skillCooldown = 2.75);
             } else if (r.archetype === "frost_crawler") {
               let ta = r.skillCounter % 3;
               Rt < 4.6 ? (r.pendingSkill = "slam", r.castingDuration = 0.56, r.castingTimer = 0.56, r.skillCooldown = 2.85) : ta === 1 ? (r.pendingSkill = "earth_fissure", r.castingDuration = 0.54, r.castingTimer = 0.54, r.skillCooldown = 2.9) : (r.pendingSkill = "fan", r.castingDuration = 0.48, r.castingTimer = 0.48, r.skillCooldown = 2.75);
@@ -6077,7 +6137,7 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
           } else if (_o) {
             let ta = r.isBoss ? 3.45 : _rIsTank ? 2.85 : 2.55;
             if (Rt > ta) {
-              let isWeaver = r.archetype === "fighter_fish" || r.archetype === "tempest_hawk" || r.archetype === "mist_stalker" || r.archetype === "ember_imp";
+              let isWeaver = r.archetype === "fighter_fish" || r.archetype === "tempest_hawk" || r.archetype === "solar_lancer" || r.archetype === "mist_stalker" || r.archetype === "ember_imp" || r.archetype === "cinder_hound";
               let pa = isWeaver ? 0.5 * Math.sin(oe * 3.8 + r.patrolAngle) : (Rt > 4.6 ? 0.34 : 0.18), Bt = (r.isBoss ? Fe.sentinelSpeed + 0.75 : Fe.sentinelSpeed * co) * Q;
               D += (Na + xn * pa) * Bt * v, F += (Sa + cc * pa) * Bt * v;
             } else {
@@ -6363,8 +6423,13 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
             let old = he[idx0];
             if (!old || old.isBoss) return old;
             let px = old.root.position.x, pz = old.root.position.z, pa = old.patrolAngle || 0;
+            let hx = old.homeX ?? px, hz = old.homeZ ?? pz, zid = old.zoneId || "", isEl = Boolean(old._isMissionElite);
             r8(old.root), Ve.remove(old.root);
             let rebuilt = NL(px, pz, pa, Ze, false, nextMaxHp || old.maxHp || 20, nextAr, "standard", undefined, Fe);
+            rebuilt.homeX = hx;
+            rebuilt.homeZ = hz;
+            rebuilt.zoneId = zid;
+            if (isEl) rebuilt._isMissionElite = true;
             Ve.add(rebuilt.root);
             he[idx0] = rebuilt;
             return rebuilt;

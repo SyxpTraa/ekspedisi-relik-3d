@@ -107,23 +107,28 @@ var ENEMY_ARCHETYPE_META = {
   mist_stalker: { id: "mist_stalker", biomeId: "mist_crater", role: "skirmisher", hpMult: 1.04, speedMult: 1.28, poiseMax: 0, meleeReach: 2.95, statusEffect: "poison", projectileHex: 0x4ade80 },
   spore_shaman: { id: "spore_shaman", biomeId: "mist_crater", role: "ranged", hpMult: 1.06, speedMult: 0.96, poiseMax: 0, meleeReach: 2.6, statusEffect: "poison", projectileHex: 0x2dd4bf },
   ember_imp: { id: "ember_imp", biomeId: "mist_crater", role: "skirmisher", hpMult: 0.96, speedMult: 1.34, poiseMax: 0, meleeReach: 2.8, statusEffect: "burn", projectileHex: 0xf97316 },
+  cinder_hound: { id: "cinder_hound", biomeId: "mist_crater", role: "skirmisher", hpMult: 1.06, speedMult: 1.38, poiseMax: 0, meleeReach: 2.95, statusEffect: "burn", projectileHex: 0xfb923c },
+  ash_wraith: { id: "ash_wraith", biomeId: "mist_crater", role: "ranged", hpMult: 0.98, speedMult: 1.22, poiseMax: 0, meleeReach: 2.65, statusEffect: "burn", projectileHex: 0xfbbf24 },
   golem_kawah: { id: "golem_kawah", biomeId: "mist_crater", role: "tank", hpMult: 1.72, speedMult: 0.88, poiseMax: 44, meleeReach: 3.3, statusEffect: "burn", projectileHex: 0xf97316 },
-  magma_beetle: { id: "magma_beetle", biomeId: "mist_crater", role: "tank", hpMult: 1.58, speedMult: 0.92, poiseMax: 40, meleeReach: 3.2, statusEffect: "burn", projectileHex: 0xf97316 },
+  magma_beetle: { id: "magma_beetle", biomeId: "mist_crater", role: "tank", hpMult: 1.58, speedMult: 0.94, poiseMax: 40, meleeReach: 3.2, statusEffect: "burn", projectileHex: 0xf97316 },
 
   // === Chapter 3: Samudra Karang & Pusaran Badai / Bawah Laut (Eksklusif Ch.3) ===
   fighter_fish: { id: "fighter_fish", biomeId: "coral_maelstrom", role: "skirmisher", hpMult: 1.02, speedMult: 1.34, poiseMax: 0, meleeReach: 3.0, statusEffect: "", projectileHex: 0xfbbf24 },
-  reef_lancer: { id: "reef_lancer", biomeId: "coral_maelstrom", role: "skirmisher", hpMult: 1.08, speedMult: 1.2, poiseMax: 0, meleeReach: 3.15, statusEffect: "", projectileHex: 0xfb923c },
+  reef_lancer: { id: "reef_lancer", biomeId: "coral_maelstrom", role: "skirmisher", hpMult: 1.08, speedMult: 1.22, poiseMax: 0, meleeReach: 3.15, statusEffect: "", projectileHex: 0xfb923c },
   abyss_jelly: { id: "abyss_jelly", biomeId: "coral_maelstrom", role: "ranged", hpMult: 0.98, speedMult: 1.14, poiseMax: 0, meleeReach: 2.6, statusEffect: "curse", projectileHex: 0xf472b6 },
   coral_golem: { id: "coral_golem", biomeId: "coral_maelstrom", role: "tank", hpMult: 1.72, speedMult: 0.88, poiseMax: 46, meleeReach: 3.35, statusEffect: "", projectileHex: 0xf97316 },
+  trench_crab: { id: "trench_crab", biomeId: "coral_maelstrom", role: "tank", hpMult: 1.64, speedMult: 0.95, poiseMax: 44, meleeReach: 3.3, statusEffect: "", projectileHex: 0xf43f5e },
 
   // === Chapter 4: Antartika / Kutub Es Purba (Eksklusif Ch.4) ===
   frost_hunter: { id: "frost_hunter", biomeId: "frost_peaks", role: "skirmisher", hpMult: 1.04, speedMult: 1.36, poiseMax: 0, meleeReach: 3.0, statusEffect: "frost", projectileHex: 0xf43f5e },
   frost_crawler: { id: "frost_crawler", biomeId: "frost_peaks", role: "skirmisher", hpMult: 1.16, speedMult: 1.22, poiseMax: 0, meleeReach: 3.0, statusEffect: "frost", projectileHex: 0xf97316 },
   blizzard_wisp: { id: "blizzard_wisp", biomeId: "frost_peaks", role: "ranged", hpMult: 1.02, speedMult: 1.2, poiseMax: 0, meleeReach: 2.6, statusEffect: "frost", projectileHex: 0xe879f9 },
+  glacial_archer: { id: "glacial_archer", biomeId: "frost_peaks", role: "ranged", hpMult: 0.96, speedMult: 1.18, poiseMax: 0, meleeReach: 2.6, statusEffect: "frost", projectileHex: 0xf43f5e },
   glacier_brute: { id: "glacier_brute", biomeId: "frost_peaks", role: "tank", hpMult: 1.78, speedMult: 0.9, poiseMax: 48, meleeReach: 3.4, statusEffect: "frost", projectileHex: 0xf97316 },
 
   // === Chapter 5: Gerbang Angkasa & Awan (Eksklusif Ch.5) ===
   tempest_hawk: { id: "tempest_hawk", biomeId: "sky_throne", role: "skirmisher", hpMult: 1.08, speedMult: 1.34, poiseMax: 0, meleeReach: 3.05, statusEffect: "", projectileHex: 0xf43f5e },
+  solar_lancer: { id: "solar_lancer", biomeId: "sky_throne", role: "skirmisher", hpMult: 1.12, speedMult: 1.32, poiseMax: 0, meleeReach: 3.2, statusEffect: "", projectileHex: 0xfbbf24 },
   sky_seraph: { id: "sky_seraph", biomeId: "sky_throne", role: "ranged", hpMult: 1.15, speedMult: 1.18, poiseMax: 0, meleeReach: 2.75, statusEffect: "", projectileHex: 0xf97316 },
   aether_weaver: { id: "aether_weaver", biomeId: "sky_throne", role: "ranged", hpMult: 1.06, speedMult: 1.24, poiseMax: 0, meleeReach: 2.65, statusEffect: "curse", projectileHex: 0xe11d48 },
   cloud_warden: { id: "cloud_warden", biomeId: "sky_throne", role: "tank", hpMult: 1.76, speedMult: 0.92, poiseMax: 50, meleeReach: 3.35, statusEffect: "curse", projectileHex: 0x6366f1 }
@@ -153,32 +158,34 @@ var BIOME_ENEMY_ROSTERS = {
   mist_crater: {
     defaultArchetype: "ember_imp",
     zones: {
-      mist_forest: ["ember_imp", "golem_kawah", "mist_stalker", "spore_shaman"],
-      crater_rim: ["ember_imp", "golem_kawah", "ember_imp", "spore_shaman", "golem_kawah"]
+      mist_forest: ["mist_stalker", "spore_shaman", "cinder_hound", "golem_kawah", "ash_wraith"],
+      crater_rim: ["ember_imp", "ash_wraith", "golem_kawah", "cinder_hound", "magma_beetle"],
+      magma_vent: ["cinder_hound", "ash_wraith", "magma_beetle", "ember_imp", "golem_kawah", "spore_shaman"]
     }
   },
   coral_maelstrom: {
     defaultArchetype: "fighter_fish",
     zones: {
-      coral_reef: ["fighter_fish", "coral_golem", "abyss_jelly", "fighter_fish", "reef_lancer"],
-      storm_vortex: ["abyss_jelly", "fighter_fish", "coral_golem", "abyss_jelly", "reef_lancer"]
+      coral_reef: ["fighter_fish", "abyss_jelly", "trench_crab", "reef_lancer", "coral_golem"],
+      storm_vortex: ["abyss_jelly", "reef_lancer", "coral_golem", "fighter_fish", "trench_crab"]
     }
   },
   frost_peaks: {
     defaultArchetype: "frost_hunter",
     zones: {
-      frozen_lake: ["frost_hunter", "glacier_brute", "frost_crawler", "frost_hunter", "blizzard_wisp"],
-      blizzard_ridge: ["blizzard_wisp", "frost_hunter", "glacier_brute", "blizzard_wisp", "frost_crawler"]
+      frozen_lake: ["frost_hunter", "glacial_archer", "glacier_brute", "frost_crawler", "blizzard_wisp"],
+      blizzard_ridge: ["blizzard_wisp", "frost_hunter", "glacier_brute", "glacial_archer", "frost_crawler"]
     }
   },
   sky_throne: {
     defaultArchetype: "tempest_hawk",
     zones: {
-      cloud_islands: ["tempest_hawk", "sky_seraph", "cloud_warden", "tempest_hawk", "aether_weaver"],
-      light_bridges: ["sky_seraph", "aether_weaver", "cloud_warden", "tempest_hawk", "sky_seraph"]
+      cloud_islands: ["tempest_hawk", "sky_seraph", "cloud_warden", "solar_lancer", "aether_weaver"],
+      light_bridges: ["solar_lancer", "aether_weaver", "cloud_warden", "tempest_hawk", "sky_seraph"]
     }
   }
 };
+var _ROLE_CYCLE = ["skirmisher", "ranged", "tank"];
 function getBiomeDefaultArchetype(biomeId = "valley_dawn") {
   let roster = BIOME_ENEMY_ROSTERS[biomeId] || BIOME_ENEMY_ROSTERS.valley_dawn;
   return roster.defaultArchetype;
@@ -189,9 +196,10 @@ function getEnemyArchetypeStats(archetype = "ruin_stalker") {
 function resolveMapZone(biomeId = "valley_dawn", x = 0, z = 0, chapterLevel = 1) {
   let dist = Math.hypot(x, z);
   if (biomeId === "mist_crater") {
+    if (chapterLevel >= 6 && dist < 24) return "magma_vent";
     if (chapterLevel <= 3) return z < -18 ? "crater_rim" : "mist_forest";
-    if (chapterLevel >= 7) return z > 22 ? "mist_forest" : "crater_rim";
-    return z >= 2 ? "mist_forest" : "crater_rim";
+    if (chapterLevel >= 7) return z > 22 ? "mist_forest" : (z < -10 ? "magma_vent" : "crater_rim");
+    return z >= 4 ? "mist_forest" : (dist < 22 ? "magma_vent" : "crater_rim");
   }
   if (biomeId === "coral_maelstrom") {
     if (chapterLevel <= 3) return dist < 16 ? "storm_vortex" : "coral_reef";
@@ -214,21 +222,86 @@ function resolveMapZone(biomeId = "valley_dawn", x = 0, z = 0, chapterLevel = 1)
   }
   return z <= -8 ? "temple_steps" : "ruins_courtyard";
 }
+function pickNextBiomeArchetype({
+  biomeId = "valley_dawn",
+  zoneId = "",
+  chapterLevel = 1,
+  seed = 0,
+  recent = [],
+  excludeArchetype = "",
+  targetRole = ""
+} = {}) {
+  let roster = BIOME_ENEMY_ROSTERS[biomeId] || BIOME_ENEMY_ROSTERS.valley_dawn;
+  let zonePool = (zoneId && roster.zones[zoneId]) ? roster.zones[zoneId] : null;
+  let allNative = [];
+  if (zonePool) {
+    for (let i = 0; i < zonePool.length; i++) {
+      if (!allNative.includes(zonePool[i])) allNative.push(zonePool[i]);
+    }
+  }
+  let allZoneValues = Object.values(roster.zones);
+  for (let zi = 0; zi < allZoneValues.length; zi++) {
+    let arr = allZoneValues[zi];
+    for (let i = 0; i < arr.length; i++) {
+      if (!allNative.includes(arr[i])) allNative.push(arr[i]);
+    }
+  }
+  if (allNative.length === 0) return roster.defaultArchetype;
+  let lastPicked = recent.length > 0 ? recent[recent.length - 1] : "";
+  let prevPicked = recent.length > 1 ? recent[recent.length - 2] : "";
+  let desiredRole = targetRole || _ROLE_CYCLE[Math.abs(Math.floor(seed + chapterLevel)) % _ROLE_CYCLE.length];
+  let best = allNative[0];
+  let bestScore = -1e9;
+  for (let i = 0; i < allNative.length; i++) {
+    let cand = allNative[i];
+    let meta = ENEMY_ARCHETYPE_META[cand] || ENEMY_ARCHETYPE_META.ruin_stalker;
+    let score = 0;
+    if (zonePool && zonePool.includes(cand)) score += 3.5;
+    if (meta.role === desiredRole) score += 6.0;
+    if (excludeArchetype && cand === excludeArchetype && allNative.length > 1) score -= 50;
+    if (lastPicked && cand === lastPicked && allNative.length > 1) score -= 45;
+    if (prevPicked && cand === prevPicked && allNative.length > 2) score -= 14;
+    let freq = 0;
+    let lastSeenIdx = -1;
+    for (let r = 0; r < recent.length; r++) {
+      if (recent[r] === cand) {
+        freq++;
+        lastSeenIdx = r;
+      }
+    }
+    score -= freq * 7.5;
+    if (lastSeenIdx >= 0) score -= (lastSeenIdx + 1) * 1.4;
+    // Deterministic level/seed rotation tie-breaker so Lv.1..10 have distinct lead waves
+    let rotOffset = ((i + Math.abs(Math.floor(seed * 3 + chapterLevel * 2))) % allNative.length) * 0.12;
+    score += rotOffset;
+    if (score > bestScore) {
+      bestScore = score;
+      best = cand;
+    }
+  }
+  return best;
+}
 function _buildEscortSentinels(count, seed, biomeId = "valley_dawn", chapterLevel = 1) {
   let isSky = biomeId === "sky_throne";
   let ring = isSky
     ? [[34, 0], [-34, 0], [0, 34], [26, -26], [-26, -26], [26, 26], [-26, 26], [0, -34], [10, -10], [-10, 10], [10, 10], [-10, -10]]
     : [[8, -32], [33, -11], [-34, -10], [22, 32], [-25, 29], [31, -33], [-36, -34], [36, 26], [-18, -20], [18, 16], [-16, 22], [0, 26]];
-  let roster = BIOME_ENEMY_ROSTERS[biomeId] || BIOME_ENEMY_ROSTERS.valley_dawn;
-  let zoneCursor = {};
+  let recent = [];
   let list = [];
   for (let i = 0; i < count; i++) {
     let pt = ring[i % ring.length];
     let zoneId = resolveMapZone(biomeId, pt[0], pt[1], chapterLevel);
-    let pool = roster.zones[zoneId] || Object.values(roster.zones)[0];
-    let zIdx = zoneCursor[zoneId] || 0;
-    zoneCursor[zoneId] = zIdx + 1;
-    let arch = pool[(zIdx + seed) % pool.length];
+    let targetRole = _ROLE_CYCLE[(i + seed + chapterLevel) % _ROLE_CYCLE.length];
+    let arch = pickNextBiomeArchetype({
+      biomeId,
+      zoneId,
+      chapterLevel,
+      seed: seed + i,
+      recent,
+      excludeArchetype: recent.length > 0 ? recent[recent.length - 1] : "",
+      targetRole
+    });
+    recent.push(arch);
     list.push({
       x: pt[0],
       z: pt[1],
@@ -573,15 +646,15 @@ var cn = {
   ..._buildChapterLevels(
     { id: 2, biomeId: "mist_crater", accentHex: "#f97316", skyHex: 0x1a1311, fogDensity: 0.0124, sunHex: 0xffd7b0, hemiSkyHex: 0xa87458, relicNoun: "Relik Kawah", guardNoun: "Monster Kawah" },
     [
-      { name: "Gerbang Basalt Berkabut", subtitle: "5 Relik Kawah · Imp Bara & Penjaga Rimba Kabut (195 HP)", storyIntro: "Kabut hangat naik dari tanah basalt gelap saat Imp Bara mulai berpatroli.", storyOutro: "Gerbang basalt terbuka menuju jalur akar hangus yang membara.", difficultyLabel: "Ch.2 · Lv.1", accentHex: "#fb923c", skyHex: 0x171815, fogDensity: 0.012, sunHex: 0xffe2be, hemiSkyHex: 0x8a9a7a, relicTarget: 5, defeatTarget: 10, bossName: "Penjaga Rimba Kabut", bossVariant: "forest_giant", bossHp: 195, sentinelHp: 46, sentinelSpeed: 7.4, sentinelChaseRange: 23, sentinelRespawnSec: 7.4 },
-      { name: "Lembah Akar Hangus", subtitle: "5 Relik · Golem Kawah & Ular Kabut Purba (225 HP)", storyIntro: "Akar pohon hangus menyala oranye di bawah langkah berat Golem Kawah.", storyOutro: "Ular Kabut tumbang dan jalur batu kawah mulai menanjak curam.", difficultyLabel: "Ch.2 · Lv.2", accentHex: "#f59e0b", skyHex: 0x1a1614, fogDensity: 0.0122, sunHex: 0xffd7a8, hemiSkyHex: 0x998468, relicTarget: 5, defeatTarget: 11, bossName: "Ular Kabut Purba", bossVariant: "serpent_demon", bossHp: 225, sentinelHp: 50, sentinelSpeed: 7.6, sentinelChaseRange: 23.5, sentinelRespawnSec: 7.1 },
-      { name: "Jalur Batu Abu Vulkanik", subtitle: "6 Relik · Imp Bara & Pengawal Abu (250 HP)", storyIntro: "Pilar basalt hangus memagari jalan batu abu yang dikuasai Pengawal Abu.", storyOutro: "Jalan abu direbut dan pendaran magma mulai menerangi lembah.", difficultyLabel: "Ch.2 · Lv.3", accentHex: "#f97316", skyHex: 0x1d1411, fogDensity: 0.0124, sunHex: 0xffcc99, hemiSkyHex: 0xb07c58, relicTarget: 6, defeatTarget: 12, bossName: "Pengawal Abu", bossVariant: "demon_guardian", bossHp: 250, sentinelHp: 54, sentinelSpeed: 7.8, sentinelChaseRange: 24, sentinelRespawnSec: 6.9 },
-      { name: "Rimba Retakan Bara", subtitle: "6 Relik · 2x Golem Kawah Kembar (165 HP)", storyIntro: "Retakan magma memecah rimba gelap saat dua Golem Kawah bangkit bersamaan.", storyOutro: "Kedua Golem Kawah padam dan jalan ke lereng obsidian pun terbuka.", difficultyLabel: "Ch.2 · 2 Boss", accentHex: "#fb923c", skyHex: 0x201410, fogDensity: 0.0125, sunHex: 0xffc68f, hemiSkyHex: 0xc27a4d, relicTarget: 6, defeatTarget: 13, bossTarget: 2, bossName: "Golem Kawah Kembar", bossVariant: "twin_golem", bossHp: 165, sentinelHp: 58, sentinelSpeed: 8.0, sentinelChaseRange: 24.5, sentinelRespawnSec: 6.7 },
-      { name: "Lereng Basalt Obsidian", subtitle: "7 Relik · Panglima Obsidian (285 HP)", storyIntro: "Lereng basalt curam menyala oleh urat lava di bawah kendali Panglima Obsidian.", storyOutro: "Panglima Obsidian runtuh dan bara kawah memancar dari puncak di depan.", difficultyLabel: "Ch.2 · Lv.5", accentHex: "#f97316", skyHex: 0x21130f, fogDensity: 0.0126, sunHex: 0xffbe85, hemiSkyHex: 0xc97647, relicTarget: 7, defeatTarget: 14, bossName: "Panglima Obsidian", bossVariant: "demon_guardian", bossHp: 285, sentinelHp: 62, sentinelSpeed: 8.2, sentinelChaseRange: 25, sentinelRespawnSec: 6.5 },
-      { name: "Kuil Akar Belerang", subtitle: "7 Relik · Titan Akar Kawah (315 HP)", storyIntro: "Pilar hangus mengelilingi altar belerang tempat Titan Akar Kawah bersiaga.", storyOutro: "Titan Akar tumbang dan bau belerang pekat menuntun ke celah lahar.", difficultyLabel: "Ch.2 · Lv.6", accentHex: "#eab308", skyHex: 0x1e1510, fogDensity: 0.0126, sunHex: 0xffd088, hemiSkyHex: 0xb8864c, relicTarget: 7, defeatTarget: 14, bossName: "Titan Akar Kawah", bossVariant: "forest_giant", bossHp: 315, sentinelHp: 66, sentinelSpeed: 8.3, sentinelChaseRange: 25.5, sentinelRespawnSec: 6.3 },
-      { name: "Celah Lahar Purba", subtitle: "7 Relik · Siluman Belerang (340 HP)", storyIntro: "Aliran magma menyala di tepi celah batu yang dijaga Siluman Belerang.", storyOutro: "Siluman Belerang sirna dan dinding kawah utama menjulang di hadapanmu.", difficultyLabel: "Ch.2 · Lv.7", accentHex: "#f43f5e", skyHex: 0x231210, fogDensity: 0.0128, sunHex: 0xffb880, hemiSkyHex: 0xd16c46, relicTarget: 7, defeatTarget: 15, bossName: "Siluman Belerang", bossVariant: "serpent_demon", bossHp: 340, sentinelHp: 70, sentinelSpeed: 8.5, sentinelChaseRange: 26, sentinelRespawnSec: 6.1 },
-      { name: "Bibir Kawah Berapi", subtitle: "8 Relik · Duet Penjaga Kawah (210 HP)", storyIntro: "Imp Bara dan Duet Penjaga Kawah mempertahankan bibir kawah yang bergolak.", storyOutro: "Bibir kawah berhasil dikuasai dan gerbang altar bara kian dekat.", difficultyLabel: "Ch.2 · 2 Boss", accentHex: "#fb923c", skyHex: 0x24130f, fogDensity: 0.0128, sunHex: 0xffba78, hemiSkyHex: 0xd97343, relicTarget: 8, defeatTarget: 16, bossTarget: 2, bossName: "Duet Penjaga Kawah", bossVariant: "demon_guardian", bossVariant2: "forest_giant", bossHp: 210, bossHp2: 215, sentinelHp: 74, sentinelSpeed: 8.6, sentinelChaseRange: 26.5, sentinelRespawnSec: 5.9 },
-      { name: "Altar Bara Purba", subtitle: "8 Relik · Naga Kawah Muda (380 HP)", storyIntro: "Naga Kawah Muda melintas di atas altar hangus demi menjaga kebangkitan Kala Raksasa.", storyOutro: "Altar bara tenang sesaat sebelum tanah Puncak Kawah terbelah hebat.", difficultyLabel: "Ch.2 · Lv.9", accentHex: "#ef4444", skyHex: 0x26120e, fogDensity: 0.013, sunHex: 0xffb370, hemiSkyHex: 0xe06d3e, relicTarget: 8, defeatTarget: 17, bossName: "Naga Kawah Muda", bossVariant: "demon_dragon", bossHp: 380, sentinelHp: 78, sentinelSpeed: 8.8, sentinelChaseRange: 27, sentinelRespawnSec: 5.7 },
+      { name: "Gerbang Basalt Berkabut", subtitle: "5 Relik Kawah · Imp Bara, Anjing Bara & Kolosus Rimba Kabut (195 HP)", storyIntro: "Kabut hangat naik dari tanah basalt gelap saat Imp Bara dan Anjing Bara berpatroli.", storyOutro: "Gerbang basalt terbuka menuju jalur akar hangus yang membara.", difficultyLabel: "Ch.2 · Lv.1", accentHex: "#fb923c", skyHex: 0x171815, fogDensity: 0.012, sunHex: 0xffe2be, hemiSkyHex: 0x8a9a7a, relicTarget: 5, defeatTarget: 10, bossName: "Kolosus Rimba Kabut", bossVariant: "crater_colossus", bossHp: 195, sentinelHp: 46, sentinelSpeed: 7.4, sentinelChaseRange: 23, sentinelRespawnSec: 7.4 },
+      { name: "Lembah Akar Hangus", subtitle: "5 Relik · Roh Abu, Golem Kawah & Wyrm Abu Purba (225 HP)", storyIntro: "Akar pohon hangus menyala oranye saat Roh Abu dan Wyrm Abu meluncur di lembah.", storyOutro: "Wyrm Abu tumbang dan jalur batu kawah mulai menanjak curam.", difficultyLabel: "Ch.2 · Lv.2", accentHex: "#f59e0b", skyHex: 0x1a1614, fogDensity: 0.0122, sunHex: 0xffd7a8, hemiSkyHex: 0x998468, relicTarget: 5, defeatTarget: 11, bossName: "Wyrm Abu Purba", bossVariant: "cinder_wyrm", bossHp: 225, sentinelHp: 50, sentinelSpeed: 7.6, sentinelChaseRange: 23.5, sentinelRespawnSec: 7.1 },
+      { name: "Jalur Batu Abu Vulkanik", subtitle: "6 Relik · Imp Bara & Panglima Abu Obsidian (250 HP)", storyIntro: "Pilar basalt hangus memagari jalan batu abu yang dikuasai Panglima Abu Obsidian.", storyOutro: "Jalan abu direbut dan pendaran magma mulai menerangi lembah.", difficultyLabel: "Ch.2 · Lv.3", accentHex: "#f97316", skyHex: 0x1d1411, fogDensity: 0.0124, sunHex: 0xffcc99, hemiSkyHex: 0xb07c58, relicTarget: 6, defeatTarget: 12, bossName: "Panglima Abu Obsidian", bossVariant: "obsidian_warlord", bossHp: 250, sentinelHp: 54, sentinelSpeed: 7.8, sentinelChaseRange: 24, sentinelRespawnSec: 6.9 },
+      { name: "Rimba Retakan Bara", subtitle: "6 Relik · 2x Kolosus Kawah Kembar (165 HP)", storyIntro: "Retakan magma memecah rimba gelap saat dua Kolosus Kawah bangkit bersamaan.", storyOutro: "Kedua Kolosus Kawah padam dan jalan ke lereng obsidian pun terbuka.", difficultyLabel: "Ch.2 · 2 Boss", accentHex: "#fb923c", skyHex: 0x201410, fogDensity: 0.0125, sunHex: 0xffc68f, hemiSkyHex: 0xc27a4d, relicTarget: 6, defeatTarget: 13, bossTarget: 2, bossName: "Kolosus Kawah Kembar", bossVariant: "crater_colossus", bossHp: 165, sentinelHp: 58, sentinelSpeed: 8.0, sentinelChaseRange: 24.5, sentinelRespawnSec: 6.7 },
+      { name: "Lereng Basalt Obsidian", subtitle: "7 Relik · Panglima Obsidian (285 HP)", storyIntro: "Lereng basalt curam menyala oleh urat lava di bawah kendali Panglima Obsidian.", storyOutro: "Panglima Obsidian runtuh dan bara kawah memancar dari puncak di depan.", difficultyLabel: "Ch.2 · Lv.5", accentHex: "#f97316", skyHex: 0x21130f, fogDensity: 0.0126, sunHex: 0xffbe85, hemiSkyHex: 0xc97647, relicTarget: 7, defeatTarget: 14, bossName: "Panglima Obsidian", bossVariant: "obsidian_warlord", bossHp: 285, sentinelHp: 62, sentinelSpeed: 8.2, sentinelChaseRange: 25, sentinelRespawnSec: 6.5 },
+      { name: "Kuil Akar Belerang", subtitle: "7 Relik · Titan Basalt Kawah (315 HP)", storyIntro: "Pilar hangus mengelilingi altar belerang tempat Titan Basalt Kawah bersiaga.", storyOutro: "Titan Basalt tumbang dan bau belerang pekat menuntun ke celah lahar.", difficultyLabel: "Ch.2 · Lv.6", accentHex: "#eab308", skyHex: 0x1e1510, fogDensity: 0.0126, sunHex: 0xffd088, hemiSkyHex: 0xb8864c, relicTarget: 7, defeatTarget: 14, bossName: "Titan Basalt Kawah", bossVariant: "crater_colossus", bossHp: 315, sentinelHp: 66, sentinelSpeed: 8.3, sentinelChaseRange: 25.5, sentinelRespawnSec: 6.3 },
+      { name: "Celah Lahar Purba", subtitle: "7 Relik · Wyrm Belerang Kawah (340 HP)", storyIntro: "Aliran magma menyala di tepi celah batu yang dijaga Wyrm Belerang Kawah.", storyOutro: "Wyrm Belerang sirna dan dinding kawah utama menjulang di hadapanmu.", difficultyLabel: "Ch.2 · Lv.7", accentHex: "#f43f5e", skyHex: 0x231210, fogDensity: 0.0128, sunHex: 0xffb880, hemiSkyHex: 0xd16c46, relicTarget: 7, defeatTarget: 15, bossName: "Wyrm Belerang Kawah", bossVariant: "cinder_wyrm", bossHp: 340, sentinelHp: 70, sentinelSpeed: 8.5, sentinelChaseRange: 26, sentinelRespawnSec: 6.1 },
+      { name: "Bibir Kawah Berapi", subtitle: "8 Relik · Duet Penjaga Kawah (210 HP)", storyIntro: "Anjing Bara dan Duet Penjaga Kawah mempertahankan bibir kawah yang bergolak.", storyOutro: "Bibir kawah berhasil dikuasai dan gerbang altar bara kian dekat.", difficultyLabel: "Ch.2 · 2 Boss", accentHex: "#fb923c", skyHex: 0x24130f, fogDensity: 0.0128, sunHex: 0xffba78, hemiSkyHex: 0xd97343, relicTarget: 8, defeatTarget: 16, bossTarget: 2, bossName: "Duet Penjaga Kawah", bossVariant: "obsidian_warlord", bossVariant2: "crater_colossus", bossHp: 210, bossHp2: 215, sentinelHp: 74, sentinelSpeed: 8.6, sentinelChaseRange: 26.5, sentinelRespawnSec: 5.9 },
+      { name: "Altar Bara Purba", subtitle: "8 Relik · Wyrm Bara Agung (380 HP)", storyIntro: "Wyrm Bara Agung melintas di atas altar hangus demi menjaga kebangkitan Kala Raksasa.", storyOutro: "Altar bara tenang sesaat sebelum tanah Puncak Kawah terbelah hebat.", difficultyLabel: "Ch.2 · Lv.9", accentHex: "#ef4444", skyHex: 0x26120e, fogDensity: 0.013, sunHex: 0xffb370, hemiSkyHex: 0xe06d3e, relicTarget: 8, defeatTarget: 17, bossName: "Wyrm Bara Agung", bossVariant: "cinder_wyrm", bossHp: 380, sentinelHp: 78, sentinelSpeed: 8.8, sentinelChaseRange: 27, sentinelRespawnSec: 5.7 },
       { name: "Puncak Kawah Kala Raksasa", subtitle: "Aktifkan 3 Katup Kawah & Tumbangkan Kala Raksasa (440 HP)!", storyIntro: "Kala Raksasa mengamuk di Puncak Kawah—aktifkan 3 Katup Kawah untuk meredam panasnya!", storyOutro: "Kala Raksasa tumbang menjadi abu suci dan jalur menuju Chapter 3: Samudra Karang terbuka!", difficultyLabel: "Final Ch.2", accentHex: "#f97316", skyHex: 0x28120d, fogDensity: 0.013, sunHex: 0xffb870, hemiSkyHex: 0xe6723c, relicTarget: 8, defeatTarget: 18, bossName: "Kala Raksasa", bossVariant: "kala_raksasa", bossHp: 440, sealTarget: 3, sealKind: "crater_valve", sealPositions: [{ id: 0, x: 0, z: -26 }, { id: 1, x: 23, z: 16 }, { id: 2, x: -23, z: 16 }], sentinelHp: 82, sentinelSpeed: 8.9, sentinelChaseRange: 27.5, sentinelRespawnSec: 5.6 }
     ]
   ),
@@ -589,15 +662,15 @@ var cn = {
   ..._buildChapterLevels(
     { id: 3, biomeId: "coral_maelstrom", accentHex: "#06b6d4", skyHex: 0x082334, fogDensity: 0.0118, sunHex: 0xbef2ff, hemiSkyHex: 0x22d3ee, relicNoun: "Relik Samudra", guardNoun: "Penjaga Karang" },
     [
-      { name: "Pesisir Karang Bercahaya", subtitle: "5 Relik Samudra · Ikan Petarung & Penjaga Terumbu (255 HP)", storyIntro: "Ombak pesisir karang berdebur saat Ikan Petarung dan Penjaga Karang menghadang jalur relik.", storyOutro: "Pesisir karang tenang kembali dan arus jernih mengalir menuju Lagun Ombak Petir.", difficultyLabel: "Ch.3 · Lv.1", accentHex: "#22d3ee", skyHex: 0x0a293c, fogDensity: 0.0114, sunHex: 0xc8f6ff, hemiSkyHex: 0x38bdf8, relicTarget: 5, defeatTarget: 11, bossName: "Penjaga Terumbu", bossVariant: "standard", bossHp: 255, sentinelHp: 62, sentinelSpeed: 7.8, sentinelChaseRange: 24, sentinelRespawnSec: 7.0 },
-      { name: "Lagun Ombak Petir", subtitle: "5 Relik · Ubur-ubur Arus & Ular Laut Karang (285 HP)", storyIntro: "Ubur-ubur Arus melayang di atas lagun basah sembari mengawal Ular Laut Karang.", storyOutro: "Ular Laut karam dan pilar laut di ujung terumbu mulai menyala terang.", difficultyLabel: "Ch.3 · Lv.2", accentHex: "#06b6d4", skyHex: 0x082638, fogDensity: 0.0116, sunHex: 0xb8f0ff, hemiSkyHex: 0x22d3ee, relicTarget: 5, defeatTarget: 12, bossName: "Ular Laut Karang", bossVariant: "serpent_demon", bossHp: 285, sentinelHp: 66, sentinelSpeed: 8.0, sentinelChaseRange: 24.5, sentinelRespawnSec: 6.8 },
-      { name: "Teras Gugusan Karang", subtitle: "6 Relik · Penjaga Karang & Ksatria Ombak (315 HP)", storyIntro: "Gugusan karang tajam mengitari altar teras tempat Ksatria Ombak bersiaga.", storyOutro: "Teras karang direbut dan pusaran badai di kejauhan mulai berputar kencang.", difficultyLabel: "Ch.3 · Lv.3", accentHex: "#38bdf8", skyHex: 0x09243a, fogDensity: 0.0118, sunHex: 0xc2f2ff, hemiSkyHex: 0x38bdf8, relicTarget: 6, defeatTarget: 13, bossName: "Ksatria Ombak", bossVariant: "demon_guardian", bossHp: 315, sentinelHp: 70, sentinelSpeed: 8.2, sentinelChaseRange: 25, sentinelRespawnSec: 6.6 },
-      { name: "Gerbang Karang Kembar", subtitle: "6 Relik · 2x Penjaga Karang Kembar (205 HP)", storyIntro: "Dua Penjaga Karang raksasa menutup terusan batu karang basah menuju laut dalam.", storyOutro: "Terusan terbuka lebar dan angin badai samudra mulai bertiup makin kencang.", difficultyLabel: "Ch.3 · 2 Boss", accentHex: "#14b8a6", skyHex: 0x072736, fogDensity: 0.012, sunHex: 0xb0f4eb, hemiSkyHex: 0x14b8a6, relicTarget: 6, defeatTarget: 14, bossTarget: 2, bossName: "Penjaga Karang Kembar", bossVariant: "twin_golem", bossHp: 205, sentinelHp: 74, sentinelSpeed: 8.3, sentinelChaseRange: 25.5, sentinelRespawnSec: 6.4 },
-      { name: "Palung Arus Bioluminesen", subtitle: "7 Relik · Penguasa Palung Karang (350 HP)", storyIntro: "Cahaya toska palung menerangi gugusan karang yang dijaga Penguasa Palung.", storyOutro: "Penguasa Palung tumbang dan suara arus pusaran bergema dari timur.", difficultyLabel: "Ch.3 · Lv.5", accentHex: "#0ea5e9", skyHex: 0x062034, fogDensity: 0.0122, sunHex: 0xa6e8ff, hemiSkyHex: 0x0ea5e9, relicTarget: 7, defeatTarget: 15, bossName: "Penguasa Palung", bossVariant: "forest_giant", bossHp: 350, sentinelHp: 78, sentinelSpeed: 8.5, sentinelChaseRange: 26, sentinelRespawnSec: 6.2 },
-      { name: "Benteng Pilar Laut", subtitle: "7 Relik · Naga Karang Muda (380 HP)", storyIntro: "Pilar laut purba memagari benteng karang yang dikuasai Naga Karang Muda.", storyOutro: "Naga Karang mundur dan terompet kerang menandakan jalur menuju Cincin Pusaran.", difficultyLabel: "Ch.3 · Lv.6", accentHex: "#22d3ee", skyHex: 0x072236, fogDensity: 0.0122, sunHex: 0xb6eeff, hemiSkyHex: 0x22d3ee, relicTarget: 7, defeatTarget: 15, bossName: "Naga Karang", bossVariant: "ice_wyrm", bossHp: 380, sentinelHp: 82, sentinelSpeed: 8.6, sentinelChaseRange: 26.5, sentinelRespawnSec: 6.0 },
-      { name: "Cincin Pusaran Timur", subtitle: "7 Relik · Ratu Arus Badai (405 HP)", storyIntro: "Ratu Arus Badai melancarkan cincin arus dan pusaran air di sekitar relik samudra.", storyOutro: "Arus timur melemah dan kuil karang di tepi badai kini tampak jelas.", difficultyLabel: "Ch.3 · Lv.7", accentHex: "#38bdf8", skyHex: 0x082038, fogDensity: 0.0124, sunHex: 0xbeeeff, hemiSkyHex: 0x38bdf8, relicTarget: 7, defeatTarget: 16, bossName: "Ratu Arus Badai", bossVariant: "frost_queen", bossHp: 405, sentinelHp: 86, sentinelSpeed: 8.8, sentinelChaseRange: 27, sentinelRespawnSec: 5.9 },
-      { name: "Kuil Terumbu Tenggelam", subtitle: "8 Relik · 2x Pengawal Samudra (250 HP)", storyIntro: "Dua Pengawal Samudra mempertahankan pintu kuil karang saat air pasang naik.", storyOutro: "Pintu Kuil Terumbu terbuka dan gelombang pasang mengumumkan murka Baruna.", difficultyLabel: "Ch.3 · 2 Boss", accentHex: "#06b6d4", skyHex: 0x062334, fogDensity: 0.0124, sunHex: 0xb2ecff, hemiSkyHex: 0x14b8a6, relicTarget: 8, defeatTarget: 17, bossTarget: 2, bossName: "Duet Pengawal Samudra", bossVariant: "serpent_demon", bossVariant2: "demon_guardian", bossHp: 250, bossHp2: 250, sentinelHp: 90, sentinelSpeed: 8.9, sentinelChaseRange: 27.5, sentinelRespawnSec: 5.7 },
-      { name: "Mata Pusaran Badai", subtitle: "8 Relik · Leviathan Badai (450 HP)", storyIntro: "Leviathan Badai menjaga gerbang terakhir di tepi mata pusaran samudra.", storyOutro: "Leviathan tumbang dan Baruna bangkit di tengah arena pusaran badai!", difficultyLabel: "Ch.3 · Lv.9", accentHex: "#0284c7", skyHex: 0x051c30, fogDensity: 0.0126, sunHex: 0xa8e4ff, hemiSkyHex: 0x22d3ee, relicTarget: 8, defeatTarget: 18, bossName: "Leviathan Badai", bossVariant: "ice_wyrm", bossHp: 450, sentinelHp: 94, sentinelSpeed: 9.0, sentinelChaseRange: 28, sentinelRespawnSec: 5.6 },
+      { name: "Pesisir Karang Bercahaya", subtitle: "5 Relik Samudra · Ikan Petarung, Kepiting Palung & Penjaga Terumbu (255 HP)", storyIntro: "Ombak pesisir karang berdebur saat Ikan Petarung dan Penjaga Terumbu menghadang jalur relik.", storyOutro: "Pesisir karang tenang kembali dan arus jernih mengalir menuju Lagun Ombak Petir.", difficultyLabel: "Ch.3 · Lv.1", accentHex: "#22d3ee", skyHex: 0x0a293c, fogDensity: 0.0114, sunHex: 0xc8f6ff, hemiSkyHex: 0x38bdf8, relicTarget: 5, defeatTarget: 11, bossName: "Penjaga Terumbu", bossVariant: "tide_warden", bossHp: 255, sentinelHp: 62, sentinelSpeed: 7.8, sentinelChaseRange: 24, sentinelRespawnSec: 7.0 },
+      { name: "Lagun Ombak Petir", subtitle: "5 Relik · Ubur-ubur Arus & Leviathan Karang (285 HP)", storyIntro: "Ubur-ubur Arus melayang di atas lagun basah sembari mengawal Leviathan Karang.", storyOutro: "Leviathan Karang karam dan pilar laut di ujung terumbu mulai menyala terang.", difficultyLabel: "Ch.3 · Lv.2", accentHex: "#06b6d4", skyHex: 0x082638, fogDensity: 0.0116, sunHex: 0xb8f0ff, hemiSkyHex: 0x22d3ee, relicTarget: 5, defeatTarget: 12, bossName: "Leviathan Karang", bossVariant: "reef_leviathan", bossHp: 285, sentinelHp: 66, sentinelSpeed: 8.0, sentinelChaseRange: 24.5, sentinelRespawnSec: 6.8 },
+      { name: "Teras Gugusan Karang", subtitle: "6 Relik · Penjaga Karang & Ksatria Ombak (315 HP)", storyIntro: "Gugusan karang tajam mengitari altar teras tempat Ksatria Ombak bersiaga.", storyOutro: "Teras karang direbut dan pusaran badai di kejauhan mulai berputar kencang.", difficultyLabel: "Ch.3 · Lv.3", accentHex: "#38bdf8", skyHex: 0x09243a, fogDensity: 0.0118, sunHex: 0xc2f2ff, hemiSkyHex: 0x38bdf8, relicTarget: 6, defeatTarget: 13, bossName: "Ksatria Ombak", bossVariant: "tide_warden", bossHp: 315, sentinelHp: 70, sentinelSpeed: 8.2, sentinelChaseRange: 25, sentinelRespawnSec: 6.6 },
+      { name: "Gerbang Karang Kembar", subtitle: "6 Relik · 2x Penjaga Terumbu Kembar (205 HP)", storyIntro: "Dua Penjaga Terumbu raksasa menutup terusan batu karang basah menuju laut dalam.", storyOutro: "Terusan terbuka lebar dan angin badai samudra mulai bertiup makin kencang.", difficultyLabel: "Ch.3 · 2 Boss", accentHex: "#14b8a6", skyHex: 0x072736, fogDensity: 0.012, sunHex: 0xb0f4eb, hemiSkyHex: 0x14b8a6, relicTarget: 6, defeatTarget: 14, bossTarget: 2, bossName: "Penjaga Terumbu Kembar", bossVariant: "tide_warden", bossHp: 205, sentinelHp: 74, sentinelSpeed: 8.3, sentinelChaseRange: 25.5, sentinelRespawnSec: 6.4 },
+      { name: "Palung Arus Bioluminesen", subtitle: "7 Relik · Penguasa Palung Karang (350 HP)", storyIntro: "Cahaya toska palung menerangi gugusan karang yang dijaga Penguasa Palung.", storyOutro: "Penguasa Palung tumbang dan suara arus pusaran bergema dari timur.", difficultyLabel: "Ch.3 · Lv.5", accentHex: "#0ea5e9", skyHex: 0x062034, fogDensity: 0.0122, sunHex: 0xa6e8ff, hemiSkyHex: 0x0ea5e9, relicTarget: 7, defeatTarget: 15, bossName: "Penguasa Palung", bossVariant: "reef_leviathan", bossHp: 350, sentinelHp: 78, sentinelSpeed: 8.5, sentinelChaseRange: 26, sentinelRespawnSec: 6.2 },
+      { name: "Benteng Pilar Laut", subtitle: "7 Relik · Naga Karang Muda (380 HP)", storyIntro: "Pilar laut purba memagari benteng karang yang dikuasai Naga Karang Muda.", storyOutro: "Naga Karang mundur dan terompet kerang menandakan jalur menuju Cincin Pusaran.", difficultyLabel: "Ch.3 · Lv.6", accentHex: "#22d3ee", skyHex: 0x072236, fogDensity: 0.0122, sunHex: 0xb6eeff, hemiSkyHex: 0x22d3ee, relicTarget: 7, defeatTarget: 15, bossName: "Naga Karang", bossVariant: "reef_leviathan", bossHp: 380, sentinelHp: 82, sentinelSpeed: 8.6, sentinelChaseRange: 26.5, sentinelRespawnSec: 6.0 },
+      { name: "Cincin Pusaran Timur", subtitle: "7 Relik · Panglima Arus Badai (405 HP)", storyIntro: "Panglima Arus Badai melancarkan cincin arus dan pusaran air di sekitar relik samudra.", storyOutro: "Arus timur melemah dan kuil karang di tepi badai kini tampak jelas.", difficultyLabel: "Ch.3 · Lv.7", accentHex: "#38bdf8", skyHex: 0x082038, fogDensity: 0.0124, sunHex: 0xbeeeff, hemiSkyHex: 0x38bdf8, relicTarget: 7, defeatTarget: 16, bossName: "Panglima Arus Badai", bossVariant: "tide_warden", bossHp: 405, sentinelHp: 86, sentinelSpeed: 8.8, sentinelChaseRange: 27, sentinelRespawnSec: 5.9 },
+      { name: "Kuil Terumbu Tenggelam", subtitle: "8 Relik · Duet Pengawal Samudra (250 HP)", storyIntro: "Leviathan Karang dan Ksatria Ombak mempertahankan pintu kuil saat air pasang naik.", storyOutro: "Pintu Kuil Terumbu terbuka dan gelombang pasang mengumumkan murka Baruna.", difficultyLabel: "Ch.3 · 2 Boss", accentHex: "#06b6d4", skyHex: 0x062334, fogDensity: 0.0124, sunHex: 0xb2ecff, hemiSkyHex: 0x14b8a6, relicTarget: 8, defeatTarget: 17, bossTarget: 2, bossName: "Duet Pengawal Samudra", bossVariant: "reef_leviathan", bossVariant2: "tide_warden", bossHp: 250, bossHp2: 250, sentinelHp: 90, sentinelSpeed: 8.9, sentinelChaseRange: 27.5, sentinelRespawnSec: 5.7 },
+      { name: "Mata Pusaran Badai", subtitle: "8 Relik · Leviathan Badai (450 HP)", storyIntro: "Leviathan Badai menjaga gerbang terakhir di tepi mata pusaran samudra.", storyOutro: "Leviathan tumbang dan Baruna bangkit di tengah arena pusaran badai!", difficultyLabel: "Ch.3 · Lv.9", accentHex: "#0284c7", skyHex: 0x051c30, fogDensity: 0.0126, sunHex: 0xa8e4ff, hemiSkyHex: 0x22d3ee, relicTarget: 8, defeatTarget: 18, bossName: "Leviathan Badai", bossVariant: "reef_leviathan", bossHp: 450, sentinelHp: 94, sentinelSpeed: 9.0, sentinelChaseRange: 28, sentinelRespawnSec: 5.6 },
       { name: "Tahta Samudra Baruna", subtitle: "Aktifkan 3 Mercusuar Arus & Tumbangkan Baruna (520 HP)!", storyIntro: "Baruna mengguncang pusaran badai—aktifkan 3 Mercusuar Arus untuk memecah tameng badainya!", storyOutro: "Badai samudra reda setelah Baruna takluk dan jalur menuju Chapter 4: Kutub Es Purba terbuka!", difficultyLabel: "Final Ch.3", accentHex: "#06b6d4", skyHex: 0x051e34, fogDensity: 0.0126, sunHex: 0xbef2ff, hemiSkyHex: 0x22d3ee, relicTarget: 8, defeatTarget: 19, bossName: "Baruna", bossVariant: "baruna", bossHp: 520, sealTarget: 3, sealKind: "tide_beacon", sealPositions: [{ id: 0, x: 0, z: -26 }, { id: 1, x: 24, z: 15 }, { id: 2, x: -24, z: 15 }], sentinelHp: 98, sentinelSpeed: 9.2, sentinelChaseRange: 28.5, sentinelRespawnSec: 5.4 }
     ]
   ),
@@ -605,10 +678,10 @@ var cn = {
   ..._buildChapterLevels(
     { id: 4, biomeId: "frost_peaks", accentHex: "#38bdf8", skyHex: 0x0b1c30, fogDensity: 0.0118, sunHex: 0xe2f4ff, hemiSkyHex: 0x7dd3fc, relicNoun: "Relik Kutub", guardNoun: "Pasukan Gletser" },
     [
-      { name: "Gerbang Dataran Es", subtitle: "5 Relik Kutub · Pemburu Kutub & Penjaga Gletser (315 HP)", storyIntro: "Dataran es biru-keperakan terbentang saat Pemburu Kutub dan Yeti Gletser menghadang jalur relik.", storyOutro: "Penjaga Gletser tumbang dan jejak salju mengarah ke Jurang Yeti Kuno.", difficultyLabel: "Ch.4 · Lv.1", accentHex: "#38bdf8", skyHex: 0x0d2138, fogDensity: 0.0114, sunHex: 0xe6f7ff, hemiSkyHex: 0x7dd3fc, relicTarget: 5, defeatTarget: 12, bossName: "Penjaga Gletser", bossVariant: "ice_yeti", bossHp: 315, sentinelHp: 74, sentinelSpeed: 8.0, sentinelChaseRange: 24.5, sentinelRespawnSec: 6.8 },
+      { name: "Gerbang Dataran Es", subtitle: "5 Relik Kutub · Pemburu Kutub, Pemanah Kristal & Penjaga Gletser (315 HP)", storyIntro: "Dataran es biru-keperakan terbentang saat Pemburu Kutub dan Yeti Gletser menghadang jalur relik.", storyOutro: "Penjaga Gletser tumbang dan jejak salju mengarah ke Jurang Yeti Kuno.", difficultyLabel: "Ch.4 · Lv.1", accentHex: "#38bdf8", skyHex: 0x0d2138, fogDensity: 0.0114, sunHex: 0xe6f7ff, hemiSkyHex: 0x7dd3fc, relicTarget: 5, defeatTarget: 12, bossName: "Penjaga Gletser", bossVariant: "ice_yeti", bossHp: 315, sentinelHp: 74, sentinelSpeed: 8.0, sentinelChaseRange: 24.5, sentinelRespawnSec: 6.8 },
       { name: "Jurang Yeti Kuno", subtitle: "6 Relik · Yeti Gletser & Yeti Kuno (350 HP)", storyIntro: "Yeti Kuno menghentakkan gelombang dingin di antara bongkahan gletser dan danau beku.", storyOutro: "Yeti Kuno terkapar dan lembah kristal kutub berkilau di utara.", difficultyLabel: "Ch.4 · Lv.2", accentHex: "#67e8f9", skyHex: 0x0b1d34, fogDensity: 0.0116, sunHex: 0xdcf4ff, hemiSkyHex: 0x38bdf8, relicTarget: 6, defeatTarget: 13, bossName: "Yeti Kuno", bossVariant: "ice_yeti", bossHp: 350, sentinelHp: 78, sentinelSpeed: 8.2, sentinelChaseRange: 25, sentinelRespawnSec: 6.6 },
       { name: "Lembah Kristal Kutub", subtitle: "6 Relik · Roh Badai & Penyihir Salju (380 HP)", storyIntro: "Pilar kristal kutub memantulkan cahaya dingin saat Penyihir Salju bersiaga.", storyOutro: "Penyihir Salju tumbang dan angin kutub mulai mengencang menuju benteng es.", difficultyLabel: "Ch.4 · Lv.3", accentHex: "#7dd3fc", skyHex: 0x0c2038, fogDensity: 0.0118, sunHex: 0xe0f5ff, hemiSkyHex: 0x67e8f9, relicTarget: 6, defeatTarget: 14, bossName: "Penyihir Salju", bossVariant: "frost_queen", bossHp: 380, sentinelHp: 82, sentinelSpeed: 8.4, sentinelChaseRange: 25.5, sentinelRespawnSec: 6.4 },
-      { name: "Benteng Golem Es Kembar", subtitle: "6 Relik · 2x Kolosus Kutub Kembar (245 HP)", storyIntro: "Dua Kolosus Kutub raksasa menjaga lintasan danau beku secara bersamaan.", storyOutro: "Kedua Kolosus runtuh dan menara es di kejauhan tampak di balik salju.", difficultyLabel: "Ch.4 · 2 Boss", accentHex: "#93c5fd", skyHex: 0x0c1e36, fogDensity: 0.012, sunHex: 0xe2f2ff, hemiSkyHex: 0x7dd3fc, relicTarget: 6, defeatTarget: 15, bossTarget: 2, bossName: "Kolosus Kutub Kembar", bossVariant: "twin_golem", bossHp: 245, sentinelHp: 86, sentinelSpeed: 8.5, sentinelChaseRange: 26, sentinelRespawnSec: 6.2 },
+      { name: "Benteng Golem Es Kembar", subtitle: "6 Relik · 2x Yeti Gletser Kembar (245 HP)", storyIntro: "Dua Yeti Gletser raksasa menjaga lintasan danau beku secara bersamaan.", storyOutro: "Kedua Yeti runtuh dan menara es di kejauhan tampak di balik salju.", difficultyLabel: "Ch.4 · 2 Boss", accentHex: "#93c5fd", skyHex: 0x0c1e36, fogDensity: 0.012, sunHex: 0xe2f2ff, hemiSkyHex: 0x7dd3fc, relicTarget: 6, defeatTarget: 15, bossTarget: 2, bossName: "Yeti Gletser Kembar", bossVariant: "ice_yeti", bossHp: 245, sentinelHp: 86, sentinelSpeed: 8.5, sentinelChaseRange: 26, sentinelRespawnSec: 6.2 },
       { name: "Istana Ratu Badai Salju", subtitle: "7 Relik · Ratu Badai Salju (415 HP)", storyIntro: "Ratu Badai Salju memanggil nova badai salju dari tengah pelataran es purba.", storyOutro: "Mahkota Ratu Badai retak dan gema gua gletser mengundang langkah berikutnya.", difficultyLabel: "Ch.4 · Lv.5", accentHex: "#818cf8", skyHex: 0x0e1d38, fogDensity: 0.012, sunHex: 0xdceeff, hemiSkyHex: 0x818cf8, relicTarget: 7, defeatTarget: 16, bossName: "Ratu Badai Salju", bossVariant: "frost_queen", bossHp: 415, sentinelHp: 90, sentinelSpeed: 8.7, sentinelChaseRange: 26.5, sentinelRespawnSec: 6.0 },
       { name: "Gua Wyrm Es Purba", subtitle: "7 Relik · Wyrm Es Purba (450 HP)", storyIntro: "Wyrm Es melayang di antara pilar kristal sambil menyemburkan napas pembeku.", storyOutro: "Wyrm Es jatuh membelah danau beku dan jalur menuju Dataran Aurora terbuka.", difficultyLabel: "Ch.4 · Lv.6", accentHex: "#22d3ee", skyHex: 0x091d32, fogDensity: 0.0122, sunHex: 0xd4f2ff, hemiSkyHex: 0x22d3ee, relicTarget: 7, defeatTarget: 16, bossName: "Wyrm Es", bossVariant: "ice_wyrm", bossHp: 450, sentinelHp: 94, sentinelSpeed: 8.8, sentinelChaseRange: 27, sentinelRespawnSec: 5.8 },
       { name: "Dataran Aurora Beku", subtitle: "7 Relik · Panglima Kutub (480 HP)", storyIntro: "Cahaya aurora menyinari bongkahan gletser saat Panglima Kutub memimpin serbuan.", storyOutro: "Panglima Kutub gugur dan hawa dingin inti kutub kian terasa menusuk.", difficultyLabel: "Ch.4 · Lv.7", accentHex: "#60a5fa", skyHex: 0x0a1c34, fogDensity: 0.0122, sunHex: 0xdcf0ff, hemiSkyHex: 0x60a5fa, relicTarget: 7, defeatTarget: 17, bossName: "Panglima Kutub", bossVariant: "ice_yeti", bossHp: 480, sentinelHp: 98, sentinelSpeed: 9.0, sentinelChaseRange: 27.5, sentinelRespawnSec: 5.7 },
@@ -621,15 +694,15 @@ var cn = {
   ..._buildChapterLevels(
     { id: 5, biomeId: "sky_throne", accentHex: "#fbbf24", skyHex: 0x18385c, fogDensity: 0.0102, sunHex: 0xfff1c6, hemiSkyHex: 0x93c5fd, relicNoun: "Relik Aether", guardNoun: "Penjaga Angkasa" },
     [
-      { name: "Pelataran Awan Fajar", subtitle: "5 Relik Aether · Elang Badai & Valkyrie Awan (380 HP)", storyIntro: "Memasuki Chapter 5 (Penutup Sementara)! Lintasi jembatan cahaya & hadapi Elang Badai serta Valkyrie Awan.", storyOutro: "Valkyrie Awan tunduk dan gerbang cahaya menuju Jembatan Langit terbuka lebar.", difficultyLabel: "Ch.5 · Lv.1", accentHex: "#38bdf8", skyHex: 0x183a5e, fogDensity: 0.0098, sunHex: 0xfff4d2, hemiSkyHex: 0x93c5fd, relicTarget: 5, defeatTarget: 12, bossName: "Valkyrie Gerbang Awan", bossVariant: "aether_valkyrie", bossHp: 380, sentinelHp: 88, sentinelSpeed: 8.4, sentinelChaseRange: 26, sentinelRespawnSec: 6.5 },
+      { name: "Pelataran Awan Fajar", subtitle: "5 Relik Aether · Elang Badai, Tombak Surya & Valkyrie Awan (380 HP)", storyIntro: "Memasuki Chapter 5 (Penutup Sementara)! Lintasi jembatan cahaya & hadapi Elang Badai serta Valkyrie Awan.", storyOutro: "Valkyrie Awan tunduk dan gerbang cahaya menuju Jembatan Langit terbuka lebar.", difficultyLabel: "Ch.5 · Lv.1", accentHex: "#38bdf8", skyHex: 0x183a5e, fogDensity: 0.0098, sunHex: 0xfff4d2, hemiSkyHex: 0x93c5fd, relicTarget: 5, defeatTarget: 12, bossName: "Valkyrie Gerbang Awan", bossVariant: "aether_valkyrie", bossHp: 380, sentinelHp: 88, sentinelSpeed: 8.4, sentinelChaseRange: 26, sentinelRespawnSec: 6.5 },
       { name: "Jembatan Cahaya Suci", subtitle: "6 Relik · Ksatria Cahaya & Valkyrie Aether (420 HP)", storyIntro: "Ksatria Gerbang Cahaya menembakkan tombak energi di sepanjang jembatan cahaya antar pulau awan.", storyOutro: "Jembatan Cahaya aman dan pilar emas menuntun menuju Menara Angin Cakrawala.", difficultyLabel: "Ch.5 · Lv.2", accentHex: "#60a5fa", skyHex: 0x1b3c64, fogDensity: 0.010, sunHex: 0xffefc4, hemiSkyHex: 0xa5b4fc, relicTarget: 6, defeatTarget: 14, bossName: "Valkyrie Aether Agung", bossVariant: "aether_valkyrie", bossHp: 420, sentinelHp: 94, sentinelSpeed: 8.6, sentinelChaseRange: 26.5, sentinelRespawnSec: 6.3 },
       { name: "Menara Angin Cakrawala", subtitle: "6 Relik · Penjaga Awan & Pengawal Cakrawala (455 HP)", storyIntro: "Penjaga Awan Berat menghadang jalur menara saat Pengawal Cakrawala melepaskan berkas langit.", storyOutro: "Menara Angin direbut dan angin hangat membuka jalan ke Teras Bintang Kembar.", difficultyLabel: "Ch.5 · Lv.3", accentHex: "#fbbf24", skyHex: 0x20385e, fogDensity: 0.0102, sunHex: 0xffe8b5, hemiSkyHex: 0xfde68a, relicTarget: 6, defeatTarget: 15, bossName: "Pengawal Cakrawala", bossVariant: "sky_architect", bossHp: 455, sentinelHp: 98, sentinelSpeed: 8.8, sentinelChaseRange: 27, sentinelRespawnSec: 6.1 },
       { name: "Teras Bintang Kembar", subtitle: "7 Relik · 2x Valkyrie Kembar Aether (280 HP)", storyIntro: "Penari Arus Awan dan dua Valkyrie Aether menjaga delapan pulau langit secara bersamaan.", storyOutro: "Kedua Valkyrie tunduk terhormat dan sinar senja mulai mewarnai awan di depan.", difficultyLabel: "Ch.5 · 2 Boss", accentHex: "#c084fc", skyHex: 0x26325c, fogDensity: 0.0104, sunHex: 0xffe0b8, hemiSkyHex: 0xd8b4fe, relicTarget: 7, defeatTarget: 16, bossTarget: 2, bossName: "Valkyrie Kembar Aether", bossVariant: "aether_valkyrie", bossHp: 280, sentinelHp: 104, sentinelSpeed: 9.0, sentinelChaseRange: 27.5, sentinelRespawnSec: 5.9 },
-      { name: "Altar Naga Cakrawala", subtitle: "7 Relik · Naga Cakrawala (495 HP)", storyIntro: "Naga Cakrawala melayang di atas lautan awan senja sambil melancarkan pusaran dan meteor langit.", storyOutro: "Naga Cakrawala sirna menjadi debu emas menuju Pelataran Awan Senja.", difficultyLabel: "Ch.5 · Lv.5", accentHex: "#f59e0b", skyHex: 0x2b2d56, fogDensity: 0.0105, sunHex: 0xffd7a3, hemiSkyHex: 0xfcd34d, relicTarget: 7, defeatTarget: 17, bossName: "Naga Cakrawala", bossVariant: "demon_dragon", bossHp: 495, sentinelHp: 108, sentinelSpeed: 9.1, sentinelChaseRange: 28, sentinelRespawnSec: 5.8 },
+      { name: "Altar Naga Cakrawala", subtitle: "7 Relik · Naga Cakrawala (495 HP)", storyIntro: "Naga Cakrawala melayang di atas lautan awan senja sambil melancarkan pusaran dan meteor langit.", storyOutro: "Naga Cakrawala sirna menjadi debu emas menuju Pelataran Awan Senja.", difficultyLabel: "Ch.5 · Lv.5", accentHex: "#f59e0b", skyHex: 0x2b2d56, fogDensity: 0.0105, sunHex: 0xffd7a3, hemiSkyHex: 0xfcd34d, relicTarget: 7, defeatTarget: 17, bossName: "Naga Cakrawala", bossVariant: "sky_dragon", bossHp: 495, sentinelHp: 108, sentinelSpeed: 9.1, sentinelChaseRange: 28, sentinelRespawnSec: 5.8 },
       { name: "Pelataran Awan Senja", subtitle: "7 Relik · Panglima Angkasa (530 HP)", storyIntro: "Langit senja keemasan menyinari pelataran saat Panglima Angkasa memimpin serangan udara.", storyOutro: "Pelataran Awan Senja ditaklukkan dan pilar kuil di utara mulai bersinar terang.", difficultyLabel: "Ch.5 · Lv.6", accentHex: "#fb923c", skyHex: 0x302952, fogDensity: 0.0106, sunHex: 0xffcfa0, hemiSkyHex: 0xfdba74, relicTarget: 7, defeatTarget: 17, bossName: "Panglima Angkasa", bossVariant: "aether_valkyrie", bossHp: 530, sentinelHp: 112, sentinelSpeed: 9.2, sentinelChaseRange: 28.5, sentinelRespawnSec: 5.6 },
       { name: "Kuil Arsitek Relik", subtitle: "8 Relik · Arsitek Relik Abadi (565 HP)", storyIntro: "Arsitek Relik Abadi menguji kelayakanmu dengan gabungan tombak aether dan berkas langit.", storyOutro: "Arsitek Relik membuka gerbang kembar menuju puncak tertinggi Gerbang Angkasa.", difficultyLabel: "Ch.5 · Lv.7", accentHex: "#a855f7", skyHex: 0x292550, fogDensity: 0.0106, sunHex: 0xffe2ad, hemiSkyHex: 0xd8b4fe, relicTarget: 8, defeatTarget: 18, bossName: "Arsitek Relik Abadi", bossVariant: "sky_architect", bossHp: 565, sentinelHp: 116, sentinelSpeed: 9.3, sentinelChaseRange: 29, sentinelRespawnSec: 5.5 },
       { name: "Gerbang Kembar Langit", subtitle: "8 Relik · Duet Arsitek & Valkyrie (355 HP)", storyIntro: "Arsitek Relik dan Valkyrie Agung berjaga bersama di ambang gerbang emas tertinggi.", storyOutro: "Gerbang Kembar terlampaui dan bulu emas berjatuhan menandakan kehadiran Garuda Sakti.", difficultyLabel: "Ch.5 · 2 Boss", accentHex: "#f59e0b", skyHex: 0x2c254d, fogDensity: 0.0106, sunHex: 0xffdfa8, hemiSkyHex: 0xfbbf24, relicTarget: 8, defeatTarget: 19, bossTarget: 2, bossName: "Duet Penjaga Angkasa", bossVariant: "sky_architect", bossVariant2: "aether_valkyrie", bossHp: 355, bossHp2: 345, sentinelHp: 120, sentinelSpeed: 9.4, sentinelChaseRange: 29.5, sentinelRespawnSec: 5.4 },
-      { name: "Puncak Awan Keabadian", subtitle: "8 Relik · Naga Aether Agung (610 HP)", storyIntro: "Naga Aether Agung mengawal jalur terakhir sebelum tahta tertinggi Garuda Sakti.", storyOutro: "Naga Aether tunduk dan tiga Menara Angin menyala di sekitar Tahta Garuda Sakti!", difficultyLabel: "Ch.5 · Lv.9", accentHex: "#fbbf24", skyHex: 0x26214a, fogDensity: 0.0104, sunHex: 0xffe8b0, hemiSkyHex: 0xfde68a, relicTarget: 8, defeatTarget: 20, bossName: "Naga Aether Agung", bossVariant: "demon_dragon", bossHp: 610, sentinelHp: 126, sentinelSpeed: 9.5, sentinelChaseRange: 30, sentinelRespawnSec: 5.2 },
+      { name: "Puncak Awan Keabadian", subtitle: "8 Relik · Naga Aether Agung (610 HP)", storyIntro: "Naga Aether Agung mengawal jalur terakhir sebelum tahta tertinggi Garuda Sakti.", storyOutro: "Naga Aether tunduk dan tiga Menara Angin menyala di sekitar Tahta Garuda Sakti!", difficultyLabel: "Ch.5 · Lv.9", accentHex: "#fbbf24", skyHex: 0x26214a, fogDensity: 0.0104, sunHex: 0xffe8b0, hemiSkyHex: 0xfde68a, relicTarget: 8, defeatTarget: 20, bossName: "Naga Aether Agung", bossVariant: "sky_dragon", bossHp: 610, sentinelHp: 126, sentinelSpeed: 9.5, sentinelChaseRange: 30, sentinelRespawnSec: 5.2 },
       { name: "Tahta Garuda Sakti", subtitle: "Aktifkan 3 Menara Angin & Tumbangkan Garuda Sakti (680 HP)!", storyIntro: "Garuda Sakti menguasai arus langit—aktifkan 3 Menara Angin untuk meredam badainya & menjatuhkannya!", storyOutro: "Garuda Sakti takluk dan Gerbang Angkasa kembali damai! Kamu menamatkan seluruh 5 Chapter (Penutup Sementara) Ekspedisi Relik 3D!", difficultyLabel: "Final Ch.5", accentHex: "#fbbf24", skyHex: 0x252048, fogDensity: 0.010, sunHex: 0xfff0be, hemiSkyHex: 0xfcd34d, relicTarget: 8, defeatTarget: 22, bossName: "Garuda Sakti", bossVariant: "garuda_sakti", bossHp: 680, sealTarget: 3, sealKind: "wind_tower", sealPositions: [{ id: 0, x: 0, z: -28 }, { id: 1, x: 30, z: 4 }, { id: 2, x: -30, z: 4 }], sentinelHp: 132, sentinelSpeed: 9.6, sentinelChaseRange: 30.5, sentinelRespawnSec: 5.0 }
     ]
   )
@@ -1599,6 +1672,7 @@ export {
   ENEMY_ARCHETYPE_META,
   getBiomeDefaultArchetype,
   getEnemyArchetypeStats,
+  pickNextBiomeArchetype,
   resolveMapZone,
   getQuickStartTip,
   getBossTacticalCue,
