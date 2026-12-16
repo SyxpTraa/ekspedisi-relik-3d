@@ -27,20 +27,47 @@ const DUEL_ENEMY_COLOR = {
   armorTintHex: "#1f1722"
 };
 
+const HOST_CREATE_TIMEOUT_MS = 14000;
+const JOIN_TIMEOUT_MS = 14000;
+const RECONNECT_TIMEOUT_MS = 9000;
+const JOIN_P2P_RETRY_MS = 6200;
+const JOIN_HANDSHAKE_INTERVAL_MS = 1200;
+
 const PEER_ICE_CONFIG = {
   iceServers: [
     { urls: "stun:stun.l.google.com:19302" },
     { urls: "stun:stun1.l.google.com:19302" },
     { urls: "stun:stun2.l.google.com:19302" },
-    { urls: "stun:stun.cloudflare.com:3478" }
-  ]
+    { urls: "stun:stun3.l.google.com:19302" },
+    { urls: "stun:stun4.l.google.com:19302" },
+    { urls: "stun:stun.cloudflare.com:3478" },
+    { urls: "stun:global.stun.twilio.com:3478" }
+  ],
+  iceCandidatePoolSize: 4
 };
+
+function buildPeerOptions() {
+  return {
+    host: "0.peerjs.com",
+    port: 443,
+    path: "/",
+    secure: true,
+    pingInterval: 5000,
+    config: PEER_ICE_CONFIG,
+    debug: 0
+  };
+}
 
 let _peerCtorOverride = null;
 
 function resolvePeerConstructor() {
   if (_peerCtorOverride) return _peerCtorOverride;
-  return PeerMod?.Peer || PeerMod?.default?.Peer || (typeof PeerMod?.default === "function" ? PeerMod.default : null);
+  return (
+    PeerMod?.Peer ||
+    PeerMod?.default?.Peer ||
+    (typeof PeerMod?.default === "function" ? PeerMod.default : null) ||
+    (typeof globalThis !== "undefined" && typeof globalThis.Peer === "function" ? globalThis.Peer : null)
+  );
 }
 
 function setPeerCtorForTest(ctor) {
@@ -62,10 +89,18 @@ function sanitizePlayerName(raw) {
 }
 
 function sanitizeRoomCode(raw) {
-  return String(raw ?? "")
+  const str = String(raw ?? "").trim();
+  if (!str) return "";
+  const urlMatch = str.match(/[?&]room=([A-Za-z0-9_-]+)/i);
+  const candidate = urlMatch && urlMatch[1] ? urlMatch[1] : str;
+  return candidate
     .toUpperCase()
     .replace(/[^A-Z0-9]/g, "")
     .slice(0, 8);
+}
+
+function isValidRoomCode(code) {
+  return /^[A-Z0-9]{4,8}$/.test(String(code || ""));
 }
 
 function normalizeMatchMode(raw) {
@@ -82,7 +117,8 @@ function generateRoomCode() {
 }
 
 function makeRoomPeerId(code) {
-  return `${DEFAULT_PEER_PREFIX}${sanitizeRoomCode(code)}`;
+  const clean = sanitizeRoomCode(code);
+  return `${DEFAULT_PEER_PREFIX}${clean}`;
 }
 
 const PUBLIC_APP_BASE_URL = "https://syxptraa.github.io/ekspedisi-relik-3d/";
@@ -347,10 +383,11 @@ function sanitizeEnemyEvent(raw) {
   return out;
 }
 
-function getConnectionStatusLabel(status, latencyMs = null) {
+function getConnectionStatusLabel(status, latencyMs = null, statusDetail = "") {
+  const detail = typeof statusDetail === "string" ? statusDetail.trim() : "";
   switch (status) {
     case "waiting":
-      return "Menunggu pemain";
+      return detail || "Menunggu pemain";
     case "connected":
       return latencyMs !== null && Number.isFinite(latencyMs)
         ? `Terhubung · ${latencyMs} ms`
@@ -358,12 +395,12 @@ function getConnectionStatusLabel(status, latencyMs = null) {
     case "full":
       return "Room penuh";
     case "connecting":
-      return "Menghubungkan...";
+      return detail || "Menghubungkan...";
     case "reconnecting":
-      return "Menghubungkan ulang...";
+      return detail || "Menghubungkan ulang...";
     case "disconnected":
     default:
-      return "Koneksi terputus";
+      return detail || "Koneksi terputus";
   }
 }
 
@@ -478,6 +515,7 @@ class CoopSessionManager {
     this.hostConn = null;
     this.guestConns = new Map(); // playerId -> DataConnection (Host only)
     this.status = "disconnected"; // disconnected | connecting | waiting | connected | full
+    this.statusDetail = "";
     this.playerId = null;
     this.isHost = false;
     this.room = null;
@@ -516,8 +554,13 @@ class CoopSessionManager {
 
     this._snapshotTimer = null;
     this._heartbeatTimer = null;
+    this._createTimeout = null;
     this._joinTimeout = null;
+    this._joinRetryTimer = null;
+    this._joinHandshakeTimer = null;
     this._reconnectTimer = null;
+    this._boundVisibilityHandler = null;
+    this._boundOnlineHandler = null;
     this._lastLocalSendAt = 0;
     this._lastHostMessageAt = 0;
     this._manualLeave = false;
@@ -534,6 +577,10 @@ class CoopSessionManager {
 
   getStatus() {
     return this.status;
+  }
+
+  getStatusDetail() {
+    return this.statusDetail;
   }
 
   getPlayerId() {
@@ -593,10 +640,25 @@ class CoopSessionManager {
     return this.mode === "peerjs" && this.isHost;
   }
 
-  _setStatus(nextStatus) {
-    if (this.status === nextStatus) return;
+  _setStatus(nextStatus, detail = "") {
+    const nextDetail = typeof detail === "string" ? detail : "";
+    const statusChanged = this.status !== nextStatus;
+    const detailChanged = this.statusDetail !== nextDetail;
     this.status = nextStatus;
-    this.events.onConnectionChange?.(nextStatus);
+    this.statusDetail = nextDetail;
+    if (detailChanged) {
+      this.events.onConnectionDetail?.(nextDetail);
+    }
+    if (statusChanged) {
+      this.events.onConnectionChange?.(nextStatus);
+    }
+  }
+
+  _setStatusDetail(detail = "") {
+    const nextDetail = typeof detail === "string" ? detail : "";
+    if (this.statusDetail === nextDetail) return;
+    this.statusDetail = nextDetail;
+    this.events.onConnectionDetail?.(nextDetail);
   }
 
   _clearTimers() {
@@ -608,9 +670,21 @@ class CoopSessionManager {
       clearInterval(this._heartbeatTimer);
       this._heartbeatTimer = null;
     }
+    if (this._createTimeout !== null) {
+      clearTimeout(this._createTimeout);
+      this._createTimeout = null;
+    }
     if (this._joinTimeout !== null) {
       clearTimeout(this._joinTimeout);
       this._joinTimeout = null;
+    }
+    if (this._joinRetryTimer !== null) {
+      clearTimeout(this._joinRetryTimer);
+      this._joinRetryTimer = null;
+    }
+    if (this._joinHandshakeTimer !== null) {
+      clearInterval(this._joinHandshakeTimer);
+      this._joinHandshakeTimer = null;
     }
     if (this._reconnectTimer !== null) {
       clearTimeout(this._reconnectTimer);
@@ -618,19 +692,58 @@ class CoopSessionManager {
     }
   }
 
+  _detachNetworkListeners() {
+    if (typeof document !== "undefined" && this._boundVisibilityHandler) {
+      try { document.removeEventListener("visibilitychange", this._boundVisibilityHandler); } catch {}
+      this._boundVisibilityHandler = null;
+    }
+    if (typeof window !== "undefined" && this._boundOnlineHandler) {
+      try { window.removeEventListener("online", this._boundOnlineHandler); } catch {}
+      this._boundOnlineHandler = null;
+    }
+  }
+
+  _attachHostNetworkListeners(peer) {
+    this._detachNetworkListeners();
+    const tryReconnectSignal = () => {
+      if (this.peer !== peer || !this.isHost || this._manualLeave || !peer || peer.destroyed) return;
+      if (peer.disconnected && typeof peer.reconnect === "function") {
+        this._hostSignalReconnects = 0;
+        if (this.guestConns.size === 0) {
+          this._setStatus("reconnecting", "Menyambung ulang sinyal Host...");
+        }
+        try { peer.reconnect(); } catch {}
+      }
+    };
+    if (typeof document !== "undefined" && typeof document.addEventListener === "function") {
+      this._boundVisibilityHandler = () => {
+        if (!document.hidden) tryReconnectSignal();
+      };
+      document.addEventListener("visibilitychange", this._boundVisibilityHandler);
+    }
+    if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
+      this._boundOnlineHandler = () => tryReconnectSignal();
+      window.addEventListener("online", this._boundOnlineHandler);
+    }
+  }
+
   _destroyPeer() {
     this._clearTimers();
+    this._detachNetworkListeners();
+    this._lastHostMessageAt = 0;
     if (this.hostConn) {
-      try { this.hostConn.close(); } catch {}
+      const oldHostConn = this.hostConn;
       this.hostConn = null;
+      try { oldHostConn.close(); } catch {}
     }
     for (const conn of this.guestConns.values()) {
       try { conn.close(); } catch {}
     }
     this.guestConns.clear();
     if (this.peer) {
-      try { this.peer.destroy(); } catch {}
+      const oldPeer = this.peer;
       this.peer = null;
+      try { oldPeer.destroy(); } catch {}
     }
   }
 
@@ -640,6 +753,12 @@ class CoopSessionManager {
       this._setStatus(this.room.players.length > 1 ? "connected" : "waiting");
     } else if (this.status === "full") {
       this._setStatus("disconnected");
+    }
+  }
+
+  cancelConnection() {
+    if (this.status === "connecting" || this.status === "reconnecting") {
+      this.leaveRoom();
     }
   }
 
@@ -695,8 +814,8 @@ class CoopSessionManager {
   createRoom(payload = {}, attempt = 0) {
     const PeerCtor = resolvePeerConstructor();
     if (!PeerCtor) {
-      this._setStatus("disconnected");
-      this.events.onError?.("Modul PeerJS belum termuat. Periksa koneksi internet Anda.");
+      this._setStatus("disconnected", "Modul PeerJS gagal dimuat");
+      this.events.onError?.("Modul PeerJS belum termuat. Periksa koneksi internet Anda lalu muat ulang.");
       return;
     }
 
@@ -705,6 +824,8 @@ class CoopSessionManager {
     this._hostSignalReconnects = 0;
     this.mode = "peerjs";
     this.isHost = true;
+    this.room = null;
+    this.snapshot = null;
     this.remotePlayers.clear();
     this.duelScores = {};
     this.duelRound = 1;
@@ -714,7 +835,12 @@ class CoopSessionManager {
 
     const matchMode = normalizeMatchMode(payload.matchMode || payload.mode || "coop3");
     this.matchMode = matchMode;
-    const roomCode = generateRoomCode();
+    const roomCode = sanitizeRoomCode(generateRoomCode());
+    if (!isValidRoomCode(roomCode)) {
+      this._setStatus("disconnected", "Kode room tidak valid");
+      this.events.onError?.("Gagal membuat kode room yang valid. Coba lagi.");
+      return;
+    }
     this.sessionId = generateSessionId(roomCode);
     const peerId = makeRoomPeerId(roomCode);
 
@@ -732,48 +858,66 @@ class CoopSessionManager {
       connected: true
     });
     this.playerId = peerId;
-    this._setStatus("connecting");
+    this._setStatus("connecting", attempt > 0 ? "Membuat kode room baru..." : "Menghubungkan ke server sinyal...");
 
     let peer;
     try {
-      peer = new PeerCtor(peerId, { config: PEER_ICE_CONFIG, debug: 0 });
-    } catch (err) {
-      this._setStatus("disconnected");
+      peer = new PeerCtor(peerId, buildPeerOptions());
+    } catch {
+      this._setStatus("disconnected", "WebRTC tidak tersedia");
       this.events.onError?.("Gagal membuka koneksi WebRTC PeerJS di browser ini.");
       return;
     }
     this.peer = peer;
 
+    this._createTimeout = setTimeout(() => {
+      if (this.peer === peer && !this.room && this.status === "connecting") {
+        this._destroyPeer();
+        this.mode = "idle";
+        this.isHost = false;
+        this._setStatus("disconnected", "Waktu tunggu habis");
+        this.events.onError?.("Waktu tunggu habis saat menghubungi server sinyal PeerJS. Periksa internet lalu coba lagi.");
+      }
+    }, HOST_CREATE_TIMEOUT_MS);
+
     peer.on("open", (openedId) => {
       if (this.peer !== peer) return;
+      if (this._createTimeout !== null) {
+        clearTimeout(this._createTimeout);
+        this._createTimeout = null;
+      }
       this._hostSignalReconnects = 0;
-      this.playerId = openedId;
-      this.localPlayer.id = openedId;
+      const validOpenedId = typeof openedId === "string" && openedId.length > 0 ? openedId : peerId;
+      this.playerId = validOpenedId;
+      this.localPlayer.id = validOpenedId;
+      this._attachHostNetworkListeners(peer);
+
       if (this.room && this.room.code === roomCode) {
         const connectedCount = 1 + this.remotePlayers.size;
-        this._setStatus(connectedCount > 1 ? "connected" : "waiting");
+        this._setStatus(connectedCount > 1 ? "connected" : "waiting", connectedCount > 1 ? "" : "Menunggu pemain masuk...");
         return;
       }
+      const levelId = Math.max(1, Math.min(50, Number(payload.levelId) || 1));
       this.room = {
         code: roomCode,
         sessionId: this.sessionId,
         roundId: this.roundId,
-        hostId: openedId,
+        hostId: validOpenedId,
         matchMode,
         mode: "peerjs",
-        levelId: Math.max(1, Math.min(50, Number(payload.levelId) || 1)),
-        chapterId: Math.floor((Math.max(1, Math.min(50, Number(payload.levelId) || 1)) - 1) / 10) + 1,
+        levelId,
+        chapterId: Math.floor((levelId - 1) / 10) + 1,
         maxPlayers: matchMode === "duel1v1" ? 2 : 3,
         scalingMult: 1,
         status: "lobby",
         inviteUrl: buildRoomInviteUrl(roomCode, matchMode),
         players: [{ ...this.localPlayer }],
-        duelScores: { [openedId]: 0 },
+        duelScores: { [validOpenedId]: 0 },
         duelRound: 1
       };
-      this.duelScores = { [openedId]: 0 };
-      this.events.onWelcome?.(openedId);
-      this._setStatus("waiting");
+      this.duelScores = { [validOpenedId]: 0 };
+      this.events.onWelcome?.(validOpenedId);
+      this._setStatus("waiting", "Menunggu pemain masuk...");
       this._emitRoomState();
       this._startHostLoops();
       this.events.onBanner?.(
@@ -795,23 +939,52 @@ class CoopSessionManager {
         this.createRoom(payload, attempt + 1);
         return;
       }
+      if (this._createTimeout !== null && !this.room) {
+        clearTimeout(this._createTimeout);
+        this._createTimeout = null;
+      }
       if (errType === "network" || errType === "server-error" || errType === "socket-error" || errType === "socket-closed") {
-        if (this.guestConns.size === 0) {
-          this._setStatus("disconnected");
-          this.events.onError?.("Koneksi terputus dari server sinyal PeerJS. Coba buat room ulang.");
+        if (!this.room) {
+          this._destroyPeer();
+          this.mode = "idle";
+          this.isHost = false;
+          this._setStatus("disconnected", "Server sinyal terputus");
+          this.events.onError?.("Gagal terhubung ke server sinyal PeerJS. Periksa internet lalu coba lagi.");
+        } else if (this.guestConns.size === 0) {
+          this._setStatus("reconnecting", "Menyambung ulang sinyal Host...");
+          if (typeof peer.reconnect === "function" && !peer.destroyed && this._hostSignalReconnects < 5) {
+            this._hostSignalReconnects += 1;
+            this._reconnectTimer = setTimeout(() => {
+              if (this.peer === peer && !peer.destroyed && !this._manualLeave) {
+                try { peer.reconnect(); } catch {}
+              }
+            }, 1400 * this._hostSignalReconnects);
+          } else {
+            this._setStatus("disconnected", "Sinyal Host terputus");
+            this.events.onError?.("Koneksi terputus dari server sinyal PeerJS. Coba buat room ulang.");
+          }
         } else {
           this.events.onBanner?.("Sinyal PeerJS terganggu — koneksi langsung antar pemain tetap aktif.");
         }
         return;
       }
-      this.events.onError?.(`Gangguan koneksi room (${errType || "webrtc"}).`);
+      if (!this.room) {
+        this._destroyPeer();
+        this.mode = "idle";
+        this.isHost = false;
+        this._setStatus("disconnected", "Gagal membuat room");
+      }
+      this.events.onError?.(`Gangguan koneksi room (${errType || "webrtc"}). Coba ulangi.`);
     });
 
     peer.on("disconnected", () => {
       if (this.peer !== peer || this._manualLeave) return;
-      if (typeof peer.reconnect === "function" && this._hostSignalReconnects < 3 && !peer.destroyed) {
+      if (typeof peer.reconnect === "function" && this._hostSignalReconnects < 5 && !peer.destroyed) {
         this._hostSignalReconnects += 1;
-        if (this.guestConns.size === 0) this._setStatus("reconnecting");
+        if (this.guestConns.size === 0) {
+          this._setStatus("reconnecting", `Menyambung ulang sinyal (${this._hostSignalReconnects}/5)...`);
+        }
+        if (this._reconnectTimer !== null) clearTimeout(this._reconnectTimer);
         this._reconnectTimer = setTimeout(() => {
           if (this.peer === peer && !peer.destroyed && !this._manualLeave) {
             try { peer.reconnect(); } catch {}
@@ -820,14 +993,36 @@ class CoopSessionManager {
         return;
       }
       if (this.guestConns.size === 0) {
-        this._setStatus("disconnected");
-        this.events.onBanner?.("Koneksi sinyal terputus. Coba hubungkan ulang.");
+        this._setStatus("disconnected", "Sinyal Host terputus");
+        this.events.onError?.("Koneksi sinyal Host terputus. Buat room ulang agar teman bisa bergabung.");
+      }
+    });
+
+    peer.on("close", () => {
+      if (this.peer !== peer || this._manualLeave) return;
+      this._clearTimers();
+      this._detachNetworkListeners();
+      this.peer = null;
+      if (this.guestConns.size === 0) {
+        this._setStatus("disconnected", "Room ditutup");
+        this.events.onError?.("Sesi room PeerJS ditutup. Silakan buat room baru.");
       }
     });
   }
 
   _attachHostGuestConnection(conn) {
     let assignedPlayerId = null;
+
+    const sendHostReady = () => {
+      if (!this.room || !conn || !conn.open) return;
+      try {
+        conn.send({
+          type: "coop:host_ready",
+          roomCode: this.room.code,
+          sessionId: this.sessionId
+        });
+      } catch {}
+    };
 
     conn.on("data", (msg) => {
       if (!msg || typeof msg !== "object") return;
@@ -837,6 +1032,36 @@ class CoopSessionManager {
           setTimeout(() => { try { conn.close(); } catch {} }, 80);
           return;
         }
+        const peerKey = typeof conn.peer === "string" && conn.peer.length > 0 ? conn.peer : assignedPlayerId;
+        const existingGuest = peerKey ? this.remotePlayers.get(peerKey) : null;
+
+        if (existingGuest) {
+          const prevConn = this.guestConns.get(peerKey);
+          if (prevConn && prevConn !== conn) {
+            try { prevConn.close(); } catch {}
+          }
+          assignedPlayerId = peerKey;
+          existingGuest.connected = true;
+          existingGuest.name = sanitizePlayerName(msg.playerName || msg.name || existingGuest.name);
+          if (typeof msg.characterId === "string") existingGuest.characterId = msg.characterId.slice(0, 24);
+          if (typeof msg.weaponId === "string") existingGuest.weaponId = msg.weaponId.slice(0, 24);
+          if (typeof msg.petId === "string") existingGuest.petId = msg.petId.slice(0, 24);
+          if (msg.equipped) existingGuest.equipped = sanitizeEquipped(msg.equipped);
+          this.guestConns.set(assignedPlayerId, conn);
+          const builtRoom = this._buildRoomState();
+          try {
+            conn.send({ type: "coop:welcome", sessionId: this.sessionId, roundId: this.roundId, playerId: assignedPlayerId, room: builtRoom });
+            if (this.room.status === "playing") {
+              const rejoinSnap = this._composeHostSnapshot();
+              conn.send(this._tagGameplayPacket({ type: "coop:game_started", levelId: this.room.levelId, room: builtRoom, snapshot: rejoinSnap }));
+              conn.send(this._tagGameplayPacket({ type: "coop:mission_state", state: this._buildMissionStatePayload() }));
+            }
+          } catch {}
+          this._setStatus("connected");
+          this._emitRoomState();
+          return;
+        }
+
         const currentCount = 1 + this.remotePlayers.size;
         const maxPlayers = this.room.matchMode === "duel1v1" ? 2 : 3;
         if (currentCount >= maxPlayers) {
@@ -857,7 +1082,7 @@ class CoopSessionManager {
         let freeSlot = 1;
         while (usedSlots.has(freeSlot)) freeSlot++;
 
-        assignedPlayerId = conn.peer || `guest_${Date.now()}_${freeSlot}`;
+        assignedPlayerId = peerKey || `guest_${Date.now()}_${freeSlot}`;
         const spawn = getSpawnForSlot(freeSlot, this.room.matchMode);
         const guest = createPlayerRecord({
           id: assignedPlayerId,
@@ -904,8 +1129,14 @@ class CoopSessionManager {
       }
     });
 
+    conn.on("open", sendHostReady);
+    if (conn.open) {
+      sendHostReady();
+    }
+
     const handleDisconnect = () => {
       if (!assignedPlayerId) return;
+      if (this.guestConns.get(assignedPlayerId) !== conn) return;
       const leaving = this.remotePlayers.get(assignedPlayerId);
       this.remotePlayers.delete(assignedPlayerId);
       this.guestConns.delete(assignedPlayerId);
@@ -1359,14 +1590,15 @@ class CoopSessionManager {
   joinRoom(payload = {}, isReconnect = false) {
     const PeerCtor = resolvePeerConstructor();
     if (!PeerCtor) {
-      this._setStatus("disconnected");
-      this.events.onError?.("Modul PeerJS belum termuat. Periksa koneksi internet Anda.");
+      this._setStatus("disconnected", "Modul PeerJS gagal dimuat");
+      this.events.onError?.("Modul PeerJS belum termuat. Periksa koneksi internet Anda lalu muat ulang.");
       return;
     }
 
-    const code = sanitizeRoomCode(payload.code || "");
-    if (code.length < 4) {
-      this.events.onError?.("Masukkan kode room yang valid (minimal 4 karakter).");
+    const code = sanitizeRoomCode(payload.code ?? payload.roomCode ?? "");
+    if (!isValidRoomCode(code)) {
+      this._setStatus("disconnected", "Kode room tidak valid");
+      this.events.onError?.("Masukkan kode room yang valid (4–8 huruf/angka, contoh: RL4K9M).");
       return;
     }
 
@@ -1379,38 +1611,261 @@ class CoopSessionManager {
     this.mode = "peerjs";
     this.isHost = false;
     if (!isReconnect) {
+      this.room = null;
+      this.snapshot = null;
+      this.sessionId = null;
+      this.roundId = 0;
       this.remotePlayers.clear();
       this.duelResult = null;
     }
     this.latencyMs = null;
     this.matchMode = normalizeMatchMode(payload.matchMode || payload.mode || "coop3");
-    this._setStatus(isReconnect ? "reconnecting" : "connecting");
+    this._setStatus(
+      isReconnect ? "reconnecting" : "connecting",
+      isReconnect ? `Menyambung ulang ke room ${code}...` : "Menghubungkan ke server sinyal..."
+    );
 
     const hostPeerId = makeRoomPeerId(code);
     let peer;
     try {
-      peer = new PeerCtor(undefined, { config: PEER_ICE_CONFIG, debug: 0 });
+      peer = new PeerCtor(undefined, buildPeerOptions());
     } catch {
-      this._setStatus("disconnected");
-      this.events.onError?.("Gagal membuka koneksi WebRTC PeerJS.");
+      this.mode = "idle";
+      this._setStatus("disconnected", "WebRTC tidak tersedia");
+      this.events.onError?.("Gagal membuka koneksi WebRTC PeerJS di browser ini.");
       return;
     }
     this.peer = peer;
 
+    let signalOpened = false;
+    let channelOpened = false;
+    let handshakeComplete = false;
+    let p2pRetries = 0;
+
+    const clearJoinWatchdogs = () => {
+      if (this._joinTimeout !== null) {
+        clearTimeout(this._joinTimeout);
+        this._joinTimeout = null;
+      }
+      if (this._joinRetryTimer !== null) {
+        clearTimeout(this._joinRetryTimer);
+        this._joinRetryTimer = null;
+      }
+      if (this._joinHandshakeTimer !== null) {
+        clearInterval(this._joinHandshakeTimer);
+        this._joinHandshakeTimer = null;
+      }
+    };
+
+    const failJoinAttempt = (detailText, errorText) => {
+      if (this.peer !== peer) return;
+      clearJoinWatchdogs();
+      if (isReconnect && this._reconnectAttempts < 2 && !this._manualLeave) {
+        this._scheduleGuestReconnect();
+        return;
+      }
+      this._destroyPeer();
+      if (!this.room) this.mode = "idle";
+      this._setStatus("disconnected", detailText);
+      this.events.onError?.(errorText);
+    };
+
     this._joinTimeout = setTimeout(() => {
-      if (this.peer === peer && (this.status === "connecting" || this.status === "reconnecting")) {
-        if (isReconnect && this._reconnectAttempts < 2 && !this._manualLeave) {
+      if (this.peer === peer && !handshakeComplete && (this.status === "connecting" || this.status === "reconnecting")) {
+        if (!signalOpened) {
+          failJoinAttempt(
+            "Server sinyal tidak merespons",
+            "Gagal terhubung ke server sinyal PeerJS. Periksa koneksi internet lalu coba lagi."
+          );
+        } else if (!channelOpened) {
+          failJoinAttempt(
+            "Host tidak terjangkau",
+            `Waktu tunggu habis untuk room ${code}. Pastikan kode benar, Host masih di lobi/aktif, atau coba ulangi.`
+          );
+        } else {
+          failJoinAttempt(
+            "Host tidak merespons",
+            `Host room ${code} belum merespons. Pastikan Host masih aktif lalu coba lagi.`
+          );
+        }
+      }
+    }, isReconnect ? RECONNECT_TIMEOUT_MS : JOIN_TIMEOUT_MS);
+
+    const openHostDataChannel = (isShortRetry = false) => {
+      if (this.peer !== peer || peer.destroyed || this._manualLeave || handshakeComplete) return;
+      if (this._joinRetryTimer !== null) {
+        clearTimeout(this._joinRetryTimer);
+        this._joinRetryTimer = null;
+      }
+      if (this._joinHandshakeTimer !== null) {
+        clearInterval(this._joinHandshakeTimer);
+        this._joinHandshakeTimer = null;
+      }
+      if (this.hostConn) {
+        const prev = this.hostConn;
+        this.hostConn = null;
+        try { prev.close(); } catch {}
+      }
+
+      this._setStatusDetail(
+        isShortRetry
+          ? `Mencoba ulang koneksi ke room ${code}...`
+          : `Mencari Host room ${code}...`
+      );
+
+      let conn;
+      try {
+        conn = peer.connect(hostPeerId, { reliable: true, serialization: "json" });
+      } catch {
+        failJoinAttempt("Gagal membuka saluran P2P", `Gagal menghubungkan ke room ${code}. Coba lagi.`);
+        return;
+      }
+      this.hostConn = conn;
+
+      const scheduleShortRetry = () => {
+        if (this.peer !== peer || peer.destroyed || this._manualLeave || handshakeComplete || channelOpened) return false;
+        if (p2pRetries >= 1) return false;
+        p2pRetries += 1;
+        if (this._joinRetryTimer !== null) {
+          clearTimeout(this._joinRetryTimer);
+          this._joinRetryTimer = null;
+        }
+        this._setStatusDetail(`Mencoba ulang koneksi ke room ${code}...`);
+        if (this.hostConn === conn) {
+          this.hostConn = null;
+          try { conn.close(); } catch {}
+        }
+        this._joinRetryTimer = setTimeout(() => {
+          openHostDataChannel(true);
+        }, 350);
+        return true;
+      };
+
+      // Watch WebRTC ICE state when exposed by PeerJS so stalled/failed NAT negotiations retry fast
+      const pc = conn?.peerConnection;
+      if (pc && typeof pc.addEventListener === "function") {
+        pc.addEventListener("iceconnectionstatechange", () => {
+          if (this.hostConn !== conn || handshakeComplete) return;
+          const iceState = pc.iceConnectionState;
+          if (iceState === "checking") {
+            this._setStatusDetail("Menegosiasikan koneksi P2P...");
+          } else if (iceState === "failed" && !channelOpened) {
+            scheduleShortRetry();
+          }
+        });
+      }
+
+      if (!isShortRetry) {
+        this._joinRetryTimer = setTimeout(() => {
+          if (this.hostConn === conn && !channelOpened && !handshakeComplete) {
+            scheduleShortRetry();
+          }
+        }, JOIN_P2P_RETRY_MS);
+      }
+
+      let joinSentCount = 0;
+      let lastJoinSentAt = 0;
+      const sendJoinHandshake = (force = false) => {
+        if (this.hostConn !== conn || !conn.open || handshakeComplete) return;
+        const now = Date.now();
+        if (!force && lastJoinSentAt > 0 && now - lastJoinSentAt < 600) return;
+        lastJoinSentAt = now;
+        this._setStatusDetail("Menunggu konfirmasi Host...");
+        this._lastHostMessageAt = now;
+        joinSentCount += 1;
+        try {
+          conn.send({
+            type: "coop:join",
+            roomCode: code,
+            isReconnect: Boolean(isReconnect),
+            playerName: this.localPlayer.name,
+            characterId: this.localPlayer.characterId,
+            weaponId: this.localPlayer.weaponId,
+            petId: this.localPlayer.petId,
+            equipped: this.localPlayer.equipped,
+            charLevel: this.localPlayer.level,
+            maxHp: this.localPlayer.maxHp
+          });
+        } catch {}
+      };
+
+      const onChannelOpen = () => {
+        if (this.hostConn !== conn || channelOpened) return;
+        channelOpened = true;
+        if (this._joinRetryTimer !== null) {
+          clearTimeout(this._joinRetryTimer);
+          this._joinRetryTimer = null;
+        }
+        sendJoinHandshake(true);
+        if (this._joinHandshakeTimer !== null) clearInterval(this._joinHandshakeTimer);
+        this._joinHandshakeTimer = setInterval(() => {
+          if (this.hostConn !== conn || handshakeComplete || !conn.open || joinSentCount >= 4) {
+            if (this._joinHandshakeTimer !== null) {
+              clearInterval(this._joinHandshakeTimer);
+              this._joinHandshakeTimer = null;
+            }
+            return;
+          }
+          sendJoinHandshake(true);
+        }, JOIN_HANDSHAKE_INTERVAL_MS);
+      };
+
+      conn.on("open", onChannelOpen);
+      if (conn.open) {
+        onChannelOpen();
+      }
+
+      conn.on("data", (msg) => {
+        if (this.hostConn !== conn || !msg || typeof msg !== "object") return;
+        this._lastHostMessageAt = Date.now();
+        if (msg.type === "coop:host_ready") {
+          if (!handshakeComplete) {
+            channelOpened = true;
+            sendJoinHandshake(false);
+          }
+          return;
+        }
+        if (msg.type === "coop:welcome" || msg.type === "coop:error") {
+          if (handshakeComplete && msg.type === "coop:error") return;
+          handshakeComplete = true;
+          clearJoinWatchdogs();
+        }
+        try {
+          this._handleGuestMessageFromHost(msg);
+        } catch (err) {
+          console.warn("[coop] Ignored malformed host packet:", err?.message || err);
+        }
+      });
+
+      const onLostHost = () => {
+        if (this.hostConn !== conn) return;
+        if (!handshakeComplete && !this._manualLeave) {
+          if (scheduleShortRetry()) return;
+          failJoinAttempt(
+            "Koneksi P2P terputus",
+            `Tidak dapat membuka koneksi ke room ${code}. Pastikan Host aktif lalu coba lagi.`
+          );
+          return;
+        }
+        this._clearTimers();
+        this.hostConn = null;
+        if (this._manualLeave || this.status === "full") return;
+        if (this.room && this._lastJoinPayload && this._reconnectAttempts < 2) {
           this._scheduleGuestReconnect();
           return;
         }
-        this._setStatus("disconnected");
-        this.events.onError?.("Waktu tunggu habis. Pastikan kode room benar dan Host aktif.");
-        this._destroyPeer();
-      }
-    }, isReconnect ? 7000 : 12000);
+        this._setStatus("disconnected", "Terputus dari Host");
+        this.events.onError?.("Koneksi terputus dari Host.");
+        this.events.onBanner?.("Koneksi terputus dari Host. Gunakan tombol Kembali ke Lobi jika perlu.");
+      };
+
+      conn.on("close", onLostHost);
+      conn.on("error", onLostHost);
+    };
 
     peer.on("open", (myId) => {
       if (this.peer !== peer) return;
+      signalOpened = true;
       this.playerId = myId;
       this.localPlayer = createPlayerRecord({
         id: myId,
@@ -1426,70 +1881,43 @@ class CoopSessionManager {
         connected: true
       });
       this.events.onWelcome?.(myId);
-
-      const conn = peer.connect(hostPeerId, { reliable: true });
-      this.hostConn = conn;
-
-      conn.on("open", () => {
-        if (this.hostConn !== conn) return;
-        this._lastHostMessageAt = Date.now();
-        conn.send({
-          type: "coop:join",
-          isReconnect: Boolean(isReconnect),
-          playerName: this.localPlayer.name,
-          characterId: this.localPlayer.characterId,
-          weaponId: this.localPlayer.weaponId,
-          petId: this.localPlayer.petId,
-          equipped: this.localPlayer.equipped,
-          charLevel: this.localPlayer.level,
-          maxHp: this.localPlayer.maxHp
-        });
-      });
-
-      conn.on("data", (msg) => {
-        if (this.hostConn !== conn || !msg || typeof msg !== "object") return;
-        this._lastHostMessageAt = Date.now();
-        try {
-          this._handleGuestMessageFromHost(msg);
-        } catch (err) {
-          console.warn("[coop] Ignored malformed host packet:", err?.message || err);
-        }
-      });
-
-      const onLostHost = () => {
-        if (this.hostConn !== conn) return;
-        this._clearTimers();
-        this.hostConn = null;
-        if (this._manualLeave || this.status === "full") return;
-        if (this.room && this._lastJoinPayload && this._reconnectAttempts < 2) {
-          this._scheduleGuestReconnect();
-          return;
-        }
-        this._setStatus("disconnected");
-        this.events.onError?.("Koneksi terputus dari Host.");
-        this.events.onBanner?.("Koneksi terputus dari Host. Gunakan tombol Kembali ke Lobi jika perlu.");
-      };
-
-      conn.on("close", onLostHost);
-      conn.on("error", onLostHost);
+      openHostDataChannel(false);
     });
 
     peer.on("error", (err) => {
       if (this.peer !== peer) return;
-      if (this._joinTimeout !== null) {
-        clearTimeout(this._joinTimeout);
-        this._joinTimeout = null;
-      }
       const errType = err?.type || "";
       if (errType === "peer-unavailable") {
-        this._setStatus("disconnected");
+        clearJoinWatchdogs();
+        this._destroyPeer();
+        if (!this.room) this.mode = "idle";
+        this._setStatus("disconnected", "Room tidak ditemukan");
         this.events.onError?.(`Room ${code} tidak ditemukan atau Host sudah keluar.`);
       } else if (this.room && !this._manualLeave && this._reconnectAttempts < 2) {
+        clearJoinWatchdogs();
         this._scheduleGuestReconnect();
+      } else if (!handshakeComplete) {
+        failJoinAttempt(
+          "Gangguan sinyal PeerJS",
+          `Gagal terhubung ke room ${code} (${errType || "jaringan"}). Periksa internet lalu coba lagi.`
+        );
       } else {
-        this._setStatus("disconnected");
+        this._setStatus("disconnected", "Koneksi terputus");
         this.events.onError?.("Koneksi terputus. Gagal terhubung ke room.");
       }
+    });
+
+    peer.on("disconnected", () => {
+      if (this.peer !== peer || this._manualLeave || handshakeComplete) return;
+      if (!signalOpened && typeof peer.reconnect === "function" && !peer.destroyed) {
+        this._setStatusDetail("Menyambung ulang ke server sinyal...");
+        try { peer.reconnect(); } catch {}
+      }
+    });
+
+    peer.on("close", () => {
+      if (this.peer !== peer || this._manualLeave || handshakeComplete) return;
+      failJoinAttempt("Sesi ditutup", `Koneksi ke room ${code} ditutup sebelum terhubung. Coba lagi.`);
     });
   }
 
@@ -1497,7 +1925,7 @@ class CoopSessionManager {
     if (this._manualLeave || !this._lastJoinPayload) return;
     this._reconnectAttempts += 1;
     this._clearTimers();
-    this._setStatus("reconnecting");
+    this._setStatus("reconnecting", `Menghubungkan ulang (${this._reconnectAttempts}/2)...`);
     this.events.onBanner?.(`Koneksi terganggu — mencoba hubungkan ulang (${this._reconnectAttempts}/2)...`);
     this._reconnectTimer = setTimeout(() => {
       if (this._manualLeave || !this._lastJoinPayload) return;
@@ -1513,11 +1941,19 @@ class CoopSessionManager {
           clearTimeout(this._joinTimeout);
           this._joinTimeout = null;
         }
+        if (this._joinRetryTimer !== null) {
+          clearTimeout(this._joinRetryTimer);
+          this._joinRetryTimer = null;
+        }
+        if (this._joinHandshakeTimer !== null) {
+          clearInterval(this._joinHandshakeTimer);
+          this._joinHandshakeTimer = null;
+        }
         this._reconnectAttempts = 99;
         if (msg.code === "room_full") {
-          this._setStatus("full");
+          this._setStatus("full", "Room penuh");
         } else {
-          this._setStatus("disconnected");
+          this._setStatus("disconnected", "Ditolak Host");
         }
         this.events.onError?.(typeof msg.message === "string" ? msg.message : "Gagal masuk room.");
         break;
@@ -1527,6 +1963,14 @@ class CoopSessionManager {
           clearTimeout(this._joinTimeout);
           this._joinTimeout = null;
         }
+        if (this._joinRetryTimer !== null) {
+          clearTimeout(this._joinRetryTimer);
+          this._joinRetryTimer = null;
+        }
+        if (this._joinHandshakeTimer !== null) {
+          clearInterval(this._joinHandshakeTimer);
+          this._joinHandshakeTimer = null;
+        }
         this._reconnectAttempts = 0;
         this._lastHostMessageAt = Date.now();
         this.playerId = typeof msg.playerId === "string" ? msg.playerId : this.playerId;
@@ -1535,7 +1979,7 @@ class CoopSessionManager {
         this.sessionId = typeof msg.sessionId === "string" ? msg.sessionId : (typeof this.room?.sessionId === "string" ? this.room.sessionId : null);
         this.roundId = isFiniteNum(msg.roundId) ? msg.roundId : (isFiniteNum(this.room?.roundId) ? this.room.roundId : 0);
         if (this.room?.matchMode) this.matchMode = normalizeMatchMode(this.room.matchMode);
-        this._setStatus("connected");
+        this._setStatus("connected", "");
         this._startGuestHeartbeat();
         this.events.onWelcome?.(this.playerId);
         if (this.room) {
@@ -3416,6 +3860,11 @@ export {
   coopClient,
   REVIVE_CIRCLE_RADIUS,
   BLEEDOUT_DURATION_SEC,
+  HOST_CREATE_TIMEOUT_MS,
+  JOIN_TIMEOUT_MS,
+  PEER_ICE_CONFIG,
+  sanitizeRoomCode,
+  isValidRoomCode,
   sanitizeActionIntent,
   sanitizeSummons,
   buildRoomInviteUrl,

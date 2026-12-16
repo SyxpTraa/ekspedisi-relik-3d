@@ -73,7 +73,9 @@ import {
 import { syncWeaponAugmentPlacement } from "./player.js";
 import {
   buildRoomInviteUrl,
-  getConnectionStatusLabel
+  getConnectionStatusLabel,
+  sanitizeRoomCode,
+  isValidRoomCode
 } from "./coop.js";
 var Qm = React, t1 = React, JL = (t) => t.replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase(), f8 = (t) => t.replace(/^([A-Z])|[\s-_]+(\w)/g, (e, a, n) => n ? n.toUpperCase() : a.toLowerCase()), xS = (t) => {
   let e = f8(t);
@@ -278,14 +280,10 @@ function copyTextSafe(text) {
   }
 }
 function extractRoomCodeInput(raw) {
-  let str = String(raw || "").trim();
-  if (!str) return "";
-  let match = str.match(/[?&]room=([A-Za-z0-9]+)/i);
-  if (match && match[1]) return match[1].toUpperCase().slice(0, 8);
-  return str.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8);
+  return sanitizeRoomCode(raw);
 }
-function a3({ open: t, playerName: e, onChangePlayerName: a, selectedCharacter: n, selectedWeapon: i, selectedPet: o, selectedLevel: s, armory = null, equipMods = null, progression = null, onSelectCharacter, onSelectWeapon, onSelectPet, onEquipItem, matchMode = "coop3", onChangeMatchMode, connectionStatus: l, latencyMs: c, room: u, localPlayerId: h, errorMessage: p, onCreateRoom: f, onCreatePlaceholderRoom: onCreatePlaceholder, onJoinRoom: m, onToggleReady: w, onChangeRoomLevel: x, onStartMatch: d, onLeaveRoom: g, onClose: S }) {
-  let [E, C] = (0, vS.useState)(""), [A, b] = (0, vS.useState)(false), [linkCopied, setLinkCopied] = (0, vS.useState)(false), [loadoutTab, setLoadoutTab] = (0, vS.useState)("hero"), [loadoutOpen, setLoadoutOpen] = (0, vS.useState)(true);
+function a3({ open: t, playerName: e, onChangePlayerName: a, selectedCharacter: n, selectedWeapon: i, selectedPet: o, selectedLevel: s, armory = null, equipMods = null, progression = null, onSelectCharacter, onSelectWeapon, onSelectPet, onEquipItem, matchMode = "coop3", onChangeMatchMode, connectionStatus: l, connectionDetail = "", latencyMs: c, room: u, localPlayerId: h, errorMessage: p, onCreateRoom: f, onCreatePlaceholderRoom: onCreatePlaceholder, onJoinRoom: m, onCancelConnection, onToggleReady: w, onChangeRoomLevel: x, onStartMatch: d, onLeaveRoom: g, onClose: S }) {
+  let [E, C] = (0, vS.useState)(""), [A, b] = (0, vS.useState)(false), [linkCopied, setLinkCopied] = (0, vS.useState)(false), [loadoutTab, setLoadoutTab] = (0, vS.useState)("hero"), [loadoutOpen, setLoadoutOpen] = (0, vS.useState)(true), [lastAttempt, setLastAttempt] = (0, vS.useState)(null);
   if (!t) return null;
   let _ = typeof window < "u" && window.location.protocol === "file:", N = u?.players.find((O) => O.id === h) ?? null, k = !!(u && h && u.hostId === h), activeMode = u ? (u.matchMode || "coop3") : (matchMode || "coop3"), isDuel = activeMode === "duel1v1", connectedPlayers = u ? u.players.filter((O) => O.connected) : [], V = u ? connectedPlayers.filter((O) => O.id !== u.hostId).every((O) => O.ready) : false, hasDuelOpponent = !isDuel || connectedPlayers.length >= 2, canStartMatch = V && hasDuelOpponent, te = Sn[n] || Sn.ranger, q = Vi[i] || Vi.sword, H = o === "none" ? { id: "none", name: "Tanpa Pet", role: "Dilepas", accentHex: "#94a3b8" } : (di[o] || di.ember_fox);
   let ownedCharacters = Array.isArray(armory?.ownedCharacters) && armory.ownedCharacters.length > 0 ? armory.ownedCharacters.filter((cid) => Boolean(Sn[cid])) : [n];
@@ -297,7 +295,8 @@ function a3({ open: t, playerName: e, onChangePlayerName: a, selectedCharacter: 
   let eqArtifactName = EQUIPMENT_ITEMS[equippedMap.artifact]?.name || "Inti Dasar";
   let inviteUrl = u ? buildRoomInviteUrl(u.code, activeMode) : "";
   let inviteQueryPreview = u ? `?room=${u.code}&mode=${activeMode}` : "";
-  let statusText = getConnectionStatusLabel(l, c);
+  let isBusyConnecting = l === "connecting" || l === "reconnecting";
+  let statusText = getConnectionStatusLabel(l, c, connectionDetail);
   let showDisconnectStatus = l === "disconnected" && (Boolean(p) || Boolean(u));
   let se = async () => {
     if (u?.code) {
@@ -312,6 +311,30 @@ function a3({ open: t, playerName: e, onChangePlayerName: a, selectedCharacter: 
     }
   };
   let cleanJoinCode = extractRoomCodeInput(E);
+  let isJoinCodeValid = isValidRoomCode(cleanJoinCode);
+  let handleCreateClick = (modeToUse) => {
+    let targetMode = modeToUse || activeMode;
+    setLastAttempt({ kind: "create", mode: targetMode });
+    f(targetMode);
+  };
+  let handleJoinClick = (rawCode) => {
+    let normalized = extractRoomCodeInput(rawCode ?? E);
+    if (!isValidRoomCode(normalized)) return;
+    C(normalized);
+    setLastAttempt({ kind: "join", code: normalized, mode: activeMode });
+    m(normalized);
+  };
+  let handleRetryLast = () => {
+    if (lastAttempt?.kind === "join" && isValidRoomCode(lastAttempt.code)) {
+      handleJoinClick(lastAttempt.code);
+    } else if (lastAttempt?.kind === "create") {
+      handleCreateClick(lastAttempt.mode || activeMode);
+    } else if (isJoinCodeValid) {
+      handleJoinClick(cleanJoinCode);
+    } else {
+      handleCreateClick(activeMode);
+    }
+  };
   return (0, Ht.jsx)("div", {
     className: "fixed inset-0 z-40 overflow-y-auto scroll-touch menu-scroll-overlay ruins-backdrop pointer-events-auto",
     onPointerDown: (ev) => ev.stopPropagation(),
@@ -360,7 +383,47 @@ function a3({ open: t, playerName: e, onChangePlayerName: a, selectedCharacter: 
           ]
         }),
         _ && (0, Ht.jsx)("div", { className: "rounded-xl bg-amber-500/15 border border-amber-500/40 px-3 py-2 text-xs text-amber-200", children: "File offline: gunakan Room Uji P2 di bawah atau buka via GitHub Pages / HTTPS." }),
-        p && (0, Ht.jsx)("div", { className: "rounded-xl bg-rose-500/15 border border-rose-500/45 px-3 py-2 text-xs text-rose-200 font-semibold", children: p }),
+        isBusyConnecting && (0, Ht.jsxs)("div", {
+          className: "rounded-xl bg-cyan-500/12 border border-cyan-400/50 px-3 py-2.5 flex items-center justify-between gap-2.5",
+          children: [
+            (0, Ht.jsxs)("div", {
+              className: "flex items-center gap-2 min-w-0",
+              children: [
+                (0, Ht.jsx)("span", { className: "w-2.5 h-2.5 rounded-full bg-cyan-400 animate-pulse shrink-0", "aria-hidden": "true" }),
+                (0, Ht.jsx)("span", { className: "text-xs font-semibold text-cyan-100 truncate", children: statusText })
+              ]
+            }),
+            (0, Ht.jsx)("button", {
+              type: "button",
+              onClick: () => (onCancelConnection ? onCancelConnection() : g?.()),
+              className: "min-h-[32px] px-3 py-1 rounded-lg ruins-btn-ghost border border-slate-600/80 text-[11px] font-bold text-slate-200 shrink-0 cursor-pointer",
+              children: "Batalkan"
+            })
+          ]
+        }),
+        p && (0, Ht.jsxs)("div", {
+          className: "rounded-xl bg-rose-500/15 border border-rose-500/45 px-3 py-2.5 space-y-2",
+          children: [
+            (0, Ht.jsx)("div", { className: "text-xs text-rose-200 font-semibold leading-snug", children: p }),
+            !isBusyConnecting && !u && (0, Ht.jsxs)("div", {
+              className: "flex flex-wrap items-center gap-2",
+              children: [
+                !_ && (0, Ht.jsx)("button", {
+                  type: "button",
+                  onClick: handleRetryLast,
+                  className: "min-h-[34px] px-3 py-1 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 font-display text-[11px] font-bold cursor-pointer",
+                  children: "Coba Lagi"
+                }),
+                (0, Ht.jsx)("button", {
+                  type: "button",
+                  onClick: S,
+                  className: "min-h-[34px] px-3 py-1 rounded-lg ruins-btn-ghost text-[11px] font-bold text-slate-200 cursor-pointer",
+                  children: "Kembali ke Menu"
+                })
+              ]
+            })
+          ]
+        }),
         (0, Ht.jsxs)("div", {
           className: `rounded-xl px-3 py-1.5 border flex items-center justify-between gap-2 text-[11px] font-semibold tabular-nums ${isDuel ? "bg-rose-500/10 border-rose-400/35 text-amber-200" : "bg-amber-500/10 border-amber-400/35 text-amber-200"}`,
           children: [
@@ -695,12 +758,32 @@ function a3({ open: t, playerName: e, onChangePlayerName: a, selectedCharacter: 
                 (0, Ht.jsxs)("button", { type: "button", onClick: () => onChangeMatchMode?.("duel1v1"), className: `min-h-[44px] rounded-xl px-3 py-2 border text-left transition-colors cursor-pointer ${isDuel ? "bg-rose-500/18 border-rose-400 text-rose-100" : "ruins-surface-inset border-slate-700/80 text-slate-300"}`, children: [(0, Ht.jsxs)("div", { className: "flex items-center gap-1.5 font-display text-xs font-bold", children: [(0, Ht.jsx)(Xi, { className: "w-3.5 h-3.5 text-rose-300" }), (0, Ht.jsx)("span", { children: "Duel 1 vs 1" })] }), (0, Ht.jsx)("div", { className: "text-[10px] text-slate-400 mt-0.5", children: "2 Pemain · Adu Karakter & Pet" })] })
               ]
             }),
-            (0, Ht.jsxs)("button", { type: "button", disabled: _ || l === "connecting", onClick: () => f(activeMode), className: "w-full min-h-[44px] rounded-xl ruins-btn-gold disabled:opacity-50 font-display text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 px-3 py-2 cursor-pointer", children: [(0, Ht.jsx)(Xm, { className: "w-4 h-4" }), (0, Ht.jsx)("span", { children: l === "connecting" ? "Menghubungkan..." : isDuel ? "Buat Room Duel 1 vs 1" : "Buat Room Co-op (Maks 3)" })] }),
+            (0, Ht.jsxs)("button", { type: "button", disabled: _ || isBusyConnecting, onClick: () => handleCreateClick(activeMode), className: "w-full min-h-[44px] rounded-xl ruins-btn-gold disabled:opacity-50 font-display text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 px-3 py-2 cursor-pointer", children: [(0, Ht.jsx)(Xm, { className: "w-4 h-4" }), (0, Ht.jsx)("span", { children: isBusyConnecting ? statusText : isDuel ? "Buat Room Duel 1 vs 1" : "Buat Room Co-op (Maks 3)" })] }),
             (0, Ht.jsxs)("div", {
-              className: "pt-2.5 border-t border-slate-800/85 flex items-center gap-2",
+              className: "pt-2.5 border-t border-slate-800/85 space-y-1.5",
               children: [
-                (0, Ht.jsx)("input", { type: "text", value: E, onChange: (O) => C(O.target.value), placeholder: "KODE ROOM / TEMPEL LINK", className: "ruins-input flex-1 font-display tracking-wider uppercase text-xs" }),
-                (0, Ht.jsxs)("button", { type: "button", disabled: _ || l === "connecting" || cleanJoinCode.length < 4, onClick: () => m(cleanJoinCode), className: "min-h-[42px] px-4 py-2 rounded-xl ruins-btn-ghost disabled:opacity-50 text-xs font-bold flex items-center gap-1.5 shrink-0 cursor-pointer", children: [(0, Ht.jsx)(Vm, { className: "w-4 h-4 text-emerald-400" }), (0, Ht.jsx)("span", { children: "Gabung" })] })
+                (0, Ht.jsxs)("div", {
+                  className: "flex items-center gap-2",
+                  children: [
+                    (0, Ht.jsx)("input", {
+                      type: "text",
+                      value: E,
+                      onChange: (O) => C(O.target.value),
+                      onBlur: () => { if (cleanJoinCode) C(cleanJoinCode); },
+                      onKeyDown: (O) => { if (O.key === "Enter" && !_ && !isBusyConnecting && isJoinCodeValid) handleJoinClick(E); },
+                      autoCapitalize: "characters",
+                      autoCorrect: "off",
+                      spellCheck: false,
+                      placeholder: "KODE ROOM / TEMPEL LINK",
+                      className: "ruins-input flex-1 font-display tracking-wider uppercase text-xs"
+                    }),
+                    (0, Ht.jsxs)("button", { type: "button", disabled: _ || isBusyConnecting || !isJoinCodeValid, onClick: () => handleJoinClick(E), className: "min-h-[42px] px-4 py-2 rounded-xl ruins-btn-ghost disabled:opacity-50 text-xs font-bold flex items-center gap-1.5 shrink-0 cursor-pointer", children: [(0, Ht.jsx)(Vm, { className: "w-4 h-4 text-emerald-400" }), (0, Ht.jsx)("span", { children: "Gabung" })] })
+                  ]
+                }),
+                E.trim() && E.trim() !== cleanJoinCode && isJoinCodeValid && (0, Ht.jsxs)("div", {
+                  className: "text-[10px] text-emerald-300 font-semibold px-1",
+                  children: ["Kode terdeteksi: ", (0, Ht.jsx)("span", { className: "font-display tracking-wider", children: cleanJoinCode })]
+                })
               ]
             }),
             onCreatePlaceholder && (0, Ht.jsxs)("div", {

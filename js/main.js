@@ -7137,7 +7137,7 @@ function SS() {
   let storyBeatTimerRef = React.useRef(null), quickTipTimerRef = React.useRef(null), tacticalCueTimerRef = React.useRef(null), checkpointsReachedRef = React.useRef([]);
   let sealStatesRef = React.useRef([false, false, false, false]), coopMatchSettledRef = React.useRef(false);
   let [profileReady, setProfileReady] = React.useState(() => hasSavedPlayerProfile()), [selectedMode, setSelectedMode] = React.useState("solo"), [coopMatchMode, setCoopMatchMode] = React.useState("coop3");
-  let [u, h] = React.useState(() => wU()), [camSens, setCamSens] = React.useState(() => loadCameraSensitivity()), [p, f] = React.useState(false), [m, M] = React.useState(false), [w, x] = React.useState(false), [d, g] = React.useState(() => vU()), [S, E] = React.useState("disconnected"), [C, A] = React.useState(null), [b, _] = React.useState(null), [N, k] = React.useState(null), [V, te] = React.useState(null), [q, H] = React.useState(null), [se, O] = React.useState(() => ES() ? "joystick" : "desktopDock"), Z = React.useRef({ widgetId: null, startX: 0, startY: 0, origOffsetX: 0, origOffsetY: 0 }), [z, Y] = React.useState(() => {
+  let [u, h] = React.useState(() => wU()), [camSens, setCamSens] = React.useState(() => loadCameraSensitivity()), [p, f] = React.useState(false), [m, M] = React.useState(false), [w, x] = React.useState(false), [d, g] = React.useState(() => vU()), [S, E] = React.useState("disconnected"), [coopStatusDetail, setCoopStatusDetail] = React.useState(""), [C, A] = React.useState(null), [b, _] = React.useState(null), [N, k] = React.useState(null), [V, te] = React.useState(null), [q, H] = React.useState(null), [se, O] = React.useState(() => ES() ? "joystick" : "desktopDock"), Z = React.useRef({ widgetId: null, startX: 0, startY: 0, origOffsetX: 0, origOffsetY: 0 }), [z, Y] = React.useState(() => {
     let y = EU(), re = d3(), initArm = loadArmoryState(), initMods = getEquipmentModifiers(initArm.equipped, initArm.passives);
     let initCharId = initArm.selectedCharacter || STARTER_CHARACTER_ID;
     let initPetId = initArm.selectedPet || STARTER_PET_ID;
@@ -8217,6 +8217,7 @@ function SS() {
   }, [he]), React.useEffect(() => {
     fi.setEvents({
       onConnectionChange: (y) => E(y),
+      onConnectionDetail: (detail) => setCoopStatusDetail(typeof detail === "string" ? detail : ""),
       onWelcome: (y) => te(y),
       onLatency: (y) => A(y),
       onError: (y) => H(y),
@@ -8713,7 +8714,7 @@ function SS() {
   }, onClose: () => setShowShop(false) }), showMissionsModal && (0, $r.jsx)(MissionsRecordsModal, { dailyMissions, playerRecords, badges: achievementBadges, onClaimMission: handleClaimDailyMission, onClose: () => setShowMissionsModal(false) }), showBackupModal && (0, $r.jsx)(SaveBackupModal, { onExportCode: handleExportSaveCode, onImportCode: handleImportSaveCode, onSafeReset: handleSafeResetSave, onClose: () => setShowBackupModal(false) }), (0, $r.jsx)(a3, { open: w, playerName: d, onChangePlayerName: R, selectedCharacter: z.selectedCharacter, selectedWeapon: z.equippedWeapon, selectedPet: z.selectedPet, selectedLevel: z.selectedLevel, completedLevels: z.completedLevels, armory, equipMods, progression: s, onSelectCharacter: pe, onSelectWeapon: It, onSelectPet: fe, onEquipItem: handleEquipItem, matchMode: coopMatchMode, onChangeMatchMode: (nextMode) => {
     setCoopMatchMode(nextMode);
     if (b && fi.getIsHost()) fi.setRoomMode(nextMode);
-  }, connectionStatus: S, latencyMs: C, room: b, localPlayerId: V, errorMessage: q, onCreateRoom: (modeArg) => {
+  }, connectionStatus: S, connectionDetail: coopStatusDetail, latencyMs: C, room: b, localPlayerId: V, errorMessage: q, onCreateRoom: (modeArg) => {
     let m0 = typeof modeArg === "string" ? modeArg : coopMatchMode;
     setCoopMatchMode(m0);
     let totalMaxHp = ie.maxHealth + (equipMods?.maxHealthBonus || 0);
@@ -8724,12 +8725,19 @@ function SS() {
   }, onJoinRoom: (y) => {
     let totalMaxHp = ie.maxHealth + (equipMods?.maxHealthBonus || 0);
     H(null), fi.joinRoom({ code: y, matchMode: coopMatchMode, playerName: d, characterId: z.selectedCharacter, weaponId: z.equippedWeapon, petId: z.selectedPet, equipped: armory.equipped, charLevel: z.charLevel, maxHp: totalMaxHp });
+  }, onCancelConnection: () => {
+    fi.cancelConnection(), H(null), setCoopStatusDetail(""), _(null), k(null);
   }, onToggleReady: (y) => fi.setReady(y), onChangeRoomLevel: (y) => {
     let totalMaxHp = ie.maxHealth + (equipMods?.maxHealthBonus || 0);
     fi.selectLoadout({ characterId: z.selectedCharacter, weaponId: z.equippedWeapon, petId: z.selectedPet, equipped: armory.equipped, charLevel: z.charLevel, maxHp: totalMaxHp, levelId: y });
   }, onStartMatch: () => fi.startGame(), onLeaveRoom: () => {
-    fi.leaveRoom(), _(null), k(null);
-  }, onClose: () => x(false) })] });
+    fi.leaveRoom(), H(null), setCoopStatusDetail(""), _(null), k(null);
+  }, onClose: () => {
+    if (fi.getStatus() === "connecting" || fi.getStatus() === "reconnecting") {
+      fi.cancelConnection();
+    }
+    H(null), setCoopStatusDetail(""), x(false);
+  } })] });
 }
 var v3 = jsxRuntime;
 createRoot(document.getElementById("root")).render((0, v3.jsx)(SS, {}));
