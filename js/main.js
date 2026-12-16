@@ -121,12 +121,15 @@ import {
   createRemotePlayer as OL,
   resetArrowSharedResources,
   createArenaSealCrystal,
-  createDragonEggPickup
+  createDragonEggPickup,
+  createFireTornadoVisual,
+  createAbyssVortexVisual
 } from "./entities.js";
 import {
   COOP_COLOR_PRESETS,
   createPlayerCharacter as Am,
   applyPlayerCharacterStyle as Lm,
+  syncWeaponAugmentPlacement,
   animatePlayerCharacter,
   angleDelta as hh,
   vibrateDevice as $y,
@@ -174,13 +177,18 @@ import {
 } from "./storage.js";
 import {
   coopClient as fi,
+  REVIVE_CIRCLE_RADIUS,
+  BLEEDOUT_DURATION_SEC,
   parseRoomInviteFromUrl,
   clearRoomInviteFromUrl,
   syncCoopWorldSnapshot,
   syncCoopRemotePlayersToScene,
   syncCoopRemoteSummonsToScene,
   clearCoopRemoteSummonPool,
-  disposeCoopRemoteSummonPool
+  disposeCoopRemoteSummonPool,
+  syncCoopReviveCirclesToScene,
+  clearCoopReviveCirclePool,
+  disposeCoopReviveCirclePool
 } from "./coop.js";
 import {
   GameMenus as o3,
@@ -245,17 +253,17 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
     fa.current?.(m);
   }, [m]), React.useEffect(() => {
     let ze = z.current;
-    ze && Lm(ze, a, COOP_COLOR_PRESETS.player1, eqVis);
-    resetPetRef.current?.();
+    ze && (Lm(ze, a, COOP_COLOR_PRESETS.player1, eqVis), syncWeaponAugmentPlacement(ze, Re.current));
+    resetPetRef.current?.(true, a !== "dragon_tamer");
   }, [a, eqVis]), React.useEffect(() => {
     let ze = Y.current;
     ze && jy(ze, n);
-    resetPetRef.current?.();
+    resetPetRef.current?.(true, false);
   }, [n]), React.useEffect(() => {
     let ze = z.current;
     ze && (Object.keys(ze.weaponMeshes).forEach((Be) => {
       ze.weaponMeshes[Be].visible = Be === o;
-    }), K.current !== o && $.current === "playing" && Z.current?.playEquip(), K.current = o);
+    }), syncWeaponAugmentPlacement(ze, o), K.current !== o && $.current === "playing" && Z.current?.playEquip(), K.current = o);
   }, [o]), React.useEffect(() => {
     jt.current?.(i);
   }, [i]), React.useEffect(() => {
@@ -657,20 +665,40 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
       if (!we) return;
       let gt = St.clamp(v, -tt + 1.5, tt - 1.5), _e = St.clamp(oe, -tt + 1.5, tt - 1.5);
       we.active = true, we.x = gt, we.z = _e, we.life = 14, we.attracted = false, we.mesh.position.set(gt, Vt(gt, _e) + 0.85, _e), we.mesh.visible = true;
-    }, le = 0, ce = 5.5, _t = Vt(le, ce), Vn = 0, kS = 0, HS = 0, Jt = 0, ni = true, $l = 0, r0 = 0, DS = 1, $o = -1.2, es = 5.2, Mr = _t + 1.5, ec = 1.4, So = 0, l0 = 0, sharkPhase = "follow", sharkTimer = 0, sharkDur = 0.34, sharkStartX = -1.2, sharkStartY = _t + 1.5, sharkStartZ = 5.2, sharkTargetX = 0, sharkTargetY = _t + 1.2, sharkTargetZ = 0, sharkTargetEnemy = null, sharkTargetMinion = null, sharkTargetDuelId = null, sharkHitDone = false, js = 0, ol = 0, Js = 0, fu = 0, NS = 7, hu = 0, BS = 5, pu = 0, ts = 0, oo = 0, shieldHp = 0, shieldMaxHp = 0, shieldMaxDuration = 0, shieldFlashTimer = 0, fortifyTimer = 0, bladeTempestTimer = 0, bladeTempestTick = 0, ultiCooldown = 0, ultiCooldownMax = 18, as = 0, Ch = 0, so = 0, Bo = 0, Rh = 0, ns = 0, Qs = 0, c0 = 8, is = false, mu = false, Td = false, tc = false, gu = 0, xu = 0, u0 = 0, Tn = 0, ii = 0, d0 = false, sl = 0, Ah = 0, ac = 0, T1 = 0.42, Lh = 0, _d = 0, os = 0, rl = 0, _1 = 0.24, Ki = null, oi = "none", wo = 0, Er = 0.45, Sr = 0, Rs = 0.24, $s = -Math.PI / 2, nc = 0.8, ic = 0, f0 = "sword", Zi = 0, xi = 0, C1 = 0, Ih = false, oc = 0, sc = 0, R1 = 4.6, ro = 0, As = 100, un = As, Ls = 0.25, yu = 0.44, rc = 11.8;
-    const resetSharkPetState = (snapToHero = false) => {
+    }, le = 0, ce = 5.5, _t = Vt(le, ce), Vn = 0, kS = 0, HS = 0, Jt = 0, ni = true, $l = 0, r0 = 0, DS = 1, $o = -1.2, es = 5.2, Mr = _t + 1.5, ec = 1.4, So = 0, l0 = 0, sharkPhase = "follow", sharkTimer = 0, sharkDur = 0.34, sharkStartX = -1.2, sharkStartY = _t + 1.5, sharkStartZ = 5.2, sharkTargetX = 0, sharkTargetY = _t + 1.2, sharkTargetZ = 0, sharkTargetEnemy = null, sharkTargetMinion = null, sharkTargetDuelId = null, sharkHitDone = false, petPhase = "follow", petTelegraphTimer = 0, petTelegraphDur = 0.28, petPendingIsHeal = false, petPendingTargetEnemy = null, petPendingTargetMinion = null, petPendingTargetDuelId = null, petPendingX = 0, petPendingY = 0, petPendingZ = 0, dragonAimPitch = -0.14, dragonBreathMaxDur = 0.42, js = 0, ol = 0, Js = 0, fu = 0, NS = 7, hu = 0, BS = 5, pu = 0, ts = 0, oo = 0, shieldHp = 0, shieldMaxHp = 0, shieldMaxDuration = 0, shieldFlashTimer = 0, fortifyTimer = 0, bladeTempestTimer = 0, bladeTempestTick = 0, ultiCooldown = 0, ultiCooldownMax = 18, as = 0, Ch = 0, so = 0, Bo = 0, Rh = 0, ns = 0, Qs = 0, c0 = 8, is = false, mu = false, Td = false, tc = false, gu = 0, xu = 0, u0 = 0, Tn = 0, ii = 0, d0 = false, sl = 0, Ah = 0, ac = 0, T1 = 0.42, Lh = 0, _d = 0, os = 0, rl = 0, _1 = 0.24, Ki = null, oi = "none", wo = 0, Er = 0.45, Sr = 0, Rs = 0.24, $s = -Math.PI / 2, nc = 0.8, ic = 0, f0 = "sword", Zi = 0, xi = 0, C1 = 0, Ih = false, oc = 0, sc = 0, R1 = 4.6, ro = 0, As = 100, un = As, Ls = 0.25, yu = 0.44, rc = 11.8;
+    const resetAllPetAndCompanionStates = (snapToHero = false, clearDragon = false) => {
       sharkPhase = "follow";
       sharkTimer = 0;
       sharkTargetEnemy = null;
       sharkTargetMinion = null;
       sharkTargetDuelId = null;
       sharkHitDone = false;
+      petPhase = "follow";
+      petTelegraphTimer = 0;
+      petPendingIsHeal = false;
+      petPendingTargetEnemy = null;
+      petPendingTargetMinion = null;
+      petPendingTargetDuelId = null;
       So = 0;
       if (re.sharkTelegraphRing) re.sharkTelegraphRing.visible = false;
+      if (re.petTelegraphRing) re.petTelegraphRing.visible = false;
       if (re.sharkJawPivot) re.sharkJawPivot.rotation.x = 0.05;
       if (re.bodyGroup) {
         re.bodyGroup.rotation.x = 0;
         re.bodyGroup.rotation.z = 0;
+      }
+      if (clearDragon) {
+        Tn = 0;
+        sl = 0;
+        dragonAimPitch = -0.14;
+        ve.root.visible = false;
+        ve.breathConeMesh.visible = false;
+        if (ve.jawEmberMesh) ve.jawEmberMesh.visible = false;
+        al = 0;
+        Qo.visible = false;
+        ii = 0;
+        y.witchWingsGroup.visible = false;
+        bladeTempestTimer = 0;
       }
       if (snapToHero) {
         let _c = Math.cos(Jt), _s = Math.sin(Jt);
@@ -682,7 +710,8 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
       }
       re.root.visible = Se.current !== "none" && Boolean(di[Se.current]);
     };
-    resetPetRef.current = () => resetSharkPetState(true);
+    const resetSharkPetState = resetAllPetAndCompanionStates;
+    resetPetRef.current = (snap = true, clearDragon = false) => resetAllPetAndCompanionStates(snap, clearDragon);
     ou.set(le, _t + 1.25, ce), He.position.set(le + 2, _t + 2.8, ce + 6), He.lookAt(ou);
     let A1 = 0, L1 = 0, Is = {}, I1 = (v, oe = true, we = 0) => {
       oe && (oc += 1, sc = R1 + pe.current.comboWindowBonusSec);
@@ -729,12 +758,16 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
       if (rt.current !== "online" || !payload) return;
       _actionSeq += 1;
       payload.seq = _actionSeq;
+      if (!payload.slot) {
+        let k0 = payload.kind || "attack";
+        payload.slot = k0 === "weapon_skill" ? "weapon_skill" : k0 === "skill" ? "skill" : (k0 === "shield" || k0 === "shield_break") ? "shield" : k0 === "ulti" ? "ulti" : k0 === "pet_attack" ? "pet" : k0 === "dash" ? "dash" : "attack";
+      }
       if (typeof payload.x !== "number") payload.x = _r2(le);
       if (typeof payload.y !== "number") payload.y = _r2(_t);
       if (typeof payload.z !== "number") payload.z = _r2(ce);
       if (typeof payload.yaw !== "number") payload.yaw = _r2(Jt);
       if (!payload.characterId) payload.characterId = de.current;
-      if (!payload.weapon) payload.weapon = Re.current;
+      if (!payload.weapon) payload.weapon = payload.weaponId || Re.current;
       payload.timestamp = Math.round(performance.now());
       at.current.onCoopActionIntent?.(payload);
     }, _spawnArcaneBurstTrails = (cx, cy, cz, colorHex, count = 4, radius = 2.4, rise = 1.6) => {
@@ -1354,28 +1387,49 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
       }
       let v = Sn[de.current], oe = W.current, we = Re.current, gt = Vi[we], _e = oc >= 3 ? 0.85 : 1;
       if (Tn > 0) {
-        let je = 0.42 * oe.attackCooldownMult * _e;
-        ac = je, T1 = je, rl = 0.22, sl = 0.36, Be.playDragonBreath();
-        let Je = null, ye = 23;
+        let je = (d0 ? 0.44 : 0.5) * oe.attackCooldownMult * _e;
+        ac = je, T1 = je, rl = 0.24, sl = 0.42, dragonBreathMaxDur = 0.42, Be.playDragonBreath();
+        let Je = null, ye = 26, targetYOff = 1.25;
         he.forEach((Qa) => {
           if (Qa.defeated) return;
           let yi = Math.hypot(Qa.root.position.x - le, Qa.root.position.z - ce);
-          yi < ye && (ye = yi, Je = Qa);
+          yi < ye && (ye = yi, Je = Qa, targetYOff = Qa.isBoss ? 1.55 : 1.15);
         });
-        let Xe = Math.sin(Jt), Ye = -0.22, Dt = Math.cos(Jt);
+        Tt.forEach((Qa) => {
+          if (!Qa.active) return;
+          let yi = Math.hypot(Qa.root.position.x - le, Qa.root.position.z - ce);
+          yi < ye && (ye = yi, Je = Qa, targetYOff = 0.85);
+        });
+        if (!Je && _isDuelOnline()) {
+          let duelT = _getNearestDuelTarget(26);
+          if (duelT) {
+            Je = duelT;
+            targetYOff = 1.25;
+          }
+        }
+        let Xe, Ye, Dt;
         if (Je) {
-          let Qa = Je, yi = Qa.root.position.x - le, lo = Qa.root.position.y + 1.2 - (_t + 0.65), ar = Qa.root.position.z - ce;
+          let Qa = Je, yi = Qa.root.position.x - le, lo = Qa.root.position.y + targetYOff - (_t + 0.68), ar = Qa.root.position.z - ce;
           Jt = Math.atan2(yi, ar);
           let Ps = Math.max(0.01, Math.hypot(yi, lo, ar));
-          Xe = yi / Ps, Ye = lo / Ps, Dt = ar / Ps;
+          Xe = yi / Ps, Ye = St.clamp(lo / Ps, -0.78, 0.68), Dt = ar / Ps;
+        } else {
+          let cosP = Math.cos(yu);
+          let lookX = -Math.sin(Ls) * cosP, lookY = St.clamp(-Math.sin(yu), -0.68, 0.58), lookZ = -Math.cos(Ls) * cosP;
+          let lookLen = Math.max(0.01, Math.hypot(lookX, lookY, lookZ));
+          Xe = lookX / lookLen;
+          Ye = lookY / lookLen;
+          Dt = lookZ / lookLen;
+          if (Math.hypot(Xe, Dt) > 0.08) Jt = Math.atan2(Xe, Dt);
         }
-        let ua = Math.sin(Jt), ya = Math.cos(Jt), Oa = le + ua * 1.95, Va = _t + 0.65, Ra = ce + ya * 1.95;
+        dragonAimPitch = St.clamp(-Math.asin(St.clamp(Ye, -0.78, 0.68)), -0.72, 0.68);
+        let ua = Math.sin(Jt), ya = Math.cos(Jt), Oa = le + ua * 2.05, Va = _t + 0.68, Ra = ce + ya * 2.05;
         wt(Oa, Va, Ra, "#f97316");
-        _emitCoopAction({ kind: "attack", sub: "dragon_breath", dirX: _r2(Xe), dirY: _r2(Ye), dirZ: _r2(Dt), isCombo: d0 });
-        let Rn = d0 ? [-0.17, 0, 0.17] : [-0.08, 0.08], dn = Math.atan2(Xe, Dt), Ct = Math.max(0.05, Math.hypot(Xe, Dt)), ct = 26, on = Math.max(2, Math.round(2.3 * oe.skillDamageMult));
+        _emitCoopAction({ kind: "attack", sub: "dragon_breath", dirX: _r2(Xe), dirY: _r2(Ye), dirZ: _r2(Dt), dragonPitch: _r2(dragonAimPitch), isCombo: d0 });
+        let Rn = d0 ? [-0.16, 0, 0.16] : [-0.08, 0.08], dn = Math.atan2(Xe, Dt), Ct = Math.max(0.12, Math.hypot(Xe, Dt)), ct = 27, on = Math.max(2, Math.round(2.45 * oe.skillDamageMult));
         Rn.forEach((Qa, yi) => {
           let lo = dn + Qa;
-          Cn(Oa, Va, Ra, Math.sin(lo) * Ct * ct, Ye * ct, Math.cos(lo) * Ct * ct, yi === 1 ? 16707722 : 16347926, on, 1.1, false, 1.42, false, false, { grantUlti: false });
+          Cn(Oa, Va, Ra, Math.sin(lo) * Ct * ct, Ye * ct, Math.cos(lo) * Ct * ct, yi === 1 ? 16707722 : 16347926, on, 1.12, false, 1.44, false, false, { grantUlti: false, sourceSkill: "dragon_breath", aoeBlastRadius: d0 ? 2.25 : 1.65, aoeBlastColor: 16347926 });
         });
         return;
       }
@@ -1722,33 +1776,87 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
         Be.playEquip(), at.current.onEventMessage("Mana tidak cukup! Butuh 40 Mana \u2014 serang musuh untuk isi Mana.");
         return;
       }
-      let v = de.current, oe = Sn[v], we = W.current, _e = oc >= 3 && un >= 60, _skRad = we.skillRadiusMult || 1;
-      un = Math.max(0, un - (_e ? 60 : 40)), hu = we.skillCooldown, BS = we.skillCooldown, _emitCoopAction({ kind: "skill", characterId: v, isCombo: _e, dirX: _r2(Math.sin(Jt)), dirZ: _r2(Math.cos(Jt)), radiusMult: _r2(_skRad) }), _e ? (Be.playComboResonance(), I1(6, true, 0)) : Tn <= 0 && (ro = Math.min(100, ro + 3.5 * (ultiCooldown > 0 ? 0.2 : 1) * pe.current.ultiChargeMult)), y.pulseRing.visible = true, y.pulseRing.scale.setScalar(_skRad), y.pulseMaterial.color.set(oe.accentHex), y.pulseMaterial.opacity = 0.92, Js = 0.45, _spawnArcaneBurstTrails(le, _t + 1.05, ce, v === "ranger" ? 0x34d399 : v === "paladin" ? 0xfbbf24 : v === "mage" ? 0xe11d48 : v === "bulwark" ? 0xf59e0b : v === "acrobat" || v === "aquos" ? 0x06b6d4 : 0xf97316, _e ? 6 : 4, (_e ? 3.2 : 2.3) * _skRad, 1.5);
+      let v = de.current, oe = Sn[v], we = W.current, _e = oc >= 3 && un >= 60, _skRad = we.skillRadiusMult || 1, _eqWep = Re.current;
+      un = Math.max(0, un - (_e ? 60 : 40)), hu = we.skillCooldown, BS = we.skillCooldown, _emitCoopAction({ kind: "skill", characterId: v, weaponId: _eqWep, isCombo: _e, dirX: _r2(Math.sin(Jt)), dirZ: _r2(Math.cos(Jt)), radiusMult: _r2(_skRad) }), _e ? (Be.playComboResonance(), I1(6, true, 0)) : Tn <= 0 && (ro = Math.min(100, ro + 3.5 * (ultiCooldown > 0 ? 0.2 : 1) * pe.current.ultiChargeMult)), y.pulseRing.visible = true, y.pulseRing.scale.setScalar(_skRad), y.pulseMaterial.color.set(oe.accentHex), y.pulseMaterial.opacity = 0.92, Js = 0.45, _spawnArcaneBurstTrails(le, _t + 1.05, ce, v === "ranger" ? 0x34d399 : v === "paladin" ? 0xfbbf24 : v === "mage" ? 0xe11d48 : v === "bulwark" ? 0xf59e0b : v === "acrobat" || v === "aquos" ? 0x06b6d4 : 0xf97316, _e ? 6 : 4, (_e ? 3.2 : 2.3) * _skRad, 1.5);
+      let _flashHeroSlash = (hexStr, sc = 1.45, sweep = Math.PI * 1.9, dur = 0.3) => {
+        y.slashArcMaterial.color.set(hexStr);
+        y.slashArcMesh.scale.setScalar(sc * _skRad);
+        y.slashArcMesh.rotation.x = -Math.PI / 2;
+        y.slashArcMesh.rotation.y = 0;
+        $s = -Math.PI * 0.9;
+        nc = sweep;
+        Rs = dur;
+        y.slashArcMesh.rotation.z = $s;
+        y.slashArcMesh.visible = true;
+        y.slashArcMaterial.opacity = 0.92;
+        Sr = dur;
+      };
       let Fe = Math.sin(Jt), vt = Math.cos(Jt);
       if (v === "ranger") {
-        oi = "ranger_wind", Er = 0.44, wo = 0.44, ni && Tn <= 0 && ii <= 0 && (Vn = Math.max(Vn, 4), ni = false), Be.playSkillVolley(), Be.playBowShoot(_e), ts = Math.max(ts, _e ? 5.5 : 3.5), Zi = Math.max(Zi, 0.75);
-        let ft = (_e ? 6.2 : 4.8) * _skRad;
+        oi = "ranger_wind", Er = 0.44, wo = 0.44, ni && Tn <= 0 && ii <= 0 && (Vn = Math.max(Vn, 4), ni = false), Be.playSkillVolley(), ts = Math.max(ts, _e ? 5.5 : 3.5), Zi = Math.max(Zi, 0.75);
+        let ft = (_e ? 6.2 : 4.8) * _skRad * (_eqWep === "hammer" ? 1.18 : 1);
         ka(le, ce, ft, _e ? 16498468 : 3462041), ka(le, ce, ft * 0.65, 7268279), wt(le, _t + 1.1, ce, _e ? "#fbbf24" : "#34d399"), Jn.forEach((Me) => {
           !Me.active || !Me.isEnemy || Math.hypot(Me.mesh.position.x - le, Me.mesh.position.z - ce) < ft && (Me.active = false, Me.mesh.visible = false);
         });
-        let De = Math.round((_e ? 4 : 2) * we.skillDamageMult);
-        _isDuelOnline() && _hitDuelOpponent(le, ce, ft, De, "skill", 0, false);
+        let De = Math.round((_e ? 4 : 2.4) * we.skillDamageMult);
+        _isDuelOnline() && _hitDuelOpponent(le, ce, ft, De, "skill", _eqWep === "hammer" ? 0.55 : 0, false);
         he.forEach((Me) => {
           if (Me.defeated) return;
           let je = Me.root.position.x - le, Je = Me.root.position.z - ce, ye = Math.hypot(je, Je);
-          ye <= ft + (Me.isBoss ? 0.5 : 0) && (Me.chillTimer = Math.max(Me.chillTimer, _e ? 4.2 : 3), en(Me, De, je / Math.max(0.01, ye), Je / Math.max(0.01, ye), 11.5, false));
+          ye <= ft + (Me.isBoss ? 0.5 : 0) && (Me.chillTimer = Math.max(Me.chillTimer, _e ? 4.2 : 3), _eqWep === "hammer" && Uo(Me, _e ? 1.4 : 0.9), en(Me, De, je / Math.max(0.01, ye), Je / Math.max(0.01, ye), 11.5, false));
         }), Tt.forEach((Me) => {
           if (!Me.active) return;
           let je = Me.root.position.x - le, Je = Me.root.position.z - ce, ye = Math.hypot(je, Je);
           ye <= ft && (Me.chillTimer = Math.max(Me.chillTimer, _e ? 4.2 : 3), _n(Me, De, je / Math.max(0.01, ye), Je / Math.max(0.01, ye), 11.5, false));
         });
-        let bt = _e ? [-0.52, -0.39, -0.26, -0.13, 0, 0.13, 0.26, 0.39, 0.52] : [-0.32, -0.16, 0, 0.16, 0.32], et = Math.max(2, Math.round((_e ? 3.2 : 2.4) * we.skillDamageMult));
-        bt.forEach((Me) => {
-          let je = Jt + Me, Je = 35;
-          kh(le + Math.sin(je) * 0.75, _t + 1.24, ce + Math.cos(je) * 0.75, Math.sin(je) * Je, 1.1, Math.cos(je) * Je, et, 1.45, { isPiercing: _e, grantUlti: false, gravity: 2.8, tipHex: _e ? 16498468 : 3462041, fletchHex: 3462041, scale: _e ? 1.12 : 1 });
-        }), at.current.onEventMessage(_e ? "COMBO SKILL: Jaring Angin Rimba! Pusaran badai, 9 panah penembus & Sprint 5.5 dtk!" : "Jaring Angin Rimba! Dorong musuh, 5 panah zamrud & Sprint cepat!");
+        let et = Math.max(2, Math.round((_e ? 3.2 : 2.4) * we.skillDamageMult));
+        if (_eqWep === "bow") {
+          Be.playBowShoot(_e);
+          let bt = _e ? [-0.52, -0.39, -0.26, -0.13, 0, 0.13, 0.26, 0.39, 0.52] : [-0.32, -0.16, 0, 0.16, 0.32];
+          bt.forEach((Me) => {
+            let je = Jt + Me, Je = 35;
+            kh(le + Math.sin(je) * 0.75, _t + 1.24, ce + Math.cos(je) * 0.75, Math.sin(je) * Je, 1.1, Math.cos(je) * Je, et, 1.45, { isPiercing: _e, grantUlti: false, gravity: 2.8, tipHex: _e ? 16498468 : 3462041, fletchHex: 3462041, scale: _e ? 1.12 : 1 });
+          });
+          at.current.onEventMessage(_e ? "COMBO SKILL: Jaring Angin Rimba! Badai dorong + 9 panah penembus & Sprint 5.5 dtk!" : "Jaring Angin Rimba! Dorong musuh, 5 panah zamrud & Sprint cepat!");
+        } else if (_eqWep === "sword") {
+          Be.playSwordWave(_e);
+          _flashHeroSlash(_e ? "#fbbf24" : "#34d399", _e ? 1.65 : 1.42, Math.PI * 2.1, 0.32);
+          let bt = _e ? [-0.42, -0.21, 0, 0.21, 0.42] : [-0.24, 0, 0.24];
+          bt.forEach((Me) => {
+            let je = Jt + Me;
+            Cn(le + Math.sin(je) * 0.85, _t + 1.15, ce + Math.cos(je) * 0.85, Math.sin(je) * 27, 0, Math.cos(je) * 27, _e ? 16498468 : 3462041, Math.max(3, et + 1), 0.72, false, 2.25, true, false, { isPiercing: true, grantUlti: false, scaleY: 0.3, scaleZ: 2.0, sourceSkill: "skill" });
+          });
+          at.current.onEventMessage(_e ? "COMBO SKILL: Tebasan Angin Rimba! 5 Sabit Angin penembus & Sprint 5.5 dtk!" : "Tebasan Angin Rimba! 3 Sabit Angin zamrud & Sprint cepat!");
+        } else if (_eqWep === "trident") {
+          Be.playSwordWave(_e);
+          _flashHeroSlash("#2dd4bf", _e ? 1.6 : 1.38, Math.PI * 1.9, 0.3);
+          let bt = _e ? [-0.36, -0.18, 0, 0.18, 0.36] : [-0.22, 0, 0.22];
+          bt.forEach((Me) => {
+            let je = Jt + Me;
+            _spawnTridentProj(le + Math.sin(je) * 0.85, _t + 1.2, ce + Math.cos(je) * 0.85, Math.sin(je) * 32, 0, Math.cos(je) * 32, Math.max(3, et + 1), 0.85, { isPiercing: true, grantUlti: false, scale: _e ? 1.16 : 1.0, knockback: 9, chillSec: 2.8, burstOnHit: _e, sourceSkill: "skill" });
+          });
+          at.current.onEventMessage(_e ? "COMBO SKILL: Tombak Badai Rimba! 5 Trisula Angin penembus & Sprint 5.5 dtk!" : "Tombak Badai Rimba! 3 Trisula Angin & Sprint cepat!");
+        } else if (_eqWep === "hammer") {
+          Be.playHammerSlam();
+          _flashHeroSlash(_e ? "#fbbf24" : "#34d399", _e ? 1.7 : 1.48, Math.PI * 1.7, 0.32);
+          let bt = _e ? [-0.46, -0.23, 0, 0.23, 0.46] : [-0.28, 0, 0.28];
+          bt.forEach((Me) => {
+            let je = Jt + Me;
+            Cn(le + Math.sin(je) * 0.85, _t + 1.15, ce + Math.cos(je) * 0.85, Math.sin(je) * 24, 0, Math.cos(je) * 24, _e ? 16498468 : 3462041, Math.max(3, et + 1), 0.78, false, 1.45, true, _e, { grantUlti: false, aoeBlastRadius: 2.1, aoeBlastColor: 3462041, sourceSkill: "skill" });
+          });
+          at.current.onEventMessage(_e ? "COMBO SKILL: Hentakan Badai Rimba! Gelombang kejut luas, stun & 5 bola angin!" : "Hentakan Badai Rimba! Gelombang angin luas, stun singkat & Sprint!");
+        } else {
+          Be.playStaffCast();
+          let bt = _e ? [-0.42, -0.21, 0, 0.21, 0.42] : [-0.24, 0, 0.24];
+          bt.forEach((Me) => {
+            let je = Jt + Me;
+            Cn(le + Math.sin(je) * 0.85, _t + 1.24, ce + Math.cos(je) * 0.85, Math.sin(je) * 26, 0, Math.cos(je) * 26, _e ? 16498468 : 3462041, Math.max(3, et + 1), 1.05, false, 1.24, true, false, { homingTarget: "enemy", homingTimer: 0.9, isPiercing: _e, grantUlti: false, sourceSkill: "skill" });
+          });
+          at.current.onEventMessage(_e ? "COMBO SKILL: Pusaran Roh Angin! 5 Orb Angin pelacak & Sprint 5.5 dtk!" : "Pusaran Roh Angin! 3 Orb Angin pelacak & Sprint cepat!");
+        }
       } else if (v === "paladin") {
         oi = "paladin_pray", Er = 0.48, wo = 0.48, Be.playHammerSlam(), Be.playSkyJudgement(), xi = _e ? 0.34 : 0.22, as = 0, so = 0, Bo = 0, ns = 0, y.rootTrapGroup.visible = false;
+        _flashHeroSlash("#fbbf24", _e ? 1.62 : 1.38, Math.PI * 1.9, 0.3);
         let ft = _e ? 150 : 95;
         at.current.onHealPickup(ft);
         let De = (_e ? 6.6 : 5.4) * _skRad;
@@ -1773,7 +1881,7 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
             let ye = Jt + (Je - 1) * 0.75, Xe = St.clamp(le + Math.sin(ye) * 4.8, -tt + 1.5, tt - 1.5), Ye = St.clamp(ce + Math.cos(ye) * 4.8, -tt + 1.5, tt - 1.5);
             Me[Je] && (Xe = Me[Je].root.position.x, Ye = Me[Je].root.position.z);
             let Dt = Vt(Xe, Ye), ua = L[Je];
-            ua.life = 0.74, ua.mat.color.setHex(16498468), ua.mesh.position.set(Xe, Dt + 10, Ye), ua.mesh.scale.setScalar(1.25), ua.mesh.visible = true, ua.mat.opacity = 0.9, ka(Xe, Ye, 3.2, 16498468), wt(Xe, Dt + 1.2, Ye, "#fbbf24"), he.forEach((ya) => {
+            ua.life = 0.74, ua.mat.color.setHex(16498468), ua.mesh.position.set(Xe, Dt + 10, Ye), ua.mesh.scale.setScalar(1.25), ua.mesh.visible = true, ua.mat.opacity = 0.9, ka(Xe, Ye, 3.2, 16498468), wt(Xe, Dt + 1.2, Ye, "#fbbf24"), _isDuelOnline() && _hitDuelOpponent(Xe, Ye, 3.4, je, "skill", 0.45, false), he.forEach((ya) => {
               if (ya.defeated) return;
               let Oa = ya.root.position.x - Xe, Va = ya.root.position.z - Ye, Ra = Math.hypot(Oa, Va);
               Ra <= 3.4 && (Uo(ya, 1.4), en(ya, je, Oa / Math.max(0.01, Ra), Va / Math.max(0.01, Ra), 8, false));
@@ -1793,9 +1901,10 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
           let Dt = Vt(ye, Xe);
           je.active = true, je.maxHp = De, je.hp = De, je.timer = 12, je.attackCooldown = 0.45 + Me * 0.1, je.swingAnimTimer = 0, je.hitFlashTimer = 0, je.hpBarGroup.visible = true, je.hpFillMesh.scale.x = 1, je.hpFillMesh.position.x = 0, du[Me] = 0.45, je.root.position.set(ye, Dt - 1.35, Xe), je.root.rotation.y = Je, je.root.visible = true, ka(ye, Xe, 1.9, 3462041), wt(ye, Dt + 0.65, Xe, "#34d399");
         }
-        let bt = _e ? 6.2 : 4.8;
+        let bt = (_e ? 6.2 : 4.8) * _skRad;
         ka(le, ce, bt, 14753096);
-        let et = Math.max(2, Math.round((_e ? 3 : 2) * we.skillDamageMult));
+        let et = Math.max(2, Math.round((_e ? 3.2 : 2.2) * we.skillDamageMult));
+        _isDuelOnline() && _hitDuelOpponent(le, ce, bt, et, "skill", 0, false);
         if (he.forEach((Me) => {
           if (Me.defeated) return;
           let je = Me.root.position.x - le, Je = Me.root.position.z - ce, ye = Math.hypot(je, Je);
@@ -1810,18 +1919,23 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
           at.current.onHealPickup(100);
           for (let Me = 0; Me < 6; Me++) {
             let je = Me / 6 * Math.PI * 2 + Jt;
-            Cn(le + Math.sin(je) * 0.9, _t + 1.25, ce + Math.cos(je) * 0.9, Math.sin(je) * 21, 0, Math.cos(je) * 21, 14753096, 2, 0.85, false, 1.1, true, false, { grantUlti: false });
+            Cn(le + Math.sin(je) * 0.9, _t + 1.25, ce + Math.cos(je) * 0.9, Math.sin(je) * 21, 0, Math.cos(je) * 21, 14753096, 2, 0.85, false, 1.1, true, false, { grantUlti: false, sourceSkill: "skill" });
           }
         }
         at.current.onEventMessage(_e ? `COMBO SKILL: Bangkitkan ${ft} Mayat Hidup (${De} HP) + Sedot Darah +100 HP!` : `Bangkitkan ${ft} Mayat Hidup (${De} HP, 12 dtk) dari dalam tanah!`);
       } else if (v === "dragon_tamer") {
         oi = "fire_cast", Er = 0.46, wo = 0.46, Be.playFireBurst(), xi = 0.24;
-        let ft = null, De = 20;
+        _flashHeroSlash("#f97316", _e ? 1.58 : 1.35, Math.PI * 1.8, 0.28);
+        let ft = null, De = 22;
         if (he.forEach((Xe) => {
           if (Xe.defeated) return;
           let Ye = Math.hypot(Xe.root.position.x - le, Xe.root.position.z - ce);
           Ye < De && (De = Ye, ft = Xe);
-        }), ft) {
+        }), !ft && _isDuelOnline()) {
+          let duelT = _getNearestDuelTarget(22);
+          duelT && (ft = duelT, De = Math.hypot(duelT.root.position.x - le, duelT.root.position.z - ce));
+        }
+        if (ft) {
           let Xe = ft;
           Jt = Math.atan2(Xe.root.position.x - le, Xe.root.position.z - ce);
         }
@@ -1830,39 +1944,44 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
         let Me = _e ? 14 : 8, je = Math.round(3 * we.skillDamageMult);
         for (let Xe = 0; Xe < Me; Xe++) {
           let Ye = _e ? Xe / Me * Math.PI * 2 + Jt : Jt + (Xe - (Me - 1) / 2) * 0.19, Dt = _e ? 24 : 26;
-          Cn(le + Math.sin(Ye) * 0.9, _t + 1.25, ce + Math.cos(Ye) * 0.9, Math.sin(Ye) * Dt, 0, Math.cos(Ye) * Dt, Xe % 2 === 0 ? 16347926 : 15680580, je, 0.95, false, 1.38, false, false, { grantUlti: false });
+          Cn(le + Math.sin(Ye) * 0.9, _t + 1.25, ce + Math.cos(Ye) * 0.9, Math.sin(Ye) * Dt, 0, Math.cos(Ye) * Dt, Xe % 2 === 0 ? 16347926 : 15680580, je, 0.95, false, 1.38, false, false, { grantUlti: false, sourceSkill: "skill" });
         }
         let Je = he.filter((Xe) => !Xe.defeated).sort((Xe, Ye) => Math.hypot(Xe.root.position.x - le, Xe.root.position.z - ce) - Math.hypot(Ye.root.position.x - le, Ye.root.position.z - ce)), ye = Math.round(4 * we.skillDamageMult);
+        let duelOppMagma = _isDuelOnline() ? _getNearestDuelTarget(22) : null;
         for (let Xe = 0; Xe < 3; Xe++) {
           let Ye = L[Xe], Dt = le + Math.sin(Jt + (Xe - 1) * 0.45) * 5.2, ua = ce + Math.cos(Jt + (Xe - 1) * 0.45) * 5.2;
-          Je[Xe] && (Dt = Je[Xe].root.position.x, ua = Je[Xe].root.position.z);
+          if (Je[Xe]) { Dt = Je[Xe].root.position.x; ua = Je[Xe].root.position.z; }
+          else if (Xe === 1 && duelOppMagma) { Dt = duelOppMagma.root.position.x; ua = duelOppMagma.root.position.z; }
           let ya = Vt(Dt, ua);
-          Ye.life = 0.65, Ye.mat.color.setHex(16347926), Ye.mesh.position.set(Dt, ya + 10, ua), Ye.mesh.scale.setScalar(1.15), Ye.mesh.visible = true, Ye.mat.opacity = 0.88, ka(Dt, ua, 3.3, 16347926), wt(Dt, ya + 1.2, ua, "#f97316"), he.forEach((Oa) => {
+          Ye.life = 0.65, Ye.mat.color.setHex(16347926), Ye.mesh.position.set(Dt, ya + 10, ua), Ye.mesh.scale.setScalar(1.15), Ye.mesh.visible = true, Ye.mat.opacity = 0.88, ka(Dt, ua, 3.3 * _skRad, 16347926), wt(Dt, ya + 1.2, ua, "#f97316"), _isDuelOnline() && _hitDuelOpponent(Dt, ua, 3.6 * _skRad, ye, "skill", 0, false), he.forEach((Oa) => {
             if (Oa.defeated) return;
             let Va = Oa.root.position.x - Dt, Ra = Oa.root.position.z - ua, Rn = Math.hypot(Va, Ra);
-            Rn <= 3.6 && en(Oa, ye, Va / Math.max(0.01, Rn), Ra / Math.max(0.01, Rn), 8.5, false);
+            Rn <= 3.6 * _skRad && en(Oa, ye, Va / Math.max(0.01, Rn), Ra / Math.max(0.01, Rn), 8.5, false);
           }), Tt.forEach((Oa) => {
             if (!Oa.active) return;
             let Va = Oa.root.position.x - Dt, Ra = Oa.root.position.z - ua, Rn = Math.hypot(Va, Ra);
-            Rn <= 3.6 && _n(Oa, ye, Va / Math.max(0.01, Rn), Ra / Math.max(0.01, Rn), 8.5, false);
+            Rn <= 3.6 * _skRad && _n(Oa, ye, Va / Math.max(0.01, Rn), Ra / Math.max(0.01, Rn), 8.5, false);
           });
         }
         if (_e) {
-          ka(le, ce, 7.5, 15680580);
+          let infRad = 7.5 * _skRad;
+          ka(le, ce, infRad, 15680580);
           let Xe = Math.round(5 * we.skillDamageMult);
+          _isDuelOnline() && _hitDuelOpponent(le, ce, infRad, Xe, "skill", 0.7, false);
           he.forEach((Ye) => {
             if (Ye.defeated) return;
             let Dt = Ye.root.position.x - le, ua = Ye.root.position.z - ce, ya = Math.hypot(Dt, ua);
-            ya < 7.5 && (Uo(Ye, 2), en(Ye, Xe, Dt / Math.max(0.01, ya), ua / Math.max(0.01, ya), 11, false));
+            ya < infRad && (Uo(Ye, 2), en(Ye, Xe, Dt / Math.max(0.01, ya), ua / Math.max(0.01, ya), 11, false));
           }), Tt.forEach((Ye) => {
             if (!Ye.active) return;
             let Dt = Ye.root.position.x - le, ua = Ye.root.position.z - ce, ya = Math.hypot(Dt, ua);
-            ya < 7.5 && _n(Ye, Xe, Dt / Math.max(0.01, ya), ua / Math.max(0.01, ya), 11, false);
+            ya < infRad && _n(Ye, Xe, Dt / Math.max(0.01, ya), ua / Math.max(0.01, ya), 11, false);
           });
         }
         wt(le, _t + 1, ce, "#f97316"), at.current.onEventMessage(_e ? "COMBO SKILL! Badai Semburan Api Neraka 14 bola api + Gelombang Inferno!" : "Semburan Api Neraka! Hujan bola api & 3 pilar magma membakar musuh!");
       } else if (v === "bulwark") {
         oi = "hammer_quake", Er = 0.5, wo = 0.5, Be.playHammerSlam(), xi = _e ? 0.38 : 0.26, fortifyTimer = Math.max(fortifyTimer, _e ? 6.0 : 4.5);
+        _flashHeroSlash("#f59e0b", _e ? 1.72 : 1.5, Math.PI * 2.0, 0.32);
         let healAmt = _e ? 135 : 85;
         at.current.onHealPickup(healAmt);
         let rad = (_e ? 7.2 : 5.8) * _skRad;
@@ -1893,6 +2012,7 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
         at.current.onEventMessage(_e ? "COMBO SKILL: Hantaman Bastion! Stun 2.8 dtk, +135 HP, 3 Pilar & Benteng -45% Dmg!" : "Hantaman Bastion! Gelombang gempa stun musuh, +85 HP & -45% Dmg (4.5 dtk)!");
       } else if (v === "acrobat") {
         oi = "sword_tempest", Er = 0.4, wo = 0.4, Be.playDash(), Be.playSwordWave(_e), Zi = Math.max(Zi, 0.85), ts = Math.max(ts, _e ? 5.2 : 4.0);
+        _flashHeroSlash("#06b6d4", _e ? 1.62 : 1.4, Math.PI * 2.2, 0.3);
         let startX = le, startZ = ce, dashLen = _e ? 6.2 : 5.2;
         let nextPos = hS(St.clamp(le + Fe * dashLen, -tt + 1.5, tt - 1.5), St.clamp(ce + vt * dashLen, -tt + 1.5, tt - 1.5), 0.72, _cachedColliders, Ft);
         le = nextPos.x, ce = nextPos.z, _t = Vt(le, ce);
@@ -1902,29 +2022,39 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
         ka(le, ce, (_e ? 5.2 : 4.2) * _skRad, 0x06b6d4, 0.36);
         wt(le, _t + 1.0, ce, "#06b6d4");
         let dmg = Math.round((_e ? 5 : 3.5) * we.skillDamageMult);
-        _isDuelOnline() && _hitDuelOpponent(le, ce, (_e ? 4.4 : 3.6) * _skRad, dmg, "skill", 0, false);
+        let sweepRad = (_e ? 4.4 : 3.6) * _skRad;
+        let midX = (startX + le) * 0.5, midZ = (startZ + ce) * 0.5;
+        _isDuelOnline() && _hitDuelOpponent(le, ce, sweepRad, dmg, "skill", 0, false);
         he.forEach((Me) => {
           if (Me.defeated) return;
-          let midX = (startX + le) * 0.5, midZ = (startZ + ce) * 0.5;
           let d1 = Math.hypot(Me.root.position.x - le, Me.root.position.z - ce);
           let d2 = Math.hypot(Me.root.position.x - midX, Me.root.position.z - midZ);
-          if (Math.min(d1, d2) <= (_e ? 4.4 : 3.6) * _skRad) {
+          if (Math.min(d1, d2) <= sweepRad) {
             en(Me, dmg, Fe, vt, 9.5, false);
+          }
+        });
+        Tt.forEach((Me) => {
+          if (!Me.active) return;
+          let d1 = Math.hypot(Me.root.position.x - le, Me.root.position.z - ce);
+          let d2 = Math.hypot(Me.root.position.x - midX, Me.root.position.z - midZ);
+          if (Math.min(d1, d2) <= sweepRad) {
+            _n(Me, dmg, Fe, vt, 9.5, false);
           }
         });
         let fan = _e ? [-0.56, -0.42, -0.28, -0.14, 0, 0.14, 0.28, 0.42, 0.56] : [-0.34, -0.17, 0, 0.17, 0.34];
         let dagDmg = Math.max(2, Math.round((_e ? 3 : 2.2) * we.skillDamageMult));
         fan.forEach((angOff) => {
           let ang = Jt + angOff;
-          Cn(le + Math.sin(ang) * 0.75, _t + 1.15, ce + Math.cos(ang) * 0.75, Math.sin(ang) * 28, 0, Math.cos(ang) * 28, 0x06b6d4, dagDmg, 0.85, false, 1.35, false, false, { homingTarget: "enemy", homingTimer: 0.75, isPiercing: _e, scaleY: 0.35, scaleZ: 1.9, grantUlti: false });
+          Cn(le + Math.sin(ang) * 0.75, _t + 1.15, ce + Math.cos(ang) * 0.75, Math.sin(ang) * 28, 0, Math.cos(ang) * 28, 0x06b6d4, dagDmg, 0.85, false, 1.35, false, false, { homingTarget: "enemy", homingTimer: 0.75, isPiercing: _e, scaleY: 0.35, scaleZ: 1.9, grantUlti: false, sourceSkill: "skill" });
         });
         at.current.onEventMessage(_e ? "COMBO SKILL: Langkah Bayangan! Terjang 6.2m kebal + 9 Belati Aether penembus!" : "Langkah Bayangan! Terjang lincah + 5 Belati Aether pelacak & Sprint cepat!");
       } else if (v === "aquos") {
-        oi = "aquos_vortex", Er = 0.48, wo = 0.48, Be.playWeaponSkill("trident"), Be.playSwordWave(_e), xi = _e ? 0.3 : 0.2, as = 0, Bo = 0, ns = 0;
-        let shDur = _e ? 6.2 : 5.0;
-        let _aqSh = _activateShield(shDur, _e ? 245 : 175);
-        y.shieldDomeMaterial.color.setHex(0x22d3ee);
-        _emitCoopAction({ kind: "shield", dirX: _r2(Fe), dirZ: _r2(vt), shieldHp: _aqSh.shieldHp, shieldMaxHp: _aqSh.shieldMaxHp, shieldDuration: shDur, radiusMult: _r2(_skRad) });
+        oi = "aquos_vortex", Er = 0.48, wo = 0.48, Be.playWeaponSkill("trident"), Be.playSwordWave(_e), xi = _e ? 0.3 : 0.2, as = 0, Bo = 0, ns = 0, y.rootTrapGroup.visible = false;
+        _flashHeroSlash("#22d3ee", _e ? 1.7 : 1.45, Math.PI * 2.2, 0.34);
+        let wardDur = _e ? 5.8 : 4.5;
+        let healAmt = _e ? 125 : 80;
+        fortifyTimer = Math.max(fortifyTimer, wardDur);
+        at.current.onHealPickup(healAmt);
         let rad = (_e ? 6.8 : 5.5) * _skRad;
         ka(le, ce, rad, 0x06b6d4, 0.48), ka(le, ce, rad * 0.65, 0x67e8f9, 0.36), wt(le, _t + 1.1, ce, "#22d3ee");
         _checkSealHit(le, ce, rad);
@@ -1946,19 +2076,27 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
         if (_e) {
           let near = he.filter((Je) => !Je.defeated).sort((a0, b0) => Math.hypot(a0.root.position.x - le, a0.root.position.z - ce) - Math.hypot(b0.root.position.x - le, b0.root.position.z - ce));
           let pDmg = Math.max(3, Math.round(3.4 * we.skillDamageMult));
+          let duelOppAq = _isDuelOnline() ? _getNearestDuelTarget(20) : null;
           for (let k = 0; k < 3; k++) {
             let ang = Jt + (k - 1) * 0.75, px = St.clamp(le + Math.sin(ang) * 4.8, -tt + 1.5, tt - 1.5), pz = St.clamp(ce + Math.cos(ang) * 4.8, -tt + 1.5, tt - 1.5);
-            near[k] && (px = near[k].root.position.x, pz = near[k].root.position.z);
+            if (near[k]) { px = near[k].root.position.x; pz = near[k].root.position.z; }
+            else if (k === 1 && duelOppAq) { px = duelOppAq.root.position.x; pz = duelOppAq.root.position.z; }
             let py = Vt(px, pz), pl = L[k];
             pl.life = 0.76, pl.mat.color.setHex(0x06b6d4), pl.mesh.position.set(px, py + 10, pz), pl.mesh.scale.setScalar(1.25), pl.mesh.visible = true, pl.mat.opacity = 0.9, ka(px, pz, 3.2, 0x22d3ee, 0.36), wt(px, py + 1.1, pz, "#67e8f9");
+            _isDuelOnline() && _hitDuelOpponent(px, pz, 3.4, pDmg, "skill", 0.35, false);
             he.forEach((ya) => {
               if (ya.defeated) return;
               let Oa = ya.root.position.x - px, Va = ya.root.position.z - pz, Ra = Math.hypot(Oa, Va);
               Ra <= 3.4 && (ya.chillTimer = Math.max(ya.chillTimer, 3.4), en(ya, pDmg, Oa / Math.max(0.01, Ra), Va / Math.max(0.01, Ra), 8.5, false));
             });
+            Tt.forEach((ya) => {
+              if (!ya.active) return;
+              let Oa = ya.root.position.x - px, Va = ya.root.position.z - pz, Ra = Math.hypot(Oa, Va);
+              Ra <= 3.4 && (ya.chillTimer = Math.max(ya.chillTimer, 3.4), _n(ya, pDmg, Oa / Math.max(0.01, Ra), Va / Math.max(0.01, Ra), 8.5, false));
+            });
           }
         }
-        at.current.onEventMessage(_e ? `COMBO SKILL: Pusaran Tirai Samudra! Perisai Air ${shDur}d (${_aqSh.shieldHp} HP) + 3 Pilar Air!` : `Pusaran Tirai Samudra! Perisai Air ${shDur}d (${_aqSh.shieldHp} HP) & hempasan ombak!`);
+        at.current.onEventMessage(_e ? `COMBO SKILL: Pusaran Tirai Samudra! Zirah Air ${wardDur}d (-45% Dmg), +${healAmt} HP & 3 Pilar Air!` : `Pusaran Tirai Samudra! Zirah Air ${wardDur}d (-45% Dmg), +${healAmt} HP & hempasan ombak!`);
       }
     }, US = () => {
       if ($.current !== "playing" || ie.current || qt.current) return;
@@ -1967,11 +2105,17 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
         return;
       }
       if (ro < 100) return;
-      let v = de.current, oe = Sn[v], we = W.current;
-      ro = 0, ultiCooldown = we.ultiCooldownSec || 18, ultiCooldownMax = ultiCooldown, oc += 3, sc = R1 + pe.current.comboWindowBonusSec, xi = 0.42, $y(65), Be.playUltimate(), _emitCoopAction({ kind: "ulti", characterId: v, vaelUltiMode: Pe.current, dirX: _r2(Math.sin(Jt)), dirZ: _r2(Math.cos(Jt)), duration: v === "mage" ? 9 : v === "dragon_tamer" ? (Pe.current === "dragon" ? 6.8 + (we.extraDragonSeconds || 0) : 4.8) : v === "acrobat" ? 3.6 : 0 }), y.pulseRing.visible = true, y.pulseRing.scale.setScalar(1), y.pulseMaterial.color.set(oe.accentHex), y.pulseMaterial.opacity = 0.95, Js = 0.55;
+      let v = de.current, oe = Sn[v], we = W.current, _eqWep = Re.current;
+      ro = 0, ultiCooldown = we.ultiCooldownSec || 18, ultiCooldownMax = ultiCooldown, oc += 3, sc = R1 + pe.current.comboWindowBonusSec, xi = 0.42, $y(65), Be.playUltimate();
+      let _ultDragonPitch = 0.14;
+      y.pulseRing.visible = true, y.pulseRing.scale.setScalar(1), y.pulseMaterial.color.set(oe.accentHex), y.pulseMaterial.opacity = 0.95, Js = 0.55;
       let gt = Math.sin(Jt), _e = Math.cos(Jt);
+      let _emitUlti = (extra = null) => {
+        _emitCoopAction({ kind: "ulti", slot: "ulti", characterId: v, weapon: _eqWep, vaelUltiMode: Pe.current, dirX: _r2(Math.sin(Jt)), dirZ: _r2(Math.cos(Jt)), duration: v === "mage" ? 9 : v === "dragon_tamer" ? (Pe.current === "dragon" ? 6.8 + (we.extraDragonSeconds || 0) : 4.8) : v === "acrobat" ? 3.6 : 0, ...(extra || {}) });
+      };
       if (oi = v === "paladin" ? "hammer_quake" : "ulti_roar", Er = 0.52, wo = 0.52, v === "ranger") {
-        Be.playTigerRoar(), Be.playBowShoot(true), Zi = Math.max(Zi, 1.6), ts = Math.max(ts, 4.5);
+        _emitUlti();
+        Be.playTigerRoar(), Zi = Math.max(Zi, 1.6), ts = Math.max(ts, 4.5);
         let pt = le + gt * 2.2, Fe = ce + _e * 2.2, vt = Math.hypot(pt, Fe);
         vt > tt - 1 && (pt *= (tt - 1) / vt, Fe *= (tt - 1) / vt);
         let ft = Vt(pt, Fe);
@@ -1979,13 +2123,40 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
         let De = 14 + Math.floor(we.level * 0.8);
         Le.maxHp = De, Le.hp = De, Le.hitFlashTimer = 0, Le.hpBarGroup.visible = true, Le.hpFillMesh.scale.x = 1, Le.hpFillMesh.position.x = 0, Le.root.position.set(pt, ft, Fe), Le.root.rotation.y = Jt, Le.root.scale.setScalar(1.42), Le.root.visible = true, ka(pt, Fe, 5.2, 16498468), wt(pt, ft + 0.95, Fe, "#fbbf24");
         let bt = Math.max(3, Math.round(4.2 * we.ultiDamageMult));
-        for (let et = 0; et < 12; et++) {
-          let Me = et / 12 * Math.PI * 2 + Jt, je = 36;
-          kh(le + Math.sin(Me) * 0.9, _t + 1.25, ce + Math.cos(Me) * 0.9, Math.sin(Me) * je, 1.4, Math.cos(Me) * je, bt, 1.45, { isPiercing: true, grantUlti: false, gravity: 2.6, tipHex: 16498468, fletchHex: 1096065, scale: 1.2 });
+        if (_eqWep === "bow") {
+          Be.playBowShoot(true);
+          for (let et = 0; et < 12; et++) {
+            let Me = et / 12 * Math.PI * 2 + Jt, je = 36;
+            kh(le + Math.sin(Me) * 0.9, _t + 1.25, ce + Math.cos(Me) * 0.9, Math.sin(Me) * je, 1.4, Math.cos(Me) * je, bt, 1.45, { isPiercing: true, grantUlti: false, gravity: 2.6, tipHex: 16498468, fletchHex: 1096065, scale: 1.2 });
+          }
+          at.current.onEventMessage("ULTI: Panggil Harimau Agung! Harimau Rimba (14 dtk) + Badai 12 Panah Penembus!");
+        } else if (_eqWep === "sword") {
+          Be.playSwordWave(true);
+          y.slashArcMaterial.color.set("#34d399"), y.slashArcMesh.scale.setScalar(1.8), y.slashArcMesh.rotation.set(-Math.PI / 2, 0, -Math.PI), $s = -Math.PI, nc = Math.PI * 2.6, Rs = 0.38, y.slashArcMesh.visible = true, y.slashArcMaterial.opacity = 0.95, Sr = 0.38;
+          for (let et = 0; et < 10; et++) {
+            let Me = et / 10 * Math.PI * 2 + Jt;
+            Cn(le + Math.sin(Me) * 0.9, _t + 1.18, ce + Math.cos(Me) * 0.9, Math.sin(Me) * 28, 0, Math.cos(Me) * 28, et % 2 === 0 ? 16498468 : 3462041, bt + 1, 0.78, false, 2.3, true, false, { isPiercing: true, grantUlti: false, scaleY: 0.3, scaleZ: 2.1, sourceSkill: "ulti" });
+          }
+          at.current.onEventMessage("ULTI: Harimau Agung & Cincin Taring Angin! Harimau Rimba (14 dtk) + 10 Sabit Badai!");
+        } else if (_eqWep === "trident") {
+          Be.playSwordWave(true);
+          for (let et = 0; et < 8; et++) {
+            let Me = et / 8 * Math.PI * 2 + Jt;
+            _spawnTridentProj(le + Math.sin(Me) * 0.95, _t + 1.24, ce + Math.cos(Me) * 0.95, Math.sin(Me) * 32, 0, Math.cos(Me) * 32, bt + 1, 0.9, { isPiercing: true, grantUlti: false, scale: 1.22, knockback: 11, chillSec: 3.2, burstOnHit: true, sourceSkill: "ulti" });
+          }
+          at.current.onEventMessage("ULTI: Harimau Agung & Badai Trisula Rimba! Harimau Rimba (14 dtk) + 8 Trisula Badai!");
+        } else {
+          Be.playSkillVolley();
+          for (let et = 0; et < 10; et++) {
+            let Me = et / 10 * Math.PI * 2 + Jt;
+            Cn(le + Math.sin(Me) * 0.9, _t + 1.24, ce + Math.cos(Me) * 0.9, Math.sin(Me) * 27, 0, Math.cos(Me) * 27, et % 2 === 0 ? 16498468 : 3462041, bt + 1, 1.05, false, 1.32, true, false, { homingTarget: "enemy", homingTimer: 0.95, isPiercing: true, grantUlti: false, sourceSkill: "ulti" });
+          }
+          at.current.onEventMessage("ULTI: Harimau Agung & Badai Zamrud! Harimau Rimba (14 dtk) + 10 Gelombang Angin!");
         }
-        at.current.onEventMessage("ULTI: Panggil Harimau Agung! Harimau Rimba (14 dtk) + Badai 12 Panah Penembus!");
       } else if (v === "paladin") {
-        Be.playGolemSummon(), Be.playHammerSlam(), Be.playSkyJudgement(), xi = 0.55, f0 = "hammer", ic = 0.52, rl = 0.4, at.current.onHealPickup(140);
+        _emitUlti();
+        Be.playGolemSummon(), Be.playHammerSlam(), Be.playSkyJudgement(), xi = 0.55, rl = 0.4, at.current.onHealPickup(140);
+        y.slashArcMaterial.color.set("#fbbf24"), y.slashArcMesh.scale.setScalar(1.75), y.slashArcMesh.rotation.set(-Math.PI / 2, 0, -Math.PI), $s = -Math.PI, nc = Math.PI * 2.2, Rs = 0.36, y.slashArcMesh.visible = true, y.slashArcMaterial.opacity = 0.95, Sr = 0.36;
         let pt = le + gt * 2.5, Fe = ce + _e * 2.5, vt = Math.hypot(pt, Fe);
         vt > tt - 1 && (pt *= (tt - 1) / vt, Fe *= (tt - 1) / vt);
         let ft = Vt(pt, Fe);
@@ -2017,9 +2188,10 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
             let ua = Math.max(0.01, Dt);
             _n(ye, Je, Xe / ua, Ye / ua, 13, false);
           }
-        }), at.current.onEventMessage("ULTI: Golem Titan & Gempa Palu! Golem Batu (14 dtk), retakan tanah & pulih +140 HP!");
+        }), at.current.onEventMessage("ULTI: Golem Titan & Hentakan Suci! Golem Batu (14 dtk), retakan tanah & pulih +140 HP!");
       } else if (v === "mage") {
         ol = 0, ii = 9 + Math.min(2, (we.level - 1) * 0.25), Vn = 6.6, ni = false, y.witchWingsGroup.visible = true, Be.playBatScreech(), Be.playDarkCurse(), ea = true, Et = St.clamp(le + gt * 5.2, -tt + 1.5, tt - 1.5), Ot = St.clamp(ce + _e * 5.2, -tt + 1.5, tt - 1.5), Pt = 3.6, Zt = 0.65, j.position.set(Et, Vt(Et, Ot) + 1.4, Ot), j.visible = true;
+        _emitUlti({ targetX: _r2(Et), targetZ: _r2(Ot), duration: _r2(ii) });
         let pt = Math.min(8, 4 + Math.floor((we.level - 1) / 2)), Fe = Math.max(2, Math.round((2.6 + we.level * 0.45) * we.ultiDamageMult)), vt = 0;
         for (let bt = 0; bt < Lt.length && vt < pt; bt++) {
           let et = Lt[bt];
@@ -2051,13 +2223,13 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
           bt.active && (bt.attracted = true);
         }), at.current.onEventMessage(`ULTI: Penyihir Iblis Bersayap! Terbang gelap, ${pt} Kelelawar (${Fe} Dmg) & Pusaran Abyss!`);
       } else if (v === "dragon_tamer") {
-        let pt = null, Fe = 22;
+        let pt = null, Fe = 24;
         if (he.forEach((De) => {
           if (De.defeated) return;
           let bt = Math.hypot(De.root.position.x - le, De.root.position.z - ce);
           bt < Fe && (Fe = bt, pt = De);
         }), !pt && _isDuelOnline()) {
-          let opp = _getNearestDuelTarget(24);
+          let opp = _getNearestDuelTarget(26);
           if (opp) {
             pt = opp;
             Fe = Math.hypot(opp.root.position.x - le, opp.root.position.z - ce);
@@ -2069,19 +2241,22 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
         }
         let vt = Math.sin(Jt), ft = Math.cos(Jt);
         if (Pe.current === "dragon") {
-          Tn = 6.8 + we.extraDragonSeconds, d0 = true, sl = 0.72, Ah = 0, Vn = 7.2, ni = false, Zi = Math.max(Zi, 1.4), xi = 0.44, Be.playDragonRoar(), Be.playDragonBreath();
-          let De = le + vt * 1.95, bt = _t + 1.4, et = ce + ft * 1.95;
+          Tn = 6.8 + we.extraDragonSeconds, d0 = true, sl = 0.72, dragonBreathMaxDur = 0.72, Ah = 0, Vn = 7.2, ni = false, Zi = Math.max(Zi, 1.4), xi = 0.44, Be.playDragonRoar(), Be.playDragonBreath();
+          let De = le + vt * 2.05, bt = _t + 1.35, et = ce + ft * 2.05;
           ka(le, ce, 6.5, 16347926), wt(De, bt, et, "#f97316");
           let Me = -0.14;
           if (pt) {
-            let Xe = pt, Ye = Xe.root.position.x - le, Dt = Xe.root.position.y + 1.2 - bt, ua = Xe.root.position.z - ce, ya = Math.max(0.01, Math.hypot(Ye, Dt, ua));
-            Me = Dt / ya;
+            let Xe = pt, Ye = Xe.root.position.x - le, Dt = Xe.root.position.y + 1.25 - bt, ua = Xe.root.position.z - ce, ya = Math.max(0.01, Math.hypot(Ye, Dt, ua));
+            Me = St.clamp(Dt / ya, -0.75, 0.62);
           }
-          let je = Math.max(0.05, Math.sqrt(Math.max(0.01, 1 - Me * Me))), Je = Math.max(3, Math.round(3.2 * we.ultiDamageMult)), ye = 27;
-          [-0.3, -0.15, 0, 0.15, 0.3].forEach((Xe, Ye) => {
+          dragonAimPitch = St.clamp(-Math.asin(St.clamp(Me, -0.75, 0.62)), -0.72, 0.68);
+          _ultDragonPitch = dragonAimPitch;
+          _emitUlti({ dragonPitch: _r2(_ultDragonPitch) });
+          let je = Math.max(0.12, Math.sqrt(Math.max(0.02, 1 - Me * Me))), Je = Math.max(3, Math.round(3.3 * we.ultiDamageMult)), ye = 27.5;
+          [-0.28, -0.14, 0, 0.14, 0.28].forEach((Xe, Ye) => {
             let Dt = Jt + Xe;
-            Cn(De, bt, et, Math.sin(Dt) * je * ye, Me * ye, Math.cos(Dt) * je * ye, Ye % 2 === 0 ? 16347926 : 16707722, Je, 1.15, false, 1.55, false, false, { grantUlti: false });
-          }), at.current.onEventMessage("ULTI: Naga Sembur Api! Terbang menunggangi Naga & semburkan api (F)!");
+            Cn(De, bt, et, Math.sin(Dt) * je * ye, Me * ye, Math.cos(Dt) * je * ye, Ye % 2 === 0 ? 16347926 : 16707722, Je, 1.18, false, 1.55, false, false, { grantUlti: false, sourceSkill: "ulti", aoeBlastRadius: 2.15, aoeBlastColor: 16347926 });
+          }), at.current.onEventMessage("ULTI: Naga Sembur Api! Terbang menunggangi Naga & arahkan semburan api (F)!");
         } else {
           Zi = Math.max(Zi, 1), xi = 0.45, Be.playFireTornado();
           let De = le + vt * 6, bt = ce + ft * 6;
@@ -2092,9 +2267,10 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
           let et = Math.hypot(De, bt);
           et > tt - 2.5 && (De *= (tt - 2.5) / et, bt *= (tt - 2.5) / et), Gn = De, Fn = bt, al = 4.8, t0 = 0.12, vh = Math.round(3 * we.ultiDamageMult), Qo.position.set(Gn, Vt(Gn, Fn), Fn), Qo.scale.setScalar(1), yh.forEach((Me) => {
             Me.mat.opacity = Me.baseOpacity;
-          }), Qo.visible = true, ka(Gn, Fn, 6.4, 16347926), wt(Gn, Vt(Gn, Fn) + 1.5, Fn, "#f97316"), at.current.onEventMessage("ULTI: Tornado Api! Pusaran api raksasa menyedot & membakar semua musuh!");
+          }), Qo.visible = true, _emitUlti({ targetX: _r2(Gn), targetZ: _r2(Fn), duration: 4.8 }), ka(Gn, Fn, 6.4, 16347926), wt(Gn, Vt(Gn, Fn) + 1.5, Fn, "#f97316"), at.current.onEventMessage("ULTI: Tornado Api! Pusaran api raksasa menyedot & membakar semua musuh!");
         }
       } else if (v === "bulwark") {
+        _emitUlti();
         let _shUlt = _activateShield(6.0, 260);
         Be.playHammerSlam(), Be.playSkyJudgement(), xi = 0.56, fortifyTimer = Math.max(fortifyTimer, 6), at.current.onHealPickup(180);
         _emitCoopAction({ kind: "shield", dirX: _r2(gt), dirZ: _r2(_e), shieldHp: _shUlt.shieldHp, shieldMaxHp: _shUlt.shieldMaxHp, shieldDuration: 6.0, radiusMult: 1.25 });
@@ -2127,32 +2303,47 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
         }
         at.current.onEventMessage(`ULTI: Amukan Titan! Stun 3d · Perisai 6d (${_shUlt.shieldHp} HP) & +180 HP!`);
       } else if (v === "acrobat") {
+        _emitUlti();
         Be.playSwordWave(true), bladeTempestTimer = 3.6, bladeTempestTick = 0, ts = Math.max(ts, 4.2), Zi = Math.max(Zi, 1.4), ka(le, ce, 5.4, 0x06b6d4, 0.42), wt(le, _t + 1.1, ce, "#06b6d4");
         at.current.onEventMessage("ULTI: Badai Seribu Bilah! Putaran bilah sian melesatkan sabit penembus ke segala arah (3.6 dtk)!");
       } else if (v === "aquos") {
+        _emitUlti();
         Be.playWeaponSkill("trident"), Be.playSkyJudgement(), xi = 0.48, Zi = Math.max(Zi, 1.35), ts = Math.max(ts, 4.0);
+        y.slashArcMaterial.color.set("#67e8f9"), y.slashArcMesh.scale.setScalar(1.8), y.slashArcMesh.rotation.set(-Math.PI / 2, 0, -Math.PI), $s = -Math.PI, nc = Math.PI * 2.4, Rs = 0.36, y.slashArcMesh.visible = true, y.slashArcMaterial.opacity = 0.95, Sr = 0.36;
+        let isTridentBonus = _eqWep === "trident";
         let waveDmg = Math.max(6, Math.round(6.8 * we.ultiDamageMult));
-        let triDmg = Math.max(4, Math.round(4.4 * we.ultiDamageMult));
+        let triDmg = Math.max(4, Math.round(4.4 * we.ultiDamageMult * (isTridentBonus ? 1.15 : 1)));
+        let pillarDmg = Math.max(4, Math.round(triDmg * 0.85));
         ka(le, ce, 6.2, 0x06b6d4, 0.48), ka(le, ce, 3.8, 0x67e8f9, 0.36), wt(le, _t + 1.2, ce, "#67e8f9");
         _spawnAquosWave(St.clamp(le + gt * 1.4, -tt + 2, tt - 2), St.clamp(ce + _e * 1.4, -tt + 2, tt - 2), gt, _e, waveDmg, false);
         let fan = It ? [-0.34, 0, 0.34] : [-0.44, -0.22, 0, 0.22, 0.44];
         fan.forEach((off) => {
           let ang = Jt + off;
-          _spawnTridentProj(le + Math.sin(ang) * 1.0, _t + 1.35, ce + Math.cos(ang) * 1.0, Math.sin(ang) * 32, 0, Math.cos(ang) * 32, triDmg, 0.92, { isPiercing: true, grantUlti: false, scale: 1.42, knockback: 13.5, chillSec: 3.8, burstOnHit: true, sourceSkill: "ulti" });
+          _spawnTridentProj(le + Math.sin(ang) * 1.0, _t + 1.35, ce + Math.cos(ang) * 1.0, Math.sin(ang) * 32, 0, Math.cos(ang) * 32, triDmg, 0.92, { isPiercing: true, grantUlti: false, scale: isTridentBonus ? 1.48 : 1.38, knockback: 13.5, chillSec: 3.8, burstOnHit: true, sourceSkill: "ulti" });
         });
         for (let k = 0; k < 3; k++) {
           let distK = 4.6 + k * 4.4, px = St.clamp(le + gt * distK, -tt + 1.5, tt - 1.5), pz = St.clamp(ce + _e * distK, -tt + 1.5, tt - 1.5), py = Vt(px, pz);
           let pl = L[k];
           pl.life = 0.85, pl.mat.color.setHex(0x22d3ee), pl.mesh.position.set(px, py + 10, pz), pl.mesh.scale.setScalar(1.38), pl.mesh.visible = true, pl.mat.opacity = 0.92, ka(px, pz, 3.8, 0x06b6d4, 0.42);
-          _isDuelOnline() && _hitDuelOpponent(px, pz, 4.0, Math.max(3, Math.round(triDmg * 0.8)), "ulti", 0.65, false);
+          _isDuelOnline() && _hitDuelOpponent(px, pz, 4.0, pillarDmg, "ulti", 0.65, false);
+          he.forEach((ya) => {
+            if (ya.defeated) return;
+            let dx = ya.root.position.x - px, dz = ya.root.position.z - pz, dd = Math.hypot(dx, dz);
+            dd <= 4.0 + (ya.isBoss ? 0.5 : 0) && (ya.chillTimer = Math.max(ya.chillTimer, 3.6), en(ya, pillarDmg, dx / Math.max(0.01, dd), dz / Math.max(0.01, dd), 10.5, false));
+          });
+          Tt.forEach((ya) => {
+            if (!ya.active) return;
+            let dx = ya.root.position.x - px, dz = ya.root.position.z - pz, dd = Math.hypot(dx, dz);
+            dd <= 4.0 && (ya.chillTimer = Math.max(ya.chillTimer, 3.6), _n(ya, pillarDmg, dx / Math.max(0.01, dd), dz / Math.max(0.01, dd), 10.5, false));
+          });
         }
-        at.current.onEventMessage("ULTI: Amukan Arus & Trisula Agung! Gelombang Pasang 3D, 5 Trisula Agung & 3 Pilar Samudra!");
+        at.current.onEventMessage(isTridentBonus ? "ULTI: Amukan Arus & Trisula Agung (+15% Resonansi Trisula)! Gelombang Pasang + 3 Pilar Samudra!" : "ULTI: Amukan Arus & Trisula Agung! Gelombang Pasang 3D, Trisula Agung & 3 Pilar Samudra!");
       }
     }, N3 = (overrideLevelId = null) => {
       if (typeof overrideLevelId === "number" && overrideLevelId >= 1 && overrideLevelId <= MAX_LEVEL_ID) {
         fe.current = overrideLevelId;
       }
-      le = 0, ce = 5.5, _t = Vt(le, ce), Vn = 0, Jt = Math.PI, ni = true, $o = -1.2, es = 5.2, Mr = _t + 1.5, ec = 1.4, So = 0, l0 = 0, resetSharkPetState(true), js = 0, ol = 0, Js = 0, fu = 0, hu = 0, pu = 0, ts = 0, oo = 0, shieldHp = 0, shieldMaxHp = 0, shieldMaxDuration = 0, shieldFlashTimer = 0, fortifyTimer = 0, bladeTempestTimer = 0, bladeTempestTick = 0, ultiCooldown = 0, ultiCooldownMax = 18, as = 0, Ch = 0, so = 0, Bo = 0, Rh = 0, ns = 0, Qs = 0, c0 = 8, is = false, mu = false, Td = false, tc = false, gu = 0, xu = 0, u0 = 0, Ki = null, Ql.length = 0, Jl = 0, Tn = 0, ii = 0, d0 = false, sl = 0, Ah = 0, ve.root.visible = false, ve.breathConeMesh.visible = false, y.witchWingsGroup.visible = false, Fa = 0, Ua = 0, pn = 0, jn = false, xe.hp = xe.maxHp, xe.hitFlashTimer = 0, xe.root.visible = false, mn = 0, hi = 0, pi = 0, jo = false, Le.hp = Le.maxHp, Le.hitFlashTimer = 0, Le.root.visible = false, Lt.forEach((v) => {
+      le = 0, ce = 5.5, _t = Vt(le, ce), Vn = 0, Jt = Math.PI, ni = true, $o = -1.2, es = 5.2, Mr = _t + 1.5, ec = 1.4, So = 0, l0 = 0, resetAllPetAndCompanionStates(true, true), js = 0, ol = 0, Js = 0, fu = 0, hu = 0, pu = 0, ts = 0, oo = 0, shieldHp = 0, shieldMaxHp = 0, shieldMaxDuration = 0, shieldFlashTimer = 0, fortifyTimer = 0, bladeTempestTimer = 0, bladeTempestTick = 0, ultiCooldown = 0, ultiCooldownMax = 18, as = 0, Ch = 0, so = 0, Bo = 0, Rh = 0, ns = 0, Qs = 0, c0 = 8, is = false, mu = false, Td = false, tc = false, gu = 0, xu = 0, u0 = 0, Ki = null, Ql.length = 0, Jl = 0, Tn = 0, ii = 0, d0 = false, sl = 0, Ah = 0, ve.root.visible = false, ve.breathConeMesh.visible = false, ve.jawEmberMesh && (ve.jawEmberMesh.visible = false), y.witchWingsGroup.visible = false, Fa = 0, Ua = 0, pn = 0, jn = false, xe.hp = xe.maxHp, xe.hitFlashTimer = 0, xe.root.visible = false, mn = 0, hi = 0, pi = 0, jo = false, Le.hp = Le.maxHp, Le.hitFlashTimer = 0, Le.root.visible = false, Lt.forEach((v) => {
         v.active = false, v.life = 0, v.root.visible = false;
       }), na.forEach((v) => {
         v.active = false, v.hp = 0, v.timer = 0, v.root.visible = false, v.hpBarGroup.visible = false;
@@ -2160,7 +2351,7 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
         v.active = false, v.hp = 0, v.life = 0, v.root.visible = false, v.hpBarGroup.visible = false;
       }), y.shieldDomeMesh.visible = false, y.shieldDomeMesh.scale.setScalar(1), y.rootTrapGroup.visible = false, Pt = 0, ea = false, j.visible = false, Eo = 0, ma.visible = false, d1 = false, uu = 0, f1.clear(), h1.clear(), io.visible = false, al = 0, Qo.visible = false, ic = 0, Object.keys(y.weaponMeshes).forEach((v) => {
         y.weaponMeshes[v].visible = v === Re.current;
-      }), oc = 0, sc = 0, ro = 0, un = As, L.forEach((v) => {
+      }), syncWeaponAugmentPlacement(y, Re.current), oc = 0, sc = 0, ro = 0, un = As, L.forEach((v) => {
         v.life = 0, v.mesh.visible = false;
       }), S1.forEach((v) => {
         v.active = false, v.ringMesh.visible = false, v.borderMesh.visible = false, v.beamMesh.visible = false, v.fallMesh.visible = false, v.poolMesh.visible = false, v.rootClusterGroup.visible = false;
@@ -2186,6 +2377,7 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
         for (let si = 0; si < s0; si++) Th[si].life = 0;
         nl.visible = false;
         clearCoopRemoteSummonPool(_remoteSummonPool);
+        clearCoopReviveCirclePool(_reviveCirclePool);
         reachedCheckpoints.clear();
         sealsLit = 0;
         dragonEggSpawned = false;
@@ -2304,7 +2496,19 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
         _activateRuneSwitch();
       }
     };
-    se.current = { restart: N3, resetCamera: () => _playerInputRig.resetCamera(Jt), triggerInteract: _onInteract, triggerJump: P1, triggerDash: k1, triggerWeaponSkill: D1, triggerSkill: N1, triggerShield: H1, triggerUlti: US, triggerAttack: Hh, triggerLevelUpCelebration: () => {
+    se.current = { restart: N3, resetCompanionState: () => { resetAllPetAndCompanionStates(true, true); clearCoopRemoteSummonPool(_remoteSummonPool); clearCoopReviveCirclePool(_reviveCirclePool); }, playReviveBurst: (rx, ry, rz, isLocal = false) => {
+      let bx = typeof rx === "number" ? rx : le, bz = typeof rz === "number" ? rz : ce, by = typeof ry === "number" ? ry : Vt(bx, bz);
+      if (isLocal) {
+        Zi = Math.max(Zi, 2.4);
+        as = 0, so = 0, Bo = 0, ns = 0, Qs = 0;
+        y.pulseRing.visible = true, y.pulseRing.scale.setScalar(1), y.pulseMaterial.color.set("#34d399"), y.pulseMaterial.opacity = 0.95, Js = 0.55;
+      }
+      ka(bx, bz, 4.6, 0x34d399, 0.52);
+      ka(bx, bz, 2.8, 0x6ee7b7, 0.42);
+      wt(bx, by + 1.25, bz, "#34d399", 14);
+      il("PULIH!", bx, by + 2.4, bz, "#34d399", true);
+      if (isLocal || Math.hypot(bx - le, bz - ce) < 34) Be.playHealPickup();
+    }, resetCamera: () => _playerInputRig.resetCamera(Jt), triggerInteract: _onInteract, triggerJump: P1, triggerDash: k1, triggerWeaponSkill: D1, triggerSkill: N1, triggerShield: H1, triggerUlti: US, triggerAttack: Hh, triggerLevelUpCelebration: () => {
       Be.playLevelUp(), y.pulseRing.visible = true, y.pulseRing.scale.setScalar(1), y.pulseMaterial.color.set("#fbbf24"), y.pulseMaterial.opacity = 0.95, Js = 0.55, wt(le, _t + 1.5, ce, "#fbbf24");
     }, triggerUpgradeSound: () => {
       Be.playUpgrade();
@@ -2432,14 +2636,16 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
       } else if (kind === "attack") {
         if (intent.sub === "dragon_breath") {
           let dirY = typeof intent.dirY === "number" ? intent.dirY : -0.2;
-          let ox = rx + dx * 1.85, oy = ry + 0.7, oz = rz + dz * 1.85;
+          rp.remoteDragonBreathTimer = 0.42;
+          rp.remoteDragonPitch = typeof intent.dragonPitch === "number" ? intent.dragonPitch : St.clamp(-Math.asin(St.clamp(dirY, -0.75, 0.65)), -0.72, 0.68);
+          let ox = rx + dx * 2.0, oy = ry + 0.72, oz = rz + dz * 2.0;
           wt(ox, oy, oz, "#f97316", 9);
           audible && Be.playDragonBreath();
-          let spread = isCombo && !mobileTrim ? [-0.17, 0, 0.17] : [-0.09, 0.09];
+          let spread = isCombo && !mobileTrim ? [-0.16, 0, 0.16] : [-0.09, 0.09];
           let hLen = Math.max(0.15, Math.sqrt(Math.max(0.02, 1 - dirY * dirY)));
           for (let i = 0; i < spread.length; i++) {
             let a0 = aimYaw + spread[i];
-            Cn(ox, oy, oz, Math.sin(a0) * hLen * 26, dirY * 26, Math.cos(a0) * hLen * 26, i === 1 ? 16707722 : 16347926, 0, 1.05, false, 1.42, false, false, { visualOnly: true });
+            Cn(ox, oy, oz, Math.sin(a0) * hLen * 27, dirY * 27, Math.cos(a0) * hLen * 27, i === 1 ? 16707722 : 16347926, 0, 1.08, false, 1.44, false, false, { visualOnly: true, aoeBlastRadius: isCombo ? 2.1 : 1.5, aoeBlastColor: 16347926 });
           }
         } else if (weapId === "sword") {
           audible && (Be.playSwordSlash(), Be.playSwordWave(isCombo));
@@ -2581,15 +2787,21 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
         triggerRemotePulse(charData.accentHex, 0.46, radMult);
         _spawnArcaneBurstTrails(rx, ry + 1.05, rz, skColorHex, isCombo && !mobileTrim ? 6 : 3, (isCombo ? 3.1 : 2.3) * radMult, 1.45);
         if (charId === "ranger") {
-          audible && (Be.playSkillVolley(), Be.playBowShoot(isCombo));
+          audible && (Be.playSkillVolley(), weapId === "bow" ? Be.playBowShoot(isCombo) : Be.playSwordWave(isCombo));
           let rRad = (isCombo ? 6.0 : 4.7) * radMult;
           ka(rx, rz, rRad, isCombo ? 16498468 : 3462041, 0.42);
           ka(rx, rz, rRad * 0.65, 7268279, 0.32);
           wt(rx, ry + 1.1, rz, isCombo ? "#fbbf24" : "#34d399", 10);
-          let fan = isCombo ? (mobileTrim ? [-0.45, -0.22, 0, 0.22, 0.45] : [-0.52, -0.35, -0.17, 0, 0.17, 0.35, 0.52]) : (mobileTrim ? [-0.28, 0, 0.28] : [-0.32, -0.16, 0, 0.16, 0.32]);
+          let fan = isCombo ? (mobileTrim ? [-0.42, -0.21, 0, 0.21, 0.42] : [-0.48, -0.24, 0, 0.24, 0.48]) : (mobileTrim ? [-0.26, 0, 0.26] : [-0.32, -0.16, 0, 0.16, 0.32]);
           for (let i = 0; i < fan.length; i++) {
             let a0 = aimYaw + fan[i];
-            kh(rx + Math.sin(a0) * 0.75, ry + 1.24, rz + Math.cos(a0) * 0.75, Math.sin(a0) * 35, 1.1, Math.cos(a0) * 35, 0, 1.35, { visualOnly: true, isPiercing: isCombo, gravity: 2.8, tipHex: isCombo ? 16498468 : 3462041, fletchHex: 3462041, scale: isCombo ? 1.12 : 1 });
+            if (weapId === "bow") {
+              kh(rx + Math.sin(a0) * 0.75, ry + 1.24, rz + Math.cos(a0) * 0.75, Math.sin(a0) * 35, 1.1, Math.cos(a0) * 35, 0, 1.35, { visualOnly: true, isPiercing: isCombo, gravity: 2.8, tipHex: isCombo ? 16498468 : 3462041, fletchHex: 3462041, scale: isCombo ? 1.12 : 1 });
+            } else if (weapId === "trident") {
+              _spawnTridentProj(rx + Math.sin(a0) * 0.85, ry + 1.2, rz + Math.cos(a0) * 0.85, Math.sin(a0) * 32, 0, Math.cos(a0) * 32, 0, 0.82, { visualOnly: true, scale: isCombo ? 1.14 : 0.98, burstOnHit: isCombo });
+            } else {
+              Cn(rx + Math.sin(a0) * 0.85, ry + 1.16, rz + Math.cos(a0) * 0.85, Math.sin(a0) * 26, 0, Math.cos(a0) * 26, isCombo ? 16498468 : 3462041, 0, 0.76, false, weapId === "sword" ? 2.15 : 1.28, false, false, { visualOnly: true, isPiercing: true, scaleY: weapId === "sword" ? 0.3 : 1.28, scaleZ: weapId === "sword" ? 1.95 : 1.28 });
+            }
           }
         } else if (charId === "paladin") {
           audible && (Be.playHammerSlam(), Be.playSkyJudgement());
@@ -2689,14 +2901,20 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
         triggerRemotePulse(charData.accentHex, 0.56, 1.15);
         _spawnArcaneBurstTrails(rx, ry + 1.25, rz, charId === "mage" ? 0xe11d48 : charId === "acrobat" || charId === "aquos" ? 0x06b6d4 : charId === "dragon_tamer" ? 0xf97316 : 0xfbbf24, mobileTrim ? 4 : 6, 3.4, 2.0);
         if (charId === "ranger") {
-          audible && (Be.playTigerRoar(), Be.playBowShoot(true));
+          audible && (Be.playTigerRoar(), weapId === "bow" ? Be.playBowShoot(true) : Be.playSwordWave(true));
           let px = rx + dx * 2.2, pz = rz + dz * 2.2;
           ka(px, pz, 5.4, 16498468, 0.48);
           wt(px, Vt(px, pz) + 1.0, pz, "#fbbf24", 12);
-          let arrCnt = mobileTrim ? 8 : 12;
+          let arrCnt = mobileTrim ? 6 : 10;
           for (let k = 0; k < arrCnt; k++) {
             let a0 = (k / arrCnt) * Math.PI * 2 + aimYaw;
-            kh(rx + Math.sin(a0) * 0.9, ry + 1.25, rz + Math.cos(a0) * 0.9, Math.sin(a0) * 36, 1.4, Math.cos(a0) * 36, 0, 1.38, { visualOnly: true, isPiercing: true, gravity: 2.6, tipHex: 16498468, fletchHex: 1096065, scale: 1.18 });
+            if (weapId === "bow") {
+              kh(rx + Math.sin(a0) * 0.9, ry + 1.25, rz + Math.cos(a0) * 0.9, Math.sin(a0) * 36, 1.4, Math.cos(a0) * 36, 0, 1.38, { visualOnly: true, isPiercing: true, gravity: 2.6, tipHex: 16498468, fletchHex: 1096065, scale: 1.18 });
+            } else if (weapId === "trident") {
+              _spawnTridentProj(rx + Math.sin(a0) * 0.95, ry + 1.24, rz + Math.cos(a0) * 0.95, Math.sin(a0) * 32, 0, Math.cos(a0) * 32, 0, 0.88, { visualOnly: true, scale: 1.18, burstOnHit: true });
+            } else {
+              Cn(rx + Math.sin(a0) * 0.9, ry + 1.2, rz + Math.cos(a0) * 0.9, Math.sin(a0) * 28, 0, Math.cos(a0) * 28, k % 2 === 0 ? 16498468 : 3462041, 0, 0.82, false, weapId === "sword" ? 2.2 : 1.32, false, false, { visualOnly: true, isPiercing: true, scaleY: weapId === "sword" ? 0.3 : 1.32, scaleZ: weapId === "sword" ? 2.0 : 1.32 });
+            }
           }
         } else if (charId === "paladin") {
           audible && (Be.playGolemSummon(), Be.playHammerSlam(), Be.playSkyJudgement());
@@ -2713,7 +2931,7 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
           audible && (Be.playBatScreech(), Be.playDarkCurse());
           rp.remoteWitchFlightTimer = Math.max(6, Math.min(11, Number(intent.duration) || 9));
           if (rp.hero && rp.hero.witchWingsGroup) rp.hero.witchWingsGroup.visible = true;
-          let vx = rx + dx * 5.0, vz = rz + dz * 5.0;
+          let vx = typeof intent.targetX === "number" ? intent.targetX : (rx + dx * 5.0), vz = typeof intent.targetZ === "number" ? intent.targetZ : (rz + dz * 5.0);
           ka(vx, vz, 6.2, 14753096, 0.54);
           wt(vx, Vt(vx, vz) + 1.3, vz, "#e11d48", 12);
           let pCount = mobileTrim ? 2 : 3;
@@ -2725,17 +2943,19 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
           if (intent.vaelUltiMode === "dragon") {
             audible && (Be.playDragonRoar(), Be.playDragonBreath());
             rp.remoteDragonFlightTimer = Math.max(5, Math.min(10, Number(intent.duration) || 7));
+            rp.remoteDragonBreathTimer = 0.68;
+            rp.remoteDragonPitch = typeof intent.dragonPitch === "number" ? intent.dragonPitch : 0.14;
             ka(rx, rz, 6.4, 16347926, 0.5);
-            let ox = rx + dx * 1.9, oy = ry + 1.4, oz = rz + dz * 1.9;
+            let ox = rx + dx * 2.0, oy = ry + 1.35, oz = rz + dz * 2.0;
             wt(ox, oy, oz, "#f97316", 12);
-            let fan = mobileTrim ? [-0.25, 0, 0.25] : [-0.3, -0.15, 0, 0.15, 0.3];
+            let fan = mobileTrim ? [-0.25, 0, 0.25] : [-0.28, -0.14, 0, 0.14, 0.28];
             for (let i = 0; i < fan.length; i++) {
               let a0 = aimYaw + fan[i];
-              Cn(ox, oy, oz, Math.sin(a0) * 26.5, -3.4, Math.cos(a0) * 26.5, i % 2 === 0 ? 16347926 : 16707722, 0, 1.12, false, 1.52, false, false, { visualOnly: true });
+              Cn(ox, oy, oz, Math.sin(a0) * 27, -3.4, Math.cos(a0) * 27, i % 2 === 0 ? 16347926 : 16707722, 0, 1.12, false, 1.52, false, false, { visualOnly: true, aoeBlastRadius: 2.0, aoeBlastColor: 16347926 });
             }
           } else {
             audible && Be.playFireTornado();
-            let tx = rx + dx * 5.8, tz = rz + dz * 5.8;
+            let tx = typeof intent.targetX === "number" ? intent.targetX : (rx + dx * 5.8), tz = typeof intent.targetZ === "number" ? intent.targetZ : (rz + dz * 5.8);
             ka(tx, tz, 6.6, 16347926, 0.56);
             ka(tx, tz, 4.2, 16707722, 0.44);
             wt(tx, Vt(tx, tz) + 1.5, tz, "#f97316", 14);
@@ -2812,11 +3032,21 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
             wt(tx, ty, tz, "#2dd4bf", 8);
             audible && Be.playSharkBite();
           }
+        } else if (intent.phase === "telegraph") {
+          rp.petTelegraphTimer = 0.3;
+          let pCol = typeof intent.colorHex === "number" ? intent.colorHex
+            : pId === "baby_dragon" ? 0xf97316
+              : pId === "shadow_bat" ? 16007006
+                : pId === "frost_owl" ? 3718648
+                  : pId === "emerald_wisp" ? 3462041 : 16347926;
+          ka(px, pz, 1.45, pCol, 0.28);
         } else if (intent.isHeal) {
+          rp.petTelegraphTimer = 0;
           ka(rx, rz, 2.8, 3462041, 0.36);
           wt(rx, ry + 1.2, rz, "#34d399", 8);
           audible && Be.playPetCast();
         } else {
+          rp.petTelegraphTimer = 0;
           let tx = typeof intent.targetX === "number" ? intent.targetX : (px + dx * 12);
           let ty = typeof intent.targetY === "number" ? intent.targetY : (ry + 1.2);
           let tz = typeof intent.targetZ === "number" ? intent.targetZ : (pz + dz * 12);
@@ -3317,7 +3547,7 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
       destroyedObstacles: Ft,
       springArmState: _camSpringArm
     };
-    let Rd = 0, B1 = false, $S = 0, ew = 0, h0 = 0, tw = 0, U1 = 1 / 60, aw = new fm(), _frameIdx = 0, _simTick = 0, _lastMenuRender = 0, _lastRenderTime = 0, _tabHidden = typeof document < "u" && document.hidden, _AaPool = /* @__PURE__ */ new Set(), _YnPool = /* @__PURE__ */ new Map(), _QnPool = /* @__PURE__ */ new Set(), _dnPool = /* @__PURE__ */ new Set(), _meleeSlots = [], _ringSlots = [], _minionSlots = [], _emptyPopups = Object.freeze([]), _compactEnemyPool = [], _compactEnemyOut = [], _remoteSummonPool = { g: [], t: [], u: [] }, _remoteSummonFactories = { g: LL, t: IL, u: HL }, _localSummonPool = Array.from({ length: 6 }, () => ({ k: "u", x: 0, y: 0, z: 0, yaw: 0, s: 1 })), _localSummonsOut = [], _moveSyncPayload = { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, shieldActive: false, shieldHp: 0, shieldMaxHp: 0, shieldSec: 0, fortifyActive: false, flying: false, flightKind: "none", attacking: false, summons: _localSummonsOut }, _coopAlivePlayers = Array.from({ length: 4 }, () => ({ id: "", x: 0, y: 0, z: 0, isLocal: false })), _coopAliveCount = 0, _targetOut = { targetX: 0, targetY: 0, targetZ: 0, targetDist: 0, targetKind: "player", targetIndex: -1, targetPlayerId: "", isLocalPlayer: true }, _suspendLoop = () => {
+    let Rd = 0, B1 = false, $S = 0, ew = 0, h0 = 0, tw = 0, U1 = 1 / 60, aw = new fm(), _frameIdx = 0, _simTick = 0, _lastMenuRender = 0, _lastRenderTime = 0, _tabHidden = typeof document < "u" && document.hidden, _AaPool = /* @__PURE__ */ new Set(), _YnPool = /* @__PURE__ */ new Map(), _QnPool = /* @__PURE__ */ new Set(), _dnPool = /* @__PURE__ */ new Set(), _meleeSlots = [], _ringSlots = [], _minionSlots = [], _emptyPopups = Object.freeze([]), _compactEnemyPool = [], _compactEnemyOut = [], _remoteSummonPool = { g: [], t: [], u: [], f: [], v: [], b: [] }, _remoteSummonFactories = { g: LL, t: IL, u: HL, f: createFireTornadoVisual, v: createAbyssVortexVisual, b: kL }, _reviveCirclePool = [], _localSummonPool = Array.from({ length: 10 }, () => ({ k: "u", x: 0, y: 0, z: 0, yaw: 0, s: 1 })), _localSummonsOut = [], _moveSyncPayload = { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, shieldActive: false, shieldHp: 0, shieldMaxHp: 0, shieldSec: 0, fortifyActive: false, flying: false, flightKind: "none", dragonPitch: 0, dragonBreathing: false, attacking: false, summons: _localSummonsOut }, _coopAlivePlayers = Array.from({ length: 4 }, () => ({ id: "", x: 0, y: 0, z: 0, isLocal: false })), _coopAliveCount = 0, _targetOut = { targetX: 0, targetY: 0, targetZ: 0, targetDist: 0, targetKind: "player", targetIndex: -1, targetPlayerId: "", isLocalPlayer: true }, _suspendLoop = () => {
       _tabHidden = true;
       if (Rd) {
         cancelAnimationFrame(Rd);
@@ -3431,7 +3661,7 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
       } else if (!_e) {
         bladeTempestTimer = 0;
       }
-      if (At.size > 0 && _e) {
+      if (At.size > 0 && we === "playing" && !gt) {
         let mobileTrim = It || nt.current === "low";
         At.forEach((rp) => {
           if (rp.remoteHammerQuakeTimer > 0) {
@@ -3602,17 +3832,39 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
       js = _pmCtx.dashTimer;
       let ye = _pmRes.inputMag, Xe = _pmRes.appliedSpeed, ua = _pmRes.groundHeight, ya = _pmRes.isDragonFlight, Oa = _pmRes.isTornadoFlight;
       if (y.root.position.set(le, _t, ce), y.root.rotation.y = Jt, y.bodyGroup.visible = Zi > 0 ? Math.floor(Zi * 16) % 2 === 0 : true, y.witchWingsGroup.visible = Oa, ya) {
-        ve.root.visible = true, ve.root.position.set(le, _t - 0.52, ce), ve.root.rotation.y = Jt;
-        let r = Xe > 1.5 ? 12 : 8.5, G = Xe > 1.5 ? 0.65 : 0.48, J = Math.sin(oe * r) * G;
-        if (ve.leftWingPivot.rotation.z = J, ve.rightWingPivot.rotation.z = -J, ve.bodyGroup.rotation.x = St.damp(ve.bodyGroup.rotation.x, Xe > 1.5 ? 0.12 : -0.04, 8, v), ve.tailGroup.rotation.y = Math.sin(oe * 4.8) * 0.24, ve.tailGroup.rotation.x = Math.cos(oe * 3.6) * 0.1, ve.jawPivot.rotation.x = sl > 0 ? 0.52 : 0.08 + Math.sin(oe * 3) * 0.04, ve.emberLight.intensity = sl > 0 ? 3.5 : 2.2, sl > 0) {
+        ve.root.visible = true, ve.root.position.set(le, _t - 0.46, ce), ve.root.rotation.y = Jt;
+        let r = Xe > 1.5 ? 11.5 : 8.2, G = Xe > 1.5 ? 0.56 : 0.42, J = Math.sin(oe * r) * G;
+        ve.leftWingPivot.rotation.z = J;
+        ve.rightWingPivot.rotation.z = -J;
+        ve.bodyGroup.rotation.x = St.damp(ve.bodyGroup.rotation.x, Xe > 1.5 ? 0.1 : -0.04, 8, v);
+        ve.tailGroup.rotation.y = Math.sin(oe * 4.8) * 0.24;
+        ve.tailGroup.rotation.x = Math.cos(oe * 3.6) * 0.1;
+        let tgtNeckPitch = (sl > 0 ? dragonAimPitch * 0.42 : 0) + Math.sin(oe * 3.8) * 0.04;
+        let tgtHeadPitch = sl > 0 ? dragonAimPitch * 0.58 : 0;
+        if (ve.neckGroup) ve.neckGroup.rotation.x = St.damp(ve.neckGroup.rotation.x, tgtNeckPitch, 14, v);
+        if (ve.headGroup) ve.headGroup.rotation.x = St.damp(ve.headGroup.rotation.x, tgtHeadPitch, 14, v);
+        ve.jawPivot.rotation.x = sl > 0 ? 0.54 : 0.08 + Math.sin(oe * 3) * 0.04;
+        ve.emberLight.intensity = sl > 0 ? 3.5 : 2.1;
+        if (sl > 0) {
+          let brRatio = Math.min(1, sl / Math.max(0.15, dragonBreathMaxDur));
           ve.breathConeMesh.visible = true;
-          let Q = 0.85 + Math.sin(oe * 38) * 0.18;
-          ve.breathConeMesh.scale.set(Q, Q * 1.1, Q), ve.breathConeMat.opacity = Math.min(0.85, sl / 0.36 * 0.82);
-        } else ve.breathConeMesh.visible = false;
+          let Q = 0.84 + Math.sin(oe * 38) * 0.16;
+          ve.breathConeMesh.scale.set(Q, Q * 1.08, Q);
+          ve.breathConeMat.opacity = Math.min(0.84, brRatio * 0.84);
+          if (ve.jawEmberMesh) {
+            ve.jawEmberMesh.visible = true;
+            ve.jawEmberMesh.scale.setScalar(0.9 + Math.sin(oe * 32) * 0.22);
+            if (ve.jawEmberMat) ve.jawEmberMat.opacity = Math.min(0.92, brRatio * 0.92);
+          }
+        } else {
+          ve.breathConeMesh.visible = false;
+          if (ve.jawEmberMesh) ve.jawEmberMesh.visible = false;
+        }
         Ah += v, Ah >= 0.72 && (Ah = 0, Be.playDragonWing());
       } else {
         ve.root.visible = false;
         ve.breathConeMesh.visible = false;
+        if (ve.jawEmberMesh) ve.jawEmberMesh.visible = false;
       }
       _animCfg.elapsed = oe;
       _animCfg.speed = Xe;
@@ -3905,73 +4157,154 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
         }
       } else {
         if (!re.root.visible) re.root.visible = true;
-        if (sharkPhase !== "follow") resetSharkPetState(false);
-        let Va = So > 0 ? Math.sin(So / 0.42 * Math.PI) * 0.85 : 0, Ra = Math.cos(Jt), Rn = -Math.sin(Jt), dn = -Math.sin(Jt), Ct = -Math.cos(Jt), ct = le - Ra * 1.15 + dn * (0.65 - Va), on = ce - Rn * 1.15 + Ct * (0.65 - Va), Qa = _t + 1.55 + Math.sin(oe * 3.6) * 0.14 + (So > 0 ? 0.22 : 0);
-        $o = St.damp($o, ct, 8.5, v), es = St.damp(es, on, 8.5, v), Mr = St.damp(Mr, Qa, 8.5, v), re.root.position.set($o, Mr, es), re.root.rotation.y += hh(re.root.rotation.y, Jt) * (1 - Math.exp(-8 * v)), re.bodyGroup.rotation.x = St.damp(re.bodyGroup.rotation.x, So > 0 ? 0.36 : 0, 14, v);
-        let yi = So > 0 ? 18 : 10.5, lo = Math.sin(oe * yi) * (So > 0 ? 0.62 : 0.38);
+        if (sharkPhase !== "follow") resetAllPetAndCompanionStates(false, false);
+        if (!_e && petPhase !== "follow") {
+          petPhase = "follow";
+          petTelegraphTimer = 0;
+          petPendingTargetEnemy = null;
+          petPendingTargetMinion = null;
+          petPendingTargetDuelId = null;
+          if (re.petTelegraphRing) re.petTelegraphRing.visible = false;
+        }
+        let _petColHex = Se.current === "baby_dragon" ? 0xf97316 : Se.current === "shadow_bat" ? 16007006 : Se.current === "frost_owl" ? 3718648 : Se.current === "emerald_wisp" ? 3462041 : 16347926;
+        let isTel = petPhase === "telegraph";
+        let Va = So > 0 ? Math.sin(So / 0.42 * Math.PI) * 0.85 : isTel ? -0.26 * Math.sin((1 - petTelegraphTimer / Math.max(0.05, petTelegraphDur)) * Math.PI) : 0;
+        let Ra = Math.cos(Jt), Rn = -Math.sin(Jt), dn = -Math.sin(Jt), Ct = -Math.cos(Jt), ct = le - Ra * 1.15 + dn * (0.65 - Va), on = ce - Rn * 1.15 + Ct * (0.65 - Va), Qa = _t + 1.55 + Math.sin(oe * 3.6) * 0.14 + (So > 0 ? 0.22 : isTel ? 0.16 : 0);
+        $o = St.damp($o, ct, 8.5, v), es = St.damp(es, on, 8.5, v), Mr = St.damp(Mr, Qa, 8.5, v), re.root.position.set($o, Mr, es);
+        let desiredPetYaw = isTel && !petPendingIsHeal ? Math.atan2(petPendingX - $o, petPendingZ - es) : Jt;
+        re.root.rotation.y += hh(re.root.rotation.y, desiredPetYaw) * (1 - Math.exp(-(isTel ? 16 : 8) * v));
+        re.bodyGroup.rotation.x = St.damp(re.bodyGroup.rotation.x, So > 0 ? 0.36 : isTel ? -0.18 : 0, 14, v);
+        let yi = So > 0 || isTel ? 18 : 10.5, lo = Math.sin(oe * yi) * (So > 0 ? 0.62 : isTel ? 0.5 : 0.38);
         re.leftWingPivot.rotation.z = lo, re.rightWingPivot.rotation.z = -lo;
-        let ar = Math.sin(oe * (So > 0 ? 20 : 12.5)) * (So > 0 ? 0.72 : 0.52);
+        let ar = Math.sin(oe * (So > 0 || isTel ? 20 : 12.5)) * (So > 0 ? 0.72 : 0.52);
         if (re.dragonLeftWingPivot && re.dragonRightWingPivot) {
-          let dr = Math.sin(oe * (So > 0 ? 17 : 10.5)) * (So > 0 ? 0.7 : 0.44);
+          let dr = Math.sin(oe * (So > 0 || isTel ? 17 : 10.5)) * (So > 0 ? 0.7 : 0.44);
           re.dragonLeftWingPivot.rotation.z = dr, re.dragonRightWingPivot.rotation.z = -dr;
         }
-        if (re.batLeftWingPivot.rotation.z = ar, re.batRightWingPivot.rotation.z = -ar, re.haloRing.rotation.z += v * (So > 0 ? 5.5 : 2.2), _e && (ec = Math.max(0, ec - v), ec <= 0)) {
-          let _duelNow = _isDuelOnline();
-          let r = null, G = _duelNow ? 26 : 17.5;
-          let _snapPs = _duelNow ? Wt.current?.players : null;
-          if (he.forEach((J) => {
-            if (J.defeated) return;
-            let Q = Math.hypot(J.root.position.x - $o, J.root.position.z - es);
-            Q < G && (G = Q, r = { x: J.root.position.x, y: J.root.position.y + 1.2, z: J.root.position.z });
-          }), Tt.forEach((J) => {
-            if (!J.active) return;
-            let Q = Math.hypot(J.root.position.x - $o, J.root.position.z - es);
-            Q < G && (G = Q, r = { x: J.root.position.x, y: J.root.position.y + 0.85, z: J.root.position.z });
-          }), _duelNow && At.forEach((rp) => {
-            if (Array.isArray(_snapPs)) {
-              let sp0 = _snapPs.find((p0) => p0.id === rp.id);
-              if (sp0 && (sp0.downed || sp0.hp <= 0 || !sp0.connected)) return;
+        re.batLeftWingPivot.rotation.z = ar, re.batRightWingPivot.rotation.z = -ar, re.haloRing.rotation.z += v * (So > 0 ? 5.5 : isTel ? 4.8 : 2.2);
+        if (isTel) {
+          petTelegraphTimer = Math.max(0, petTelegraphTimer - v);
+          if (re.petTelegraphRing) {
+            re.petTelegraphRing.visible = true;
+            re.petTelegraphRing.rotation.z += v * 5.2;
+            re.petTelegraphRing.scale.setScalar(1 + Math.sin(oe * 24) * 0.16);
+          }
+          let validNow = false;
+          if (petPendingIsHeal) {
+            validNow = true;
+          } else if (petPendingTargetEnemy && !petPendingTargetEnemy.defeated) {
+            validNow = true;
+            petPendingX = petPendingTargetEnemy.root.position.x;
+            petPendingY = petPendingTargetEnemy.root.position.y + (petPendingTargetEnemy.isBoss ? 1.45 : 1.15);
+            petPendingZ = petPendingTargetEnemy.root.position.z;
+          } else if (petPendingTargetMinion && petPendingTargetMinion.active) {
+            validNow = true;
+            petPendingX = petPendingTargetMinion.root.position.x;
+            petPendingY = petPendingTargetMinion.root.position.y + 0.85;
+            petPendingZ = petPendingTargetMinion.root.position.z;
+          } else if (petPendingTargetDuelId && _isDuelOnline()) {
+            let dp = At.get(petPendingTargetDuelId);
+            if (dp) {
+              validNow = true;
+              petPendingX = dp.root.position.x;
+              petPendingY = dp.root.position.y + 1.25;
+              petPendingZ = dp.root.position.z;
             }
-            let Q = Math.hypot(rp.root.position.x - $o, rp.root.position.z - es);
-            Q < G && (G = Q, r = { x: rp.root.position.x, y: rp.root.position.y + 1.25, z: rp.root.position.z });
-          }), Se.current === "emerald_wisp") {
-            let J = as > 0 || Bo > 0 || ns > 0 || so > 0;
-            if (Ge.current || J) ec = De.cooldown, So = 0.42, Be.playPetCast(), as = 0, Bo = 0, ns = 0, so = 0, y.rootTrapGroup.visible = false, un = Math.min(As, un + De.manaOnCast), ka(le, ce, 2.8, 3462041), wt(le, _t + 1.2, ce, "#34d399"), at.current.onHealPickup(De.healAmount), at.current.onEventMessage(J ? `Roh Zamrud memulihkan +${De.healAmount} HP, +${De.manaOnCast} Mana & memurnikan kutukan!` : `Roh Zamrud memulihkan +${De.healAmount} HP & +${De.manaOnCast} Mana!`), _emitCoopAction({ kind: "pet_attack", petId: "emerald_wisp", x: _r2($o), y: _r2(Mr), z: _r2(es), isHeal: true });
-            else if (r && G < (_duelNow ? 22 : 14)) {
-              let Q = r;
+          }
+          if (!validNow) {
+            petPhase = "follow";
+            petTelegraphTimer = 0;
+            petPendingTargetEnemy = null;
+            petPendingTargetMinion = null;
+            petPendingTargetDuelId = null;
+            if (re.petTelegraphRing) re.petTelegraphRing.visible = false;
+          } else if (petTelegraphTimer <= 0) {
+            petPhase = "follow";
+            if (re.petTelegraphRing) re.petTelegraphRing.visible = false;
+            if (Se.current === "emerald_wisp" && petPendingIsHeal) {
+              let hasDebuff = as > 0 || Bo > 0 || ns > 0 || so > 0;
+              ec = De.cooldown, So = 0.42, Be.playPetCast(), as = 0, Bo = 0, ns = 0, so = 0, y.rootTrapGroup.visible = false, un = Math.min(As, un + De.manaOnCast), ka(le, ce, 2.8, 3462041), wt(le, _t + 1.2, ce, "#34d399"), at.current.onHealPickup(De.healAmount), at.current.onEventMessage(hasDebuff ? `Roh Zamrud memulihkan +${De.healAmount} HP, +${De.manaOnCast} Mana & memurnikan kutukan!` : `Roh Zamrud memulihkan +${De.healAmount} HP & +${De.manaOnCast} Mana!`), _emitCoopAction({ kind: "pet_attack", petId: "emerald_wisp", phase: "cast", x: _r2($o), y: _r2(Mr), z: _r2(es), isHeal: true });
+            } else if (Se.current === "emerald_wisp") {
               ec = Math.max(1.8, 3.4 * (De.cooldown / bt.cooldown)), So = 0.42, Be.playPetCast();
-              let B = Q.x - $o, ge = Q.y - Mr, D = Q.z - es, F = Math.max(0.01, Math.hypot(B, ge, D)), it = 23;
+              let B = petPendingX - $o, ge = petPendingY - Mr, D = petPendingZ - es, F = Math.max(0.01, Math.hypot(B, ge, D)), it = 23;
               Cn($o, Mr, es, B / F * it, ge / F * it, D / F * it, 3462041, De.baseBoltDamage, 1.12, false, 0.95, false, true, { grantUlti: false, manaOnHit: 5, sourceSkill: "pet_attack" });
-              _emitCoopAction({ kind: "pet_attack", petId: "emerald_wisp", x: _r2($o), y: _r2(Mr), z: _r2(es), targetX: _r2(Q.x), targetY: _r2(Q.y), targetZ: _r2(Q.z), boltCount: 1, colorHex: 3462041, isHeal: false });
-            }
-          } else if (r) {
-            let J = r;
-            ec = De.cooldown, So = 0.42, l0 += 1;
-            let Q = J.x - $o, B = J.y - Mr, ge = J.z - es, D = Math.atan2(Q, ge), F = Math.max(0.05, Math.hypot(Q, ge)), it = Math.max(0.01, Math.hypot(Q, B, ge)), dt = De.multiBoltCount === 3 ? [-0.17, 0, 0.17] : De.multiBoltCount === 2 ? [-0.09, 0.09] : [0];
-            if (Se.current === "shadow_bat") {
-              Be.playPetSonicDrain(), ka($o, es, 2.2, 16007006), wt($o, Mr, es, "#f43f5e");
-              let Oe = 24, Qe = l0 % 3 === 0;
-              dt.forEach((Ke) => {
-                let Rt = D + Ke, $t = F / it;
-                Cn($o, Mr, es, Math.sin(Rt) * $t * Oe, B / it * Oe, Math.cos(Rt) * $t * Oe, 16007006, De.baseBoltDamage, 1.25, false, 0.92 + De.damageBonus * 0.05, false, Qe, { grantUlti: false, sourceSkill: "pet_attack", homingTarget: "enemy", homingTimer: 1.2, vampiricHeal: De.vampiricHealPerHit, manaOnHit: De.manaOnCast, aoeBlastRadius: De.aoeRadius, aoeBlastColor: 16007006 });
-              });
-              _emitCoopAction({ kind: "pet_attack", petId: "shadow_bat", x: _r2($o), y: _r2(Mr), z: _r2(es), targetX: _r2(J.x), targetY: _r2(J.y), targetZ: _r2(J.z), boltCount: dt.length, colorHex: 16007006, aoeRadius: _r2(De.aoeRadius || 0), isHeal: false });
-            } else if (Se.current === "baby_dragon") {
-              Be.playDragonBreath(), ka($o, es, 2.1, 0xf97316, 0.28), wt($o, Mr, es, "#f97316");
-              let Oe = 25, Qe = l0 % 3 === 0, _drgAoe = De.aoeRadius || 2.8;
-              dt.forEach((Ke) => {
-                let Rt = D + Ke, $t = F / it;
-                Cn($o, Mr, es, Math.sin(Rt) * $t * Oe, B / it * Oe, Math.cos(Rt) * $t * Oe, 0xf97316, De.baseBoltDamage, 1.25, false, 1.02 + De.damageBonus * 0.05, false, Qe, { grantUlti: false, sourceSkill: "pet_attack", homingTarget: "enemy", homingTimer: 1.15, manaOnHit: De.manaOnCast, aoeBlastRadius: _drgAoe, aoeBlastColor: 0xf97316 });
-              });
-              _emitCoopAction({ kind: "pet_attack", petId: "baby_dragon", x: _r2($o), y: _r2(Mr), z: _r2(es), targetX: _r2(J.x), targetY: _r2(J.y), targetZ: _r2(J.z), boltCount: dt.length, colorHex: 0xf97316, aoeRadius: _r2(_drgAoe), isHeal: false });
+              _emitCoopAction({ kind: "pet_attack", petId: "emerald_wisp", phase: "cast", x: _r2($o), y: _r2(Mr), z: _r2(es), targetX: _r2(petPendingX), targetY: _r2(petPendingY), targetZ: _r2(petPendingZ), boltCount: 1, colorHex: 3462041, isHeal: false });
             } else {
-              Be.playPetCast();
-              let Oe = Se.current === "frost_owl", Qe = Oe && l0 % 3 === 0, Ke = Oe ? 24 : 22, _pCol = Oe ? 3718648 : 16347926;
-              dt.forEach((Rt) => {
-                let $t = D + Rt, wa = F / it;
-                Cn($o, Mr, es, Math.sin($t) * wa * Ke, B / it * Ke, Math.cos($t) * wa * Ke, _pCol, De.baseBoltDamage, 1.15, false, 0.88 + De.damageBonus * 0.06, Oe, Qe, Oe ? { grantUlti: false, sourceSkill: "pet_attack" } : { grantUlti: false, sourceSkill: "pet_attack", aoeBlastRadius: De.aoeRadius, aoeBlastColor: 16347926 });
+              ec = De.cooldown, So = 0.42, l0 += 1;
+              let Q = petPendingX - $o, B = petPendingY - Mr, ge = petPendingZ - es, D = Math.atan2(Q, ge), F = Math.max(0.05, Math.hypot(Q, ge)), it = Math.max(0.01, Math.hypot(Q, B, ge)), dt = De.multiBoltCount === 3 ? [-0.17, 0, 0.17] : De.multiBoltCount === 2 ? [-0.09, 0.09] : [0];
+              if (Se.current === "shadow_bat") {
+                Be.playPetSonicDrain(), ka($o, es, 2.2, 16007006), wt($o, Mr, es, "#f43f5e");
+                let Oe = 24, Qe = l0 % 3 === 0;
+                dt.forEach((Ke) => {
+                  let Rt = D + Ke, $t = F / it;
+                  Cn($o, Mr, es, Math.sin(Rt) * $t * Oe, B / it * Oe, Math.cos(Rt) * $t * Oe, 16007006, De.baseBoltDamage, 1.25, false, 0.92 + De.damageBonus * 0.05, false, Qe, { grantUlti: false, sourceSkill: "pet_attack", homingTarget: "enemy", homingTimer: 1.2, vampiricHeal: De.vampiricHealPerHit, manaOnHit: De.manaOnCast, aoeBlastRadius: De.aoeRadius, aoeBlastColor: 16007006 });
+                });
+                _emitCoopAction({ kind: "pet_attack", petId: "shadow_bat", phase: "cast", x: _r2($o), y: _r2(Mr), z: _r2(es), targetX: _r2(petPendingX), targetY: _r2(petPendingY), targetZ: _r2(petPendingZ), boltCount: dt.length, colorHex: 16007006, aoeRadius: _r2(De.aoeRadius || 0), isHeal: false });
+              } else if (Se.current === "baby_dragon") {
+                Be.playDragonBreath(), ka($o, es, 2.1, 0xf97316, 0.28), wt($o, Mr, es, "#f97316");
+                let Oe = 25, Qe = l0 % 3 === 0, _drgAoe = De.aoeRadius || 2.8;
+                dt.forEach((Ke) => {
+                  let Rt = D + Ke, $t = F / it;
+                  Cn($o, Mr, es, Math.sin(Rt) * $t * Oe, B / it * Oe, Math.cos(Rt) * $t * Oe, 0xf97316, De.baseBoltDamage, 1.25, false, 1.02 + De.damageBonus * 0.05, false, Qe, { grantUlti: false, sourceSkill: "pet_attack", homingTarget: "enemy", homingTimer: 1.15, manaOnHit: De.manaOnCast, aoeBlastRadius: _drgAoe, aoeBlastColor: 0xf97316 });
+                });
+                _emitCoopAction({ kind: "pet_attack", petId: "baby_dragon", phase: "cast", x: _r2($o), y: _r2(Mr), z: _r2(es), targetX: _r2(petPendingX), targetY: _r2(petPendingY), targetZ: _r2(petPendingZ), boltCount: dt.length, colorHex: 0xf97316, aoeRadius: _r2(_drgAoe), isHeal: false });
+              } else {
+                Be.playPetCast();
+                let Oe = Se.current === "frost_owl", Qe = Oe && l0 % 3 === 0, Ke = Oe ? 24 : 22, _pCol = Oe ? 3718648 : 16347926;
+                dt.forEach((Rt) => {
+                  let $t = D + Rt, wa = F / it;
+                  Cn($o, Mr, es, Math.sin($t) * wa * Ke, B / it * Ke, Math.cos($t) * wa * Ke, _pCol, De.baseBoltDamage, 1.15, false, 0.88 + De.damageBonus * 0.06, Oe, Qe, Oe ? { grantUlti: false, sourceSkill: "pet_attack" } : { grantUlti: false, sourceSkill: "pet_attack", aoeBlastRadius: De.aoeRadius, aoeBlastColor: 16347926 });
+                });
+                _emitCoopAction({ kind: "pet_attack", petId: Se.current, phase: "cast", x: _r2($o), y: _r2(Mr), z: _r2(es), targetX: _r2(petPendingX), targetY: _r2(petPendingY), targetZ: _r2(petPendingZ), boltCount: dt.length, colorHex: _pCol, aoeRadius: _r2(Oe ? 0 : (De.aoeRadius || 0)), isHeal: false });
+              }
+            }
+            petPendingTargetEnemy = null;
+            petPendingTargetMinion = null;
+            petPendingTargetDuelId = null;
+          }
+        } else {
+          if (re.petTelegraphRing && re.petTelegraphRing.visible) re.petTelegraphRing.visible = false;
+          if (_e) {
+            ec = Math.max(0, ec - v);
+            if (ec <= 0) {
+              let _duelNow = _isDuelOnline();
+              let bestD = _duelNow ? 26 : 17.5, bE = null, bM = null, bDuel = null, bX = 0, bY = 0, bZ = 0;
+              let _snapPs = _duelNow ? Wt.current?.players : null;
+              he.forEach((J) => {
+                if (J.defeated) return;
+                let Q = Math.hypot(J.root.position.x - $o, J.root.position.z - es);
+                Q < bestD && (bestD = Q, bE = J, bM = null, bDuel = null, bX = J.root.position.x, bY = J.root.position.y + (J.isBoss ? 1.45 : 1.15), bZ = J.root.position.z);
               });
-              _emitCoopAction({ kind: "pet_attack", petId: Se.current, x: _r2($o), y: _r2(Mr), z: _r2(es), targetX: _r2(J.x), targetY: _r2(J.y), targetZ: _r2(J.z), boltCount: dt.length, colorHex: _pCol, aoeRadius: _r2(Oe ? 0 : (De.aoeRadius || 0)), isHeal: false });
+              Tt.forEach((J) => {
+                if (!J.active) return;
+                let Q = Math.hypot(J.root.position.x - $o, J.root.position.z - es);
+                Q < bestD && (bestD = Q, bE = null, bM = J, bDuel = null, bX = J.root.position.x, bY = J.root.position.y + 0.85, bZ = J.root.position.z);
+              });
+              _duelNow && At.forEach((rp) => {
+                if (Array.isArray(_snapPs)) {
+                  let sp0 = _snapPs.find((p0) => p0.id === rp.id);
+                  if (sp0 && (sp0.downed || sp0.hp <= 0 || !sp0.connected)) return;
+                }
+                let Q = Math.hypot(rp.root.position.x - $o, rp.root.position.z - es);
+                Q < bestD && (bestD = Q, bE = null, bM = null, bDuel = rp.id, bX = rp.root.position.x, bY = rp.root.position.y + 1.25, bZ = rp.root.position.z);
+              });
+              let wantWispHeal = Se.current === "emerald_wisp" && (Ge.current || as > 0 || Bo > 0 || ns > 0 || so > 0);
+              let canTarget = Boolean(bE || bM || bDuel) && (Se.current !== "emerald_wisp" || bestD < (_duelNow ? 22 : 14));
+              if (wantWispHeal || canTarget) {
+                petPhase = "telegraph";
+                petTelegraphTimer = 0.28;
+                petTelegraphDur = 0.28;
+                petPendingIsHeal = wantWispHeal;
+                petPendingTargetEnemy = wantWispHeal ? null : bE;
+                petPendingTargetMinion = wantWispHeal ? null : bM;
+                petPendingTargetDuelId = wantWispHeal ? null : bDuel;
+                petPendingX = wantWispHeal ? le : bX;
+                petPendingY = wantWispHeal ? _t + 1.2 : bY;
+                petPendingZ = wantWispHeal ? ce : bZ;
+                if (re.petTelegraphRing) re.petTelegraphRing.visible = true;
+                ka($o, es, 1.45, _petColHex, 0.28);
+                _emitCoopAction({ kind: "pet_attack", petId: Se.current, phase: "telegraph", x: _r2($o), y: _r2(Mr), z: _r2(es), targetX: _r2(petPendingX), targetY: _r2(petPendingY), targetZ: _r2(petPendingZ), colorHex: _petColHex, isHeal: wantWispHeal });
+              }
             }
           }
         }
@@ -4535,7 +4868,8 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
         y.pulseRing.scale.setScalar(1 + r * 10.5), y.pulseMaterial.opacity = (1 - r) * 0.85, Js === 0 && (y.pulseRing.visible = false);
       }
       _coopAliveCount = 0;
-      if (_e && rt.current === "online" && coopMatchModeRef.current === "coop3") {
+      let _isOnlineCoopPlaying = we === "playing" && !gt && rt.current === "online" && coopMatchModeRef.current === "coop3";
+      if (_isOnlineCoopPlaying) {
         let _locId0 = Qt.current || "local";
         if (!qt.current) {
           let _sl0 = _coopAlivePlayers[_coopAliveCount++];
@@ -4554,13 +4888,15 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
             _sl1.id = sp.id, _sl1.x = rx0, _sl1.y = ry0, _sl1.z = rz0, _sl1.isLocal = false;
           }
         }
-        if (_coopAliveCount === 0) {
-          let _slFallback = _coopAlivePlayers[_coopAliveCount++];
-          _slFallback.id = _locId0, _slFallback.x = le, _slFallback.y = _t, _slFallback.z = ce, _slFallback.isLocal = true;
-        }
-      } else {
+      } else if (_e) {
         let _slSolo = _coopAlivePlayers[_coopAliveCount++];
         _slSolo.id = Qt.current || "local", _slSolo.x = le, _slSolo.y = _t, _slSolo.z = ce, _slSolo.isLocal = true;
+      }
+      // Keep enemy, boss, and minion AI fully active whenever at least one Co-op teammate is alive (even if Host is downed!)
+      let _aiActive = _e || (_isOnlineCoopPlaying && _coopAliveCount > 0);
+      if (_coopAliveCount === 0) {
+        let _slFallback = _coopAlivePlayers[_coopAliveCount++];
+        _slFallback.id = Qt.current || "local", _slFallback.x = le, _slFallback.y = _t, _slFallback.z = ce, _slFallback.isLocal = true;
       }
       Jn.forEach((r) => {
         if (!r.active) return;
@@ -4586,15 +4922,12 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
               let it = 1 - Math.exp(-9.5 * v);
               r.vx += (wn.x - r.vx) * it, r.vy += (wn.y - r.vy) * it, r.vz += (wn.z - r.vz) * it;
             }
-          } else if (r.homingTarget === "player" && _e) {
-            let B = le, ge = _t + 1.15, D = ce, F = Math.hypot(le - r.mesh.position.x, ce - r.mesh.position.z);
-            if (_coopAliveCount > 1) {
-              F = 9999;
-              for (let pi0 = 0; pi0 < _coopAliveCount; pi0++) {
-                let cp0 = _coopAlivePlayers[pi0];
-                let pd0 = Math.hypot(cp0.x - r.mesh.position.x, cp0.z - r.mesh.position.z);
-                if (pd0 < F) { F = pd0; B = cp0.x; ge = cp0.y + 1.15; D = cp0.z; }
-              }
+          } else if (r.homingTarget === "player" && _aiActive) {
+            let B = _coopAlivePlayers[0].x, ge = _coopAlivePlayers[0].y + 1.15, D = _coopAlivePlayers[0].z, F = 9999;
+            for (let pi0 = 0; pi0 < _coopAliveCount; pi0++) {
+              let cp0 = _coopAlivePlayers[pi0];
+              let pd0 = Math.hypot(cp0.x - r.mesh.position.x, cp0.z - r.mesh.position.z);
+              if (pd0 < F) { F = pd0; B = cp0.x; ge = cp0.y + 1.15; D = cp0.z; }
             }
             if (Fa > 0 && xe.hp > 0) {
               let Oe = Math.hypot(xe.root.position.x - r.mesh.position.x, xe.root.position.z - r.mesh.position.z);
@@ -5196,7 +5529,8 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
         return bestSq;
       };
       let ll = (r, G, mob = null) => {
-        let Q = le, B = _t, ge = ce, D = Math.hypot(le - r, ce - G), F = 1e9, it = "player", dt = -1, tPid = Qt.current || "local", tIsLoc = true;
+        let _p0 = _coopAlivePlayers[0];
+        let Q = _p0.x, B = _p0.y, ge = _p0.z, D = Math.hypot(_p0.x - r, _p0.z - G), F = 1e9, it = "player", dt = -1, tPid = _p0.id || (Qt.current || "local"), tIsLoc = Boolean(_p0.isLocal);
         if (mob && _coopAliveCount > 1) {
           if (mob._aggroTimer > 0) {
             mob._aggroTimer = Math.max(0, mob._aggroTimer - v);
@@ -5259,7 +5593,7 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
         }
         return _targetOut.targetX = Q, _targetOut.targetY = B, _targetOut.targetZ = ge, _targetOut.targetDist = D, _targetOut.targetKind = it, _targetOut.targetIndex = dt, _targetOut.targetPlayerId = tPid, _targetOut.isLocalPlayer = tIsLoc, _targetOut;
       }, Aa = _AaPool, Yn = _YnPool, activeCasters = 0, maxCasters = fe.current >= 7 ? 2 : 1, ji = false;
-      if (Aa.clear(), Yn.clear(), _e) {
+      if (Aa.clear(), Yn.clear(), _aiActive) {
         let r = _meleeSlots, G = _ringSlots, chaseSq = Fe.sentinelChaseRange * Fe.sentinelChaseRange;
         r.length = 0, G.length = 0;
         for (let qi2 = 0; qi2 < he.length; qi2++) {
@@ -5387,7 +5721,7 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
         }
         if (r.defeated) {
           let _isFinalBossLv = fe.current === 10 || fe.current === 20 || fe.current === 30 || fe.current === 40 || fe.current === 50;
-          if (!r.isBoss || (_e && !Ue.current && !_isFinalBossLv)) {
+          if (!r.isBoss || (_aiActive && !Ue.current && !_isFinalBossLv)) {
             r.respawnTimer -= v;
             if (r.respawnTimer <= 0) {
               if (!r.isBoss && !r._isMissionElite) {
@@ -5505,7 +5839,7 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
           let fSc = St.clamp(1 - (r.flightY || 0) * 0.075, 0.45, 1.15);
           r.flightShadowMesh.scale.setScalar(fSc);
         }
-        if (r.canFly && _e && Rt < Fe.sentinelChaseRange + 16 && !r.pendingSkill && r.chargeTimer <= 0) {
+        if (r.canFly && _aiActive && Rt < Fe.sentinelChaseRange + 16 && !r.pendingSkill && r.chargeTimer <= 0) {
           let isIceDrg = r.bossVariant === "ice_wyrm";
           let drgColor = isIceDrg ? 0x38bdf8 : 0xf97316;
           if (r.flightState === "ground") {
@@ -5606,7 +5940,7 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
                 let wf = Math.sin(oe * 14) * 0.42;
                 r.wingLeftPivot.rotation.z = wf, r.wingRightPivot.rotation.z = -wf;
               }
-              if (!r._swoopHitDone && p > 0.35 && p < 0.75) {
+              if (_e && !r._swoopHitDone && p > 0.35 && p < 0.75) {
                 let pd = Math.hypot(le - D, ce - F);
                 if (pd < 3.8 && _t < Vt(D, F) + 3.2) {
                   r._swoopHitDone = true;
@@ -5644,7 +5978,7 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
             return;
           }
         }
-        if (r.pendingSkill && _e) {
+        if (r.pendingSkill && _aiActive) {
           r.castingTimer -= v;
           let Na = 1 - Math.max(0, r.castingTimer) / Math.max(0.1, r.castingDuration);
           let flashPulse = Math.sin(oe * 40) > 0;
@@ -5977,7 +6311,7 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
         let $t = r.isBoss && r.enraged ? 16007006 : r.baseVisorColor;
         // Hover animation, orbiting stone ring/shards & melee windup core telegraph
         let _meleeProg = r.pendingMelee ? 1 - Math.max(0, r.meleeWindupTimer) / Math.max(0.05, r.meleeWindupDuration || 0.3) : 0;
-        if (r.pendingMelee && _e) {
+        if (r.pendingMelee && _aiActive) {
           let mFlash = Math.sin(oe * 44) > 0;
           r.visorMat.color.setHex(mFlash ? 0xfffbeb : 0xfef08a);
           r.visorMat.emissive.setHex(mFlash ? 0xffffff : $t);
@@ -6024,7 +6358,7 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
         }
         r.tailPivot && (r.tailPivot.rotation.y = Math.sin(oe * 4.4 + r.patrolAngle) * 0.34), r.jawPivot && (r.jawPivot.rotation.x = 0.1 + Math.sin(oe * 4.2 + r.patrolAngle) * 0.08);
         let wa = false;
-        if (_e && Rt < (dt.targetKind === "core" ? 85 : Fe.sentinelChaseRange)) {
+        if (_aiActive && Rt < (dt.targetKind === "core" ? 85 : Fe.sentinelChaseRange)) {
           let Na = (Oe - D) / Math.max(0.01, Rt), Sa = (Ke - F) / Math.max(0.01, Rt), si = r.isBoss || _rIsRanged || Aa.has(r), An = r.isBoss || !ji && Sh <= 0 && (si || _rIsRanged);
           if (r.skillCooldown <= 0 && Rt < 19.5 && An) {
             if (r.skillCounter += 1, r.isBoss || (activeCasters += 1, ji = activeCasters >= maxCasters, Sh = fe.current >= 7 ? 0.72 : 1.05), r.archetype === "boss") {
@@ -6195,9 +6529,11 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
                   }
                 }
               } else if (dt.targetKind === "player") {
-                let _hMeleeD = Math.hypot(le - D, ce - F);
-                if (_hMeleeD < uo + 0.55 && _t < Vt(D, F) + 1.85) {
-                  lc((le - D) / Math.max(0.01, _hMeleeD), (ce - F) / Math.max(0.01, _hMeleeD), 1);
+                if (_e) {
+                  let _hMeleeD = Math.hypot(le - D, ce - F);
+                  if (_hMeleeD < uo + 0.55 && _t < Vt(D, F) + 1.85) {
+                    lc((le - D) / Math.max(0.01, _hMeleeD), (ce - F) / Math.max(0.01, _hMeleeD), 1);
+                  }
                 }
               } else if (Rt < uo + 0.55) {
                 To(dt.targetKind, 1, Na, Sa, dt.targetIndex);
@@ -6274,7 +6610,7 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
         !J.defeated && J._sepDirty && (J.root.position.y = Vt(J.root.position.x, J.root.position.z) + (J.flightY || 0), J._sepDirty = false);
       }
       let Qn = _QnPool;
-      if (Qn.clear(), _e) {
+      if (Qn.clear(), _aiActive) {
         let r = _minionSlots;
         r.length = 0;
         for (let mi0 = 0; mi0 < Tt.length; mi0++) {
@@ -6292,17 +6628,19 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
           return;
         }
         let G = r.root.position.x, J = r.root.position.z, Q = ll(G, J), B = Q.targetX - G, ge = Q.targetZ - J, D = Q.targetDist, F = B / Math.max(0.01, D), it = ge / Math.max(0.01, D), dt = -it * r.strafeDir, Oe = F * r.strafeDir, Qe = r.chillTimer > 0 ? 0.45 : 1;
-        if (_e) if (r.root.rotation.y = Math.atan2(B, ge), r.kind === "snake" || r.kind === "sprout_golem") {
+        if (_aiActive) if (r.root.rotation.y = Math.atan2(B, ge), r.kind === "snake" || r.kind === "sprout_golem") {
           let $t = r.kind === "snake" ? 5.6 : 4.1, wa = Qn.has(r), Kn = wa ? r.kind === "snake" ? 1.95 : 2.2 : 4.3;
           D > Kn + 0.3 ? (G += (F + dt * 0.28) * $t * Qe * v, J += (it + Oe * 0.28) * $t * Qe * v) : D < Kn - 0.35 ? (G += (-F * 0.7 + dt * 0.65) * $t * Qe * v, J += (-it * 0.7 + Oe * 0.65) * $t * Qe * v) : (G += dt * 1.45 * Qe * v, J += Oe * 1.45 * Qe * v);
           let Na = r.kind === "snake" ? 2.35 : 2.6;
           if (wa && D <= Na && r.attackCooldown <= 0) {
             r.attackCooldown = r.kind === "snake" ? 1.45 : 1.75;
             if (Q.targetKind === "player") {
-              let _mLocD = Math.hypot(le - G, ce - J);
-              if (_mLocD <= Na + 0.25 && _t < Vt(G, J) + 1.8) {
-                lc((le - G) / Math.max(0.01, _mLocD), (ce - J) / Math.max(0.01, _mLocD), r.damage);
-                ss(r.kind === "snake" ? "poison" : "root", r.kind === "snake" ? 2.8 : 1.1);
+              if (_e) {
+                let _mLocD = Math.hypot(le - G, ce - J);
+                if (_mLocD <= Na + 0.25 && _t < Vt(G, J) + 1.8) {
+                  lc((le - G) / Math.max(0.01, _mLocD), (ce - J) / Math.max(0.01, _mLocD), r.damage);
+                  ss(r.kind === "snake" ? "poison" : "root", r.kind === "snake" ? 2.8 : 1.1);
+                }
               }
             } else {
               To(Q.targetKind, r.damage, F, it, Q.targetIndex);
@@ -6313,10 +6651,12 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
           if (D < wa ? (G += (-F * 0.72 + dt * 0.55) * $t * Qe * v, J += (-it * 0.72 + Oe * 0.55) * $t * Qe * v) : D > Kn ? (G += (F + dt * 0.3) * $t * Qe * v, J += (it + Oe * 0.3) * $t * Qe * v) : (G += dt * 1.6 * Qe * v, J += Oe * 1.6 * Qe * v), D <= 2.3 && r.attackCooldown <= 0) {
             r.attackCooldown = 1.6;
             if (Q.targetKind === "player") {
-              let _mLocD2 = Math.hypot(le - G, ce - J);
-              if (_mLocD2 <= 2.55 && _t < Vt(G, J) + 2) {
-                lc((le - G) / Math.max(0.01, _mLocD2), (ce - J) / Math.max(0.01, _mLocD2), r.damage);
-                ss("burn", 2.4);
+              if (_e) {
+                let _mLocD2 = Math.hypot(le - G, ce - J);
+                if (_mLocD2 <= 2.55 && _t < Vt(G, J) + 2) {
+                  lc((le - G) / Math.max(0.01, _mLocD2), (ce - J) / Math.max(0.01, _mLocD2), r.damage);
+                  ss("burn", 2.4);
+                }
               }
             } else {
               To(Q.targetKind, r.damage, F, it, Q.targetIndex);
@@ -6465,6 +6805,18 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
           elapsed: we,
           dt: v
         });
+        syncCoopReviveCirclesToScene({
+          scene: I,
+          pool: _reviveCirclePool,
+          snapshot: Me,
+          localPlayerId: Qt.current,
+          localX: le,
+          localY: _t,
+          localZ: ce,
+          getGroundY: Vt,
+          elapsed: we,
+          dt: v
+        });
       } else {
         if (At.size > 0) {
           syncCoopRemotePlayersToScene({
@@ -6482,6 +6834,7 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
           });
         }
         clearCoopRemoteSummonPool(_remoteSummonPool);
+        clearCoopReviveCirclePool(_reviveCirclePool);
       }
       if (rt.current === "online" && gt === "playing" && !oe && je - ew >= 66) {
         ew = je;
@@ -6498,6 +6851,8 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
         _moveSyncPayload.fortifyActive = fortifyTimer > 0;
         _moveSyncPayload.flying = De || bt;
         _moveSyncPayload.flightKind = De ? "dragon" : bt ? "witch" : "none";
+        _moveSyncPayload.dragonPitch = Math.round((dragonAimPitch || 0) * 100) / 100;
+        _moveSyncPayload.dragonBreathing = Boolean(De && sl > 0);
         _moveSyncPayload.attacking = rl > 0;
         let _sCount = 0;
         if (Fa > 0 && xe.root.visible && _sCount < _localSummonPool.length) {
@@ -6508,11 +6863,27 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
           let rec = _localSummonPool[_sCount++];
           rec.k = "t"; rec.x = Math.round(Le.root.position.x * 100) / 100; rec.y = Math.round(Le.root.position.y * 100) / 100; rec.z = Math.round(Le.root.position.z * 100) / 100; rec.yaw = Math.round(Le.root.rotation.y * 100) / 100; rec.s = jo ? 1.42 : 1;
         }
+        if (al > 0 && Qo.visible && _sCount < _localSummonPool.length) {
+          let rec = _localSummonPool[_sCount++];
+          rec.k = "f"; rec.x = Math.round(Qo.position.x * 100) / 100; rec.y = Math.round(Qo.position.y * 100) / 100; rec.z = Math.round(Qo.position.z * 100) / 100; rec.yaw = Math.round(Qo.rotation.y * 100) / 100; rec.s = Math.round((Qo.scale.x || 1) * 100) / 100;
+        }
+        if (Pt > 0 && j.visible && _sCount < _localSummonPool.length) {
+          let rec = _localSummonPool[_sCount++];
+          rec.k = "v"; rec.x = Math.round(j.position.x * 100) / 100; rec.y = Math.round(j.position.y * 100) / 100; rec.z = Math.round(j.position.z * 100) / 100; rec.yaw = Math.round(j.rotation.y * 100) / 100; rec.s = Math.round((j.scale.x || 1) * 100) / 100;
+        }
         for (let uIdx = 0; uIdx < na.length && _sCount < _localSummonPool.length; uIdx++) {
           let u0 = na[uIdx];
           if (!u0.active || !u0.root.visible) continue;
           let rec = _localSummonPool[_sCount++];
           rec.k = "u"; rec.x = Math.round(u0.root.position.x * 100) / 100; rec.y = Math.round(u0.root.position.y * 100) / 100; rec.z = Math.round(u0.root.position.z * 100) / 100; rec.yaw = Math.round(u0.root.rotation.y * 100) / 100; rec.s = 1;
+        }
+        let _batSent = 0;
+        for (let bIdx = 0; bIdx < Lt.length && _batSent < 4 && _sCount < _localSummonPool.length; bIdx++) {
+          let b0 = Lt[bIdx];
+          if (!b0.active || !b0.root.visible) continue;
+          let rec = _localSummonPool[_sCount++];
+          rec.k = "b"; rec.x = Math.round(b0.root.position.x * 100) / 100; rec.y = Math.round(b0.root.position.y * 100) / 100; rec.z = Math.round(b0.root.position.z * 100) / 100; rec.yaw = Math.round(b0.root.rotation.y * 100) / 100; rec.s = 1;
+          _batSent += 1;
         }
         _localSummonsOut.length = _sCount;
         for (let si = 0; si < _sCount; si++) _localSummonsOut[si] = _localSummonPool[si];
@@ -6736,6 +7107,7 @@ function ZL({ status: t, paused: e = false, selectedCharacter: a, selectedPet: n
       ne.disposeRunMap();
       missionCtrl.dispose();
       disposeCoopRemoteSummonPool(_remoteSummonPool, I, r8);
+      disposeCoopReviveCirclePool(_reviveCirclePool, I, r8);
       r8(I, true);
       _groundTexCache.forEach((tx) => tx.dispose());
       _groundTexCache.clear();
@@ -6772,7 +7144,7 @@ function SS() {
     let initWeaponId = initArm.equippedWeapon || STARTER_WEAPON_ID;
     let initLevelId = Ky(y.selectedLevel || 1, y.completedLevels) && cn[y.selectedLevel] ? y.selectedLevel : 1;
     let xe = bo(initCharId, re.characters[initCharId]), Le = cn[initLevelId] || cn[1], initMaxHp = xe.maxHealth + initMods.maxHealthBonus;
-    return { status: "menu", selectedCharacter: initCharId, selectedPet: initPetId, selectedLevel: initLevelId, charLevel: re.characters[initCharId].level, petLevel: initPetId === "none" ? 0 : (re.pets[initPetId]?.level || 1), aetherCrystals: re.aetherCrystals, relicShards: initArm.relicShards, earnedXpThisRun: 0, earnedCrystalsThisRun: 0, earnedShardsThisRun: 0, isNewRecordThisRun: false, health: initMaxHp, maxHealth: initMaxHp, mana: 100, maxMana: 100, relicsCollected: 0, totalRelics: Le.relicTarget, collectedIds: [], defeatedCount: 0, bossDefeatedCount: 0, bossDefeated: false, sealsLit: 0, sealTarget: 0, dragonEggSpawned: false, dragonEggCollected: false, missionObj: createDefaultMissionSnapshot(initLevelId, Le), missionFailReason: null, checkpointsReached: [], checkpointTotal: 3, questPhase: QUEST_PHASES.ENTER_ZONE, storyBeat: null, quickTip: null, tacticalCue: null, equippedWeapon: initWeaponId, attackCooldownRatio: 0, attackChainStep: 0, portalAwakened: false, elapsedSeconds: 0, bestTimesByLevel: y.bestTimesByLevel, completedLevels: y.completedLevels, dashCooldownRatio: 0, weaponSkillCooldownRatio: 0, skillCooldownRatio: 0, shieldCooldownRatio: 0, aegisSecondsLeft: 0, aegisMaxSeconds: 0, shieldHp: 0, shieldMaxHp: 0, shieldRatio: 0, petCooldownRatio: 0, comboCount: 0, comboTimerRatio: 0, ultiCharge: 0, ultiCooldownSec: 0, ultiCooldownRatio: 0, speedBoostActive: false, aegisShieldActive: false, dragonFlightActive: false, witchFlightActive: false, vaelUltiMode: bU(), undeadCount: 0, poisoned: false, rooted: false, burned: false, cursed: false, chilled: false, onIce: false, nearCampfire: false, inBlizzard: false, inSkyAltar: false, runeSwitchActivated: false, objectivePrompt: null, graphicsQuality: xU(), coopMode: "offline", coopMatchMode: "coop3", coopRoomCode: null, coopPlayers: [], duelResult: null, duelRound: 1, duelScores: {}, downed: false, bleedoutSec: 0, nearbyDownedAlly: null, minimap: null, floatingPopups: [], nearestTarget: { label: Ul[0].name, distanceMeters: 34, bearingDeg: 0, colorHex: Ul[0].colorHex }, eventBanner: null, muted: false, webglLost: false, webglUnsupported: false };
+    return { status: "menu", selectedCharacter: initCharId, selectedPet: initPetId, selectedLevel: initLevelId, charLevel: re.characters[initCharId].level, petLevel: initPetId === "none" ? 0 : (re.pets[initPetId]?.level || 1), aetherCrystals: re.aetherCrystals, relicShards: initArm.relicShards, earnedXpThisRun: 0, earnedCrystalsThisRun: 0, earnedShardsThisRun: 0, isNewRecordThisRun: false, health: initMaxHp, maxHealth: initMaxHp, mana: 100, maxMana: 100, relicsCollected: 0, totalRelics: Le.relicTarget, collectedIds: [], defeatedCount: 0, bossDefeatedCount: 0, bossDefeated: false, sealsLit: 0, sealTarget: 0, dragonEggSpawned: false, dragonEggCollected: false, missionObj: createDefaultMissionSnapshot(initLevelId, Le), missionFailReason: null, checkpointsReached: [], checkpointTotal: 3, questPhase: QUEST_PHASES.ENTER_ZONE, storyBeat: null, quickTip: null, tacticalCue: null, equippedWeapon: initWeaponId, attackCooldownRatio: 0, attackChainStep: 0, portalAwakened: false, elapsedSeconds: 0, bestTimesByLevel: y.bestTimesByLevel, completedLevels: y.completedLevels, dashCooldownRatio: 0, weaponSkillCooldownRatio: 0, skillCooldownRatio: 0, shieldCooldownRatio: 0, aegisSecondsLeft: 0, aegisMaxSeconds: 0, shieldHp: 0, shieldMaxHp: 0, shieldRatio: 0, petCooldownRatio: 0, comboCount: 0, comboTimerRatio: 0, ultiCharge: 0, ultiCooldownSec: 0, ultiCooldownRatio: 0, speedBoostActive: false, aegisShieldActive: false, dragonFlightActive: false, witchFlightActive: false, vaelUltiMode: bU(), undeadCount: 0, poisoned: false, rooted: false, burned: false, cursed: false, chilled: false, onIce: false, nearCampfire: false, inBlizzard: false, inSkyAltar: false, runeSwitchActivated: false, objectivePrompt: null, graphicsQuality: xU(), coopMode: "offline", coopMatchMode: "coop3", coopRoomCode: null, coopPlayers: [], duelResult: null, duelRound: 1, duelScores: {}, downed: false, bleedoutSec: 0, reviveProgress: 0, revivingCount: 0, nearbyDownedAlly: null, minimap: null, floatingPopups: [], nearestTarget: { label: Ul[0].name, distanceMeters: 34, bearingDeg: 0, colorHex: Ul[0].colorHex }, eventBanner: null, muted: false, webglLost: false, webglUnsupported: false };
   }), $ = React.useRef(z);
   $.current = z;
   let equipMods = React.useMemo(() => getEquipmentModifiers(armory.equipped, armory.passives), [armory.equipped, armory.passives]);
@@ -6793,6 +7165,7 @@ function SS() {
       coopRoleId: role.id,
       moveSpeed: Number((base.moveSpeed * moveMult).toFixed(2)),
       weaponDamageBonus: base.weaponDamageBonus + equipMods.weaponDamageBonus,
+      attackCooldownMult: Math.max(0.62, Number((base.attackCooldownMult * (equipMods.attackCooldownMult || 1)).toFixed(3))),
       dashCooldown: Math.max(0.85, Number((base.dashCooldown * equipMods.dashCooldownMult).toFixed(2))),
       skillCooldown: Math.max(4.5, Number((base.skillCooldown * equipMods.skillCooldownMult).toFixed(2))),
       skillDamageMult: Number((base.skillDamageMult + equipMods.skillDamageBonus).toFixed(3)),
@@ -7515,7 +7888,7 @@ function SS() {
     sealStatesRef.current = [false, false, false, false];
     checkpointsReachedRef.current = [];
     coopMatchSettledRef.current = false;
-    $.current.coopMode === "online" && (fi.leaveRoom(), _(null), k(null)), Y((y) => ({ ...y, status: "menu", coopMode: "offline", coopRoomCode: null, coopPlayers: [], checkpointsReached: [], storyBeat: null, quickTip: null, downed: false, bleedoutSec: 0, nearbyDownedAlly: null, floatingPopups: [], eventBanner: null }));
+    $.current.coopMode === "online" && (fi.leaveRoom(), _(null), k(null)), t.current?.resetCompanionState?.(), Y((y) => ({ ...y, status: "menu", coopMode: "offline", coopRoomCode: null, coopPlayers: [], checkpointsReached: [], storyBeat: null, quickTip: null, downed: false, bleedoutSec: 0, nearbyDownedAlly: null, floatingPopups: [], eventBanner: null }));
   }, [closeAllBlockingModals]), handleCheckpointReached = React.useCallback((cp, reachedIds = []) => {
     let cleanIds = Array.isArray(reachedIds) ? reachedIds.slice(0, 6) : checkpointsReachedRef.current;
     checkpointsReachedRef.current = cleanIds;
@@ -7671,9 +8044,11 @@ function SS() {
     Se(`HP pulih +${y}!`), Y((re) => ({ ...re, health: Math.min(re.maxHealth, re.health + y) }));
   }, [Se]), ga = React.useCallback((y = 1) => {
     let re = $.current, ve = Math.max(1, Math.round(y));
+    if (re.downed) return;
     re.coopMode === "online" && fi.send({ type: "coop:player_damaged", damage: ve }), Se(ve >= 140 ? `Serangan berat Penjaga! -${ve} HP` : `Terkena serangan! -${ve} HP`), Y((xe) => {
+      if (xe.downed) return xe;
       let Le = Math.max(0, xe.health - ve), Lt = xe.coopMode === "online";
-      return { ...xe, health: Le, downed: Lt && Le === 0 ? true : xe.downed, bleedoutSec: Lt && Le === 0 ? 15 : xe.bleedoutSec, status: !Lt && Le === 0 ? "gameover" : xe.status };
+      return { ...xe, health: Le, downed: Lt && Le === 0 ? true : xe.downed, bleedoutSec: Lt && Le === 0 ? BLEEDOUT_DURATION_SEC : xe.bleedoutSec, reviveProgress: Lt && Le === 0 ? 0 : xe.reviveProgress, revivingCount: Lt && Le === 0 ? 0 : xe.revivingCount, status: !Lt && Le === 0 ? "gameover" : xe.status };
     });
   }, [Se]), ra = React.useCallback(() => {
     let y = $.current;
@@ -8094,6 +8469,8 @@ function SS() {
           duelScores: y.duelScores || {},
           downed: false,
           bleedoutSec: 0,
+          reviveProgress: 0,
+          revivingCount: 0,
           nearbyDownedAlly: null,
           eventBanner: null
         };
@@ -8107,12 +8484,27 @@ function SS() {
           t.current?.restart(ve);
         });
       },
+      onPlayerRevived: (evt) => {
+        if (!evt) return;
+        let isLocal = evt.targetId === fi.getPlayerId();
+        t.current?.playReviveBurst?.(evt.x, evt.y, evt.z, isLocal);
+        if (isLocal) {
+          Y((prev) => ({
+            ...prev,
+            downed: false,
+            bleedoutSec: 0,
+            reviveProgress: 0,
+            revivingCount: 0,
+            health: typeof evt.hp === "number" ? Math.max(1, Math.min(prev.maxHealth, Math.round(evt.hp))) : Math.max(150, Math.round(prev.maxHealth * 0.8))
+          }));
+        }
+      },
       onSnapshot: (y) => {
         if (y && typeof y.levelId === "number" && y.levelId !== $.current.selectedLevel) {
           return;
         }
         k(y);
-        let re = fi.getPlayerId(), ve = y.players.find((Lt) => Lt.id === re) ?? null, xe = ve && !ve.downed && y.matchMode !== "duel1v1" ? y.players.find((Lt) => Lt.id !== re && Lt.connected && Lt.downed && Math.hypot(Lt.x - ve.x, Lt.z - ve.z) <= 4.2) ?? null : null, Le = $.current.status;
+        let re = fi.getPlayerId(), ve = y.players.find((Lt) => Lt.id === re) ?? null, xe = ve && !ve.downed && y.matchMode !== "duel1v1" ? y.players.find((Lt) => Lt.id !== re && Lt.connected && Lt.downed && Math.hypot(Lt.x - ve.x, Lt.z - ve.z) <= REVIVE_CIRCLE_RADIUS + 0.4) ?? null : null, Le = $.current.status;
         if (y.matchMode === "duel1v1") {
           if (Le === "duel_result") return;
           Y((Lt) => ({
@@ -8134,7 +8526,21 @@ function SS() {
         }
         let isHostNow = fi.getIsHost();
         if (isHostNow) {
-          Y((Lt) => ({ ...Lt, coopPlayers: y.players, nearbyDownedAlly: xe }));
+          let wasDownedLocal = Boolean($.current.downed);
+          let nowDownedLocal = ve ? Boolean(ve.downed) : wasDownedLocal;
+          if (wasDownedLocal && !nowDownedLocal && ve) {
+            t.current?.playReviveBurst?.(ve.x, ve.y, ve.z, true);
+          }
+          Y((Lt) => ({
+            ...Lt,
+            coopPlayers: y.players,
+            nearbyDownedAlly: xe,
+            downed: ve ? Boolean(ve.downed) : Lt.downed,
+            bleedoutSec: ve ? (ve.bleedoutSec || 0) : Lt.bleedoutSec,
+            reviveProgress: ve ? (ve.reviveProgress || 0) : Lt.reviveProgress,
+            revivingCount: ve ? (ve.revivingCount || 0) : Lt.revivingCount,
+            health: ve && (ve.downed || wasDownedLocal) ? ve.hp : Lt.health
+          }));
         } else {
           if (y.dragonEggCollected && !$.current.dragonEggCollected && armoryRef.current.dragonEggState !== "hatched") {
             commitArmory({ ...armoryRef.current, dragonEggState: "egg" });
@@ -8144,6 +8550,11 @@ function SS() {
           let snapEggCollected = Boolean(y.dragonEggCollected);
           let snapCheckpoints = Array.isArray(y.checkpointsReached) ? y.checkpointsReached.slice(0, 6) : $.current.checkpointsReached;
           checkpointsReachedRef.current = snapCheckpoints;
+          let wasDownedGuest = Boolean($.current.downed);
+          let nowDownedGuest = ve ? Boolean(ve.downed) : wasDownedGuest;
+          if (wasDownedGuest && !nowDownedGuest && ve) {
+            t.current?.playReviveBurst?.(ve.x, ve.y, ve.z, true);
+          }
           Y((Lt) => ({
             ...Lt,
             collectedIds: y.collectedRelics,
@@ -8159,8 +8570,10 @@ function SS() {
             portalAwakened: y.portalAwakened,
             coopPlayers: y.players,
             health: ve ? ve.hp : Lt.health,
-            downed: ve ? ve.downed : Lt.downed,
-            bleedoutSec: ve ? ve.bleedoutSec : Lt.bleedoutSec,
+            downed: ve ? Boolean(ve.downed) : Lt.downed,
+            bleedoutSec: ve ? (ve.bleedoutSec || 0) : Lt.bleedoutSec,
+            reviveProgress: ve ? (ve.reviveProgress || 0) : Lt.reviveProgress,
+            revivingCount: ve ? (ve.revivingCount || 0) : Lt.revivingCount,
             nearbyDownedAlly: xe
           }));
         }
@@ -8198,8 +8611,7 @@ function SS() {
       lastSyncedLoadoutKeyRef.current = "";
       return;
     }
-    if (z.status === "playing") return;
-    let totalMaxHp = ie.maxHealth + (equipMods?.maxHealthBonus || 0);
+    let totalMaxHp = ie.maxHealth;
     let eq = armory.equipped || {};
     let key = `${b.code}|${z.selectedCharacter}|${z.equippedWeapon}|${z.selectedPet}|${eq.weapon || ""}|${eq.cloak || ""}|${eq.artifact || ""}|${z.charLevel}|${totalMaxHp}`;
     if (lastSyncedLoadoutKeyRef.current === key) return;
@@ -8212,7 +8624,7 @@ function SS() {
       charLevel: z.charLevel,
       maxHp: totalMaxHp
     });
-  }, [b?.code, z.status, z.selectedCharacter, z.equippedWeapon, z.selectedPet, z.charLevel, ie.maxHealth, equipMods.maxHealthBonus, armory.equipped?.weapon, armory.equipped?.cloak, armory.equipped?.artifact]);
+  }, [b?.code, z.selectedCharacter, z.equippedWeapon, z.selectedPet, z.charLevel, ie.maxHealth, armory.equipped?.weapon, armory.equipped?.cloak, armory.equipped?.artifact]);
   let At = React.useCallback((y) => {
     $.current.coopMode === "online" && fi.updateLocalPlayerTransform({ ...y, hp: $.current.health, maxHp: $.current.maxHealth, mana: $.current.mana });
   }, []), Ft = React.useCallback((y) => {

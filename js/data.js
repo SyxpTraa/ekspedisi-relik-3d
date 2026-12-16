@@ -1,4 +1,4 @@
-var Ul = [{ id: 0, name: "Relik Fajar Utara", x: 0, z: -34, colorHex: "#f59e0b" }, { id: 1, name: "Relik Sungai Timur", x: 36, z: -12, colorHex: "#10b981" }, { id: 2, name: "Relik Jurang Barat", x: -38, z: -10, colorHex: "#06b6d4" }, { id: 3, name: "Relik Menara Selatan", x: 22, z: 38, colorHex: "#a855f7" }, { id: 4, name: "Relik Lembah Barat Daya", x: -30, z: 34, colorHex: "#f43f5e" }, { id: 5, name: "Relik Altar Timur Laut", x: 34, z: -36, colorHex: "#eab308" }, { id: 6, name: "Relik Tebing Barat Laut", x: -42, z: -40, colorHex: "#ec4899" }, { id: 7, name: "Relik Puncak Tenggara", x: 42, z: 36, colorHex: "#6366f1" }], Vi = { sword: { id: "sword", keyNum: "1", name: "Pedang Aether", title: "Tebasan Kilat & Gelombang Sabit", damage: 2, range: 4, cooldown: 0.4, colorHex: "#38bdf8", specialTitle: "Sabit Penembus", specialSummary: "Setiap ayunan melepaskan gelombang sabit cahaya sejauh 10m yang menembus banyak musuh sekaligus.", finisherSummary: "Serangan ke-3: Putaran Badai 360\xB0 (+1 dmg, hempas musuh & lepas 3 gelombang sabit!).", weaponSkillName: "Tebasan Sabit Badai", weaponSkillCooldown: 6.5, weaponSkillSummary: "25 Mana (Q): Menerjang berputar sambil melepaskan 5 sabit energi berkecepatan tinggi yang menembus & membelah peluru." }, hammer: { id: "hammer", keyNum: "2", name: "Palu Titan", title: "Hantaman Gempa & Penghancur Peluru", damage: 4, range: 4.6, cooldown: 0.84, colorHex: "#f59e0b", specialTitle: "Gelombang Gempa", specialSummary: "Hantaman tanah melumpuhkan musuh (1.5 dtk), membatalkan skill musuh, & menghancurkan peluru di sekitar.", finisherSummary: "Serangan ke-3: 3 Pilar Magma meledak ke depan (+2 dmg area & lumpuh 2.2 dtk!).", weaponSkillName: "Hantaman Gempa Titan", weaponSkillCooldown: 8, weaponSkillSummary: "25 Mana (Q): Melompat & menghantamkan Palu Titan ke tanah hingga meledakkan 3 pilar magma beruntun & melumpuhkan musuh (2 dtk)." }, staff: { id: "staff", keyNum: "3", name: "Tongkat Busur", title: "Bola Pelacak & Petir Berantai", damage: 2, range: 20, cooldown: 0.48, colorHex: "#c084fc", specialTitle: "Petir Berantai", specialSummary: "Bola astral melacak target otomatis & menyambar hingga 2 musuh di dekatnya dengan kilatan petir.", finisherSummary: "Serangan ke-3: Tembak 3 Bola Pelacak sekaligus yang meledak menjadi Nova Astral!", weaponSkillName: "Badai Petir Astral", weaponSkillCooldown: 7, weaponSkillSummary: "25 Mana (Q): Mengangkat tongkat ke udara & melepaskan 5 Bola Astral berantai petir yang melacak musuh!" }, bow: { id: "bow", keyNum: "4", name: "Busur Rimba", title: "Anak Panah Nyata & Tembakan Balistik", damage: 3, range: 22, cooldown: 0.44, colorHex: "#10b981", specialTitle: "Anak Panah Nyata", specialSummary: "Menembakkan anak panah fisik 3D berkecepatan tinggi dengan lengkungan balistik yang menancap di tanah.", finisherSummary: "Serangan ke-3: Lompat & lepas 3 Panah Penembus emas-zamrud secara mendatar!", weaponSkillName: "Hujan Panah Rimba", weaponSkillCooldown: 7, weaponSkillSummary: "25 Mana (Q): Menembakkan 1 panah pemanggil ke langit lalu menurunkan hujan 18 panah nyata di area musuh!" }, trident: { id: "trident", keyNum: "5", name: "Trisula Samudra", title: "Tusukan Arus & Lemparan Trisula 3D", damage: 3, range: 5.0, cooldown: 0.46, colorHex: "#06b6d4", specialTitle: "Tusukan Arus", specialSummary: "Jangkauan tusukan panjang 5m disertai hempasan arus laut yang memperlambat gerak musuh.", finisherSummary: "Serangan ke-3: Putaran Trisula membelah peluru & meluncurkan 1 Trisula Arus 3D menembus musuh!", weaponSkillName: "Lemparan Trisula Arus", weaponSkillCooldown: 6.8, weaponSkillSummary: "25 Mana (Q): Melemparkan Trisula Samudra 3D berkecepatan tinggi yang menembus barisan musuh, mendorong mundur, & meledakkan gelombang arus!" } }, Sn = { ranger: { id: "ranger", name: "Kael", title: "Penjelajah Rimba", maxHealth: 900, moveSpeed: 7.8, defaultWeapon: "bow", bonusMeleeDamage: 0, staffCooldownMult: 1, skillName: "Jaring Angin Rimba", skillCooldown: 10.5, skillSummary: "40 Mana: Ledakkan pusaran angin rimba yang mendorong & membekukan gerak musuh + lari cepat 3.5 dtk & 5 panah zamrud.", comboBonusSummary: "Combo 3+ (60 Mana): Lepaskan 9 panah penembus badai + lari cepat 5.5 dtk & gelombang angin lebih luas!", ultiName: "Panggil Harimau Agung", ultiSummary: "Summon Harimau Agung (14 dtk, ber-HP & memancing musuh) yang menerkam lincah + tembak 12 panah angin 360\xB0!", accentHex: "#10b981", tunicColor: 1990491, capeColor: 14251782, hatColor: 7028262 }, paladin: { id: "paladin", name: "Raka", title: "Ksatria Baja", maxHealth: 1200, moveSpeed: 6.5, defaultWeapon: "hammer", bonusMeleeDamage: 1, staffCooldownMult: 1.05, skillName: "Benteng Cahaya Suci", skillCooldown: 11.5, skillSummary: "40 Mana: Hantam gelombang cahaya suci yang memulihkan +95 HP, membersihkan kutukan, menghancurkan peluru & melumpuhkan musuh (1.6 dtk).", comboBonusSummary: "Combo 3+ (60 Mana): Pulih +150 HP + 3 Pilar Cahaya menghujam musuh terdekat dengan stun lebih lama!", ultiName: "Golem Titan & Gempa Palu", ultiSummary: "Summon Golem Tanah raksasa (14 dtk, ber-HP & memancing musuh) + hantaman Palu Titan berretakan tanah (7.2m) & pulih +140 HP!", accentHex: "#f59e0b", tunicColor: 3359061, capeColor: 12131356, hatColor: 6583435 }, mage: { id: "mage", name: "Lyra", title: "Penyihir Jahat", maxHealth: 850, moveSpeed: 7.2, defaultWeapon: "staff", bonusMeleeDamage: 0, staffCooldownMult: 0.8, skillName: "Bangkitkan Mayat Hidup", skillCooldown: 12.5, skillSummary: "40 Mana: Bangkitkan 2\u20134 Mayat Hidup penyeimbang (jumlah & HP sesuai level, 12 dtk) untuk membantu serangan & memancing musuh + ledakan kutukan!", comboBonusSummary: "Combo 3+ (60 Mana): Tambah 1 Mayat Hidup ekstra, hisap +100 HP, & lepaskan 6 bola kutukan Abyss!", ultiName: "Penyihir Iblis Bersayap", ultiSummary: "Berubah menjadi Penyihir Iblis Bersayap (terbang 9 dtk), buka Pusaran Abyss, & lepaskan kawanan Kelelawar Bayangan kamikaze sesuai level!", accentHex: "#e11d48", tunicColor: 2034734, capeColor: 10033947, hatColor: 1247004 }, dragon_tamer: { id: "dragon_tamer", name: "Vael", title: "Pengendali Api", maxHealth: 1e3, moveSpeed: 7.3, defaultWeapon: "sword", bonusMeleeDamage: 0, staffCooldownMult: 0.92, skillName: "Semburan Api Neraka", skillCooldown: 11, skillSummary: "40 Mana: Lepaskan 8 bola api menyebar + 3 Pilar Magma di sekitar musuh (murni sihir api!).", comboBonusSummary: "Combo 3+ (60 Mana): Badai 14 bola api spiral + cincin ledakan inferno membakar area luas!", ultiName: "Naga Api / Tornado Api", ultiSummary: "Summon / Wujud: (1) Pakai Naga \u2014 terbang menunggang Naga sambil menyemburkan api; (2) Tanpa Naga \u2014 ciptakan Tornado Api raksasa yang menyedot & membakar musuh!", accentHex: "#ef4444", tunicColor: 8330525, capeColor: 16096779, hatColor: 1976635 }, bulwark: { id: "bulwark", name: "Bram", title: "Benteng Besi", maxHealth: 1380, moveSpeed: 6.1, defaultWeapon: "hammer", bonusMeleeDamage: 2, staffCooldownMult: 1.12, skillName: "Hantaman Bastion", skillCooldown: 12, skillSummary: "40 Mana: Hantaman gempa perisai (5.8m) yang melumpuhkan musuh, menghancurkan peluru, memulihkan +85 HP & perkuat zirah 4.5 dtk.", comboBonusSummary: "Combo 3+ (60 Mana): Gempa Bastion 7.2m, pulih +135 HP & 3 Pilar Batu meledak menghancurkan kepungan!", ultiName: "Amukan Titan", ultiSummary: "Hantamkan kawah gempa 3 gelombang (8.2m), stun massal 3 dtk, aktifkan Perisai Bastion 6 dtk & pulih +180 HP!", accentHex: "#94a3b8", tunicColor: 3359061, capeColor: 9584654, hatColor: 4674921 }, acrobat: { id: "acrobat", name: "Tara", title: "Penari Bilah", maxHealth: 820, moveSpeed: 8.6, defaultWeapon: "sword", bonusMeleeDamage: 1, staffCooldownMult: 0.9, skillName: "Langkah Bayangan", skillCooldown: 8.8, skillSummary: "35 Mana: Melesat menembus kepungan (i-frame), tebasan sabit ganda & 5 belati bayangan pelacak + lari cepat 4 dtk.", comboBonusSummary: "Combo 3+ (55 Mana): Tebasan silang luas + 9 belati bayangan penembus & pemulihan stamina dash instan!", ultiName: "Badai Seribu Bilah", ultiSummary: "Berputar cepat dalam badai 16 gelombang sabit sian 360\xB0 beruntun selama 3.6 dtk dengan kelincahan tinggi!", accentHex: "#06b6d4", tunicColor: 989738, capeColor: 947344, hatColor: 1461859 }, aquos: { id: "aquos", name: "Aquos", title: "Pangeran Duyung", maxHealth: 1080, moveSpeed: 7.7, defaultWeapon: "trident", bonusMeleeDamage: 1, staffCooldownMult: 0.94, skillName: "Pusaran Tirai Samudra", skillCooldown: 11.2, skillSummary: "40 Mana: Aktifkan Perisai Air (5 dtk) & ledakkan pusaran ombak 3D yang menghancurkan peluru, memperlambat, serta menghempas musuh.", comboBonusSummary: "Combo 3+ (60 Mana): Perisai Air lebih tebal (6.2 dtk) + bangkitkan 3 Pilar Air Mancur di sekitar musuh!", ultiName: "Amukan Arus & Trisula Agung", ultiSummary: "Melesatkan Gelombang Pasang 3D raksasa ke depan disertai 5 Trisula Agung penembus & 3 Pilar Air Samudra!", accentHex: "#06b6d4", tunicColor: 937316, capeColor: 439988, hatColor: 805486 } }, di = { ember_fox: { id: "ember_fox", name: "Rubah Bara", role: "Penyerang Ledak & Mana", skillSummary: "Menembakkan Bola Api peledak area (splash damage) & memulihkan Mana pasif setiap detik.", accentHex: "#fb923c", bodyColor: 10105874, coreColor: 16347926, cooldown: 2.1 }, frost_owl: { id: "frost_owl", name: "Burung Es", role: "Pengendali Beku & Haste", skillSummary: "Menembakkan Tombak Es (-55% gerak), membekukan penuh tiap tembakan ke-3, & percepat Cooldown Skill/Perisai.", accentHex: "#38bdf8", bodyColor: 1981023, coreColor: 3718648, cooldown: 2.4 }, emerald_wisp: { id: "emerald_wisp", name: "Roh Zamrud", role: "Penyembuh, Mana & Pemurni", skillSummary: "Memulihkan HP besar + Mana & membersihkan kutukan bos, atau menembak Orbs Stun saat HP penuh.", accentHex: "#34d399", bodyColor: 417606, coreColor: 1096065, cooldown: 8.2 }, shadow_bat: { id: "shadow_bat", name: "Kelelawar Senja", role: "Penghisap Darah & Sonik", skillSummary: "Menukik & menembakkan Taring Ultrasonik pelacak dengan ledakan gema yang menghisap HP serta memulihkan Mana.", accentHex: "#f43f5e", bodyColor: 1973038, coreColor: 16007006, cooldown: 2.15 }, baby_dragon: { id: "baby_dragon", name: "Naga Kecil", role: "Napas Api & Aura Naga", skillSummary: "Menyemburkan bola api naga pelacak berledakan kecil, memulihkan Mana & mempercepat Ulti secara seimbang.", accentHex: "#f97316", bodyColor: 10033947, coreColor: 16506660, cooldown: 1.95, unlockSource: "dragon_egg" }, tiger_shark: { id: "tiger_shark", name: "Hiu Macan", role: "Pemburu Terjang & Arus", skillSummary: "Menerjang langsung dengan gigitan hiu ber-telegraph, memicu gelombang arus area & memperlambat lawan di Solo, Co-op, dan Duel 1v1.", accentHex: "#14b8a6", bodyColor: 3894908, coreColor: 2999487, cooldown: 2.05 } };
+var Ul = [{ id: 0, name: "Relik Fajar Utara", x: 0, z: -34, colorHex: "#f59e0b" }, { id: 1, name: "Relik Sungai Timur", x: 36, z: -12, colorHex: "#10b981" }, { id: 2, name: "Relik Jurang Barat", x: -38, z: -10, colorHex: "#06b6d4" }, { id: 3, name: "Relik Menara Selatan", x: 22, z: 38, colorHex: "#a855f7" }, { id: 4, name: "Relik Lembah Barat Daya", x: -30, z: 34, colorHex: "#f43f5e" }, { id: 5, name: "Relik Altar Timur Laut", x: 34, z: -36, colorHex: "#eab308" }, { id: 6, name: "Relik Tebing Barat Laut", x: -42, z: -40, colorHex: "#ec4899" }, { id: 7, name: "Relik Puncak Tenggara", x: 42, z: 36, colorHex: "#6366f1" }], Vi = { sword: { id: "sword", keyNum: "1", name: "Pedang Aether", title: "Tebasan Kilat & Gelombang Sabit", damage: 2, range: 4, cooldown: 0.4, colorHex: "#38bdf8", specialTitle: "Sabit Penembus", specialSummary: "Setiap ayunan melepaskan gelombang sabit cahaya sejauh 10m yang menembus banyak musuh sekaligus.", finisherSummary: "Serangan ke-3: Putaran Badai 360\xB0 (+1 dmg, hempas musuh & lepas 3 gelombang sabit!).", weaponSkillName: "Tebasan Sabit Badai", weaponSkillCooldown: 6.5, weaponSkillSummary: "25 Mana (Q): Menerjang berputar sambil melepaskan 5 sabit energi berkecepatan tinggi yang menembus & membelah peluru." }, hammer: { id: "hammer", keyNum: "2", name: "Palu Titan", title: "Hantaman Gempa & Penghancur Peluru", damage: 4, range: 4.6, cooldown: 0.84, colorHex: "#f59e0b", specialTitle: "Gelombang Gempa", specialSummary: "Hantaman tanah melumpuhkan musuh (1.5 dtk), membatalkan skill musuh, & menghancurkan peluru di sekitar.", finisherSummary: "Serangan ke-3: 3 Pilar Magma meledak ke depan (+2 dmg area & lumpuh 2.2 dtk!).", weaponSkillName: "Hantaman Gempa Titan", weaponSkillCooldown: 8, weaponSkillSummary: "25 Mana (Q): Melompat & menghantamkan Palu Titan ke tanah hingga meledakkan 3 pilar magma beruntun & melumpuhkan musuh (2 dtk)." }, staff: { id: "staff", keyNum: "3", name: "Tongkat Busur", title: "Bola Pelacak & Petir Berantai", damage: 2, range: 20, cooldown: 0.48, colorHex: "#c084fc", specialTitle: "Petir Berantai", specialSummary: "Bola astral melacak target otomatis & menyambar hingga 2 musuh di dekatnya dengan kilatan petir.", finisherSummary: "Serangan ke-3: Tembak 3 Bola Pelacak sekaligus yang meledak menjadi Nova Astral!", weaponSkillName: "Badai Petir Astral", weaponSkillCooldown: 7, weaponSkillSummary: "25 Mana (Q): Mengangkat tongkat ke udara & melepaskan 5 Bola Astral berantai petir yang melacak musuh!" }, bow: { id: "bow", keyNum: "4", name: "Busur Rimba", title: "Anak Panah Nyata & Tembakan Balistik", damage: 3, range: 22, cooldown: 0.44, colorHex: "#10b981", specialTitle: "Anak Panah Nyata", specialSummary: "Menembakkan anak panah fisik 3D berkecepatan tinggi dengan lengkungan balistik yang menancap di tanah.", finisherSummary: "Serangan ke-3: Lompat & lepas 3 Panah Penembus emas-zamrud secara mendatar!", weaponSkillName: "Hujan Panah Rimba", weaponSkillCooldown: 7, weaponSkillSummary: "25 Mana (Q): Menembakkan 1 panah pemanggil ke langit lalu menurunkan hujan 18 panah nyata di area musuh!" }, trident: { id: "trident", keyNum: "5", name: "Trisula Samudra", title: "Tusukan Arus & Lemparan Trisula 3D", damage: 3, range: 5.0, cooldown: 0.46, colorHex: "#06b6d4", specialTitle: "Tusukan Arus", specialSummary: "Jangkauan tusukan panjang 5m disertai hempasan arus laut yang memperlambat gerak musuh.", finisherSummary: "Serangan ke-3: Putaran Trisula membelah peluru & meluncurkan 1 Trisula Arus 3D menembus musuh!", weaponSkillName: "Lemparan Trisula Arus", weaponSkillCooldown: 6.8, weaponSkillSummary: "25 Mana (Q): Melemparkan Trisula Samudra 3D berkecepatan tinggi yang menembus barisan musuh, mendorong mundur, & meledakkan gelombang arus!" } }, Sn = { ranger: { id: "ranger", name: "Kael", title: "Penjelajah Rimba", maxHealth: 900, moveSpeed: 7.8, defaultWeapon: "bow", bonusMeleeDamage: 0, staffCooldownMult: 1, skillName: "Jaring Angin Rimba", skillCooldown: 10.5, skillSummary: "40 Mana: Lepaskan pusaran angin & jurus angin sesuai senjata aktif (panah/sabit/arus/kejut/orb) + lari cepat 3.5 dtk.", comboBonusSummary: "Combo 3+ (60 Mana): Jurus angin senjata diperkuat + gelombang dorong lebih luas & lari cepat 5.2 dtk!", ultiName: "Panggil Harimau Agung", ultiSummary: "Summon Harimau Agung (14 dtk, ber-HP & memancing musuh) + lepaskan Lingkaran Taring Angin 360\xB0 sesuai senjata aktif!", accentHex: "#10b981", tunicColor: 1990491, capeColor: 14251782, hatColor: 7028262 }, paladin: { id: "paladin", name: "Raka", title: "Ksatria Baja", maxHealth: 1200, moveSpeed: 6.5, defaultWeapon: "hammer", bonusMeleeDamage: 1, staffCooldownMult: 1.05, skillName: "Benteng Cahaya Suci", skillCooldown: 11.5, skillSummary: "40 Mana: Hantam gelombang cahaya suci dari senjata aktif (+95 HP, bersihkan kutukan, pecah peluru & stun 1.6 dtk).", comboBonusSummary: "Combo 3+ (60 Mana): Pulih +150 HP + 3 Pilar Cahaya menghujam musuh terdekat dengan stun lebih lama!", ultiName: "Golem Titan & Hantaman Suci", ultiSummary: "Summon Golem Tanah raksasa (14 dtk, ber-HP & memancing musuh) + hantaman senjata suci berretakan tanah (7.2m) & pulih +140 HP!", accentHex: "#f59e0b", tunicColor: 3359061, capeColor: 12131356, hatColor: 6583435 }, mage: { id: "mage", name: "Lyra", title: "Penyihir Jahat", maxHealth: 850, moveSpeed: 7.2, defaultWeapon: "staff", bonusMeleeDamage: 0, staffCooldownMult: 0.8, skillName: "Bangkitkan Mayat Hidup", skillCooldown: 12.5, skillSummary: "40 Mana: Bangkitkan 2\u20134 Mayat Hidup (12 dtk) untuk menyerang & memancing musuh + ledakan kutukan area!", comboBonusSummary: "Combo 3+ (60 Mana): Tambah 1 Mayat Hidup ekstra, hisap +100 HP, & lepaskan 6 bola kutukan Abyss!", ultiName: "Penyihir Iblis Bersayap", ultiSummary: "Berubah menjadi Penyihir Iblis Bersayap (terbang 9 dtk), buka Pusaran Abyss, & lepaskan kawanan Kelelawar Bayangan!", accentHex: "#e11d48", tunicColor: 2034734, capeColor: 10033947, hatColor: 1247004 }, dragon_tamer: { id: "dragon_tamer", name: "Vael", title: "Pengendali Api", maxHealth: 1e3, moveSpeed: 7.3, defaultWeapon: "sword", bonusMeleeDamage: 0, staffCooldownMult: 0.92, skillName: "Semburan Api Neraka", skillCooldown: 11, skillSummary: "40 Mana: Ayunan senjata berapi melepaskan 8 bola api menyebar + 3 Pilar Magma di sekitar lawan!", comboBonusSummary: "Combo 3+ (60 Mana): Badai 14 bola api spiral + cincin ledakan inferno membakar area luas!", ultiName: "Naga Api / Tornado Api", ultiSummary: "Mode Naga: terbang menunggang Naga & sembur api akurat sesuai target/kamera 360\xB0; Mode Tornado: ciptakan Tornado Api raksasa!", accentHex: "#ef4444", tunicColor: 8330525, capeColor: 16096779, hatColor: 1976635 }, bulwark: { id: "bulwark", name: "Bram", title: "Benteng Besi", maxHealth: 1380, moveSpeed: 6.1, defaultWeapon: "hammer", bonusMeleeDamage: 2, staffCooldownMult: 1.12, skillName: "Hantaman Bastion", skillCooldown: 12, skillSummary: "40 Mana: Hantaman senjata & zirah (5.8m) yang melumpuhkan musuh, pecah peluru, pulih +85 HP & perkuat zirah 4.5 dtk.", comboBonusSummary: "Combo 3+ (60 Mana): Gempa Bastion 7.2m, pulih +135 HP & 3 Pilar Batu meledak menghancurkan kepungan!", ultiName: "Amukan Titan", ultiSummary: "Hantamkan kawah gempa 3 gelombang (8.2m), stun massal 3 dtk, aktifkan Perisai Bastion 6 dtk & pulih +180 HP!", accentHex: "#94a3b8", tunicColor: 3359061, capeColor: 9584654, hatColor: 4674921 }, acrobat: { id: "acrobat", name: "Tara", title: "Penari Bilah", maxHealth: 820, moveSpeed: 8.6, defaultWeapon: "sword", bonusMeleeDamage: 1, staffCooldownMult: 0.9, skillName: "Langkah Bayangan", skillCooldown: 8.8, skillSummary: "35 Mana: Melesat menembus kepungan (i-frame), tebasan senjata ganda & 5 belati bayangan pelacak + lari cepat 4 dtk.", comboBonusSummary: "Combo 3+ (55 Mana): Tebasan silang luas + 9 belati bayangan penembus & pemulihan stamina dash instan!", ultiName: "Badai Seribu Bilah", ultiSummary: "Berputar cepat dalam badai 16 gelombang sabit sian 360\xB0 beruntun selama 3.6 dtk dengan kelincahan tinggi!", accentHex: "#06b6d4", tunicColor: 989738, capeColor: 947344, hatColor: 1461859 }, aquos: { id: "aquos", name: "Aquos", title: "Pangeran Duyung", maxHealth: 1080, moveSpeed: 7.7, defaultWeapon: "trident", bonusMeleeDamage: 1, staffCooldownMult: 0.94, skillName: "Pusaran Tirai Samudra", skillCooldown: 11.2, skillSummary: "40 Mana: Sapuan senjata memicu pusaran ombak 3D (pecah peluru, perlambat & hempas musuh) + Zirah Air pengurang damage 4.5 dtk.", comboBonusSummary: "Combo 3+ (60 Mana): Zirah Air 5.8 dtk + bangkitkan 3 Pilar Air Mancur menghantam lawan terdekat!", ultiName: "Amukan Arus & Trisula Agung", ultiSummary: "Luncurkan Gelombang Pasang 3D disertai 5 proyektil Arus Agung (bonus resonansi Trisula) & 3 Pilar Air Samudra!", accentHex: "#06b6d4", tunicColor: 937316, capeColor: 439988, hatColor: 805486 } }, di = { ember_fox: { id: "ember_fox", name: "Rubah Bara", role: "Penyerang Ledak & Mana", skillSummary: "Setelah telegraph singkat, menembakkan Bola Api ledak area (splash) & memulihkan Mana pasif.", accentHex: "#fb923c", bodyColor: 10105874, coreColor: 16347926, cooldown: 2.2 }, frost_owl: { id: "frost_owl", name: "Burung Es", role: "Pengendali Beku & Haste", skillSummary: "Setelah telegraph singkat, menembakkan Tombak Es (-55% gerak, beku tiap tembakan ke-3) & percepat CD Skill.", accentHex: "#38bdf8", bodyColor: 1981023, coreColor: 3718648, cooldown: 2.45 }, emerald_wisp: { id: "emerald_wisp", name: "Roh Zamrud", role: "Penyembuh, Mana & Pemurni", skillSummary: "Setelah telegraph singkat, memulihkan HP + Mana & bersihkan kutukan, atau menembak Orb Stun saat HP penuh.", accentHex: "#34d399", bodyColor: 417606, coreColor: 1096065, cooldown: 8.0 }, shadow_bat: { id: "shadow_bat", name: "Kelelawar Senja", role: "Penghisap Darah & Sonik", skillSummary: "Setelah telegraph singkat, menembakkan Taring Sonik pelacak yang menghisap HP & memulihkan Mana.", accentHex: "#f43f5e", bodyColor: 1973038, coreColor: 16007006, cooldown: 2.2 }, baby_dragon: { id: "baby_dragon", name: "Naga Kecil", role: "Napas Api & Aura Naga", skillSummary: "Setelah telegraph singkat, menyemburkan Bola Api Naga pelacak berledakan kecil & mempercepat Ulti.", accentHex: "#f97316", bodyColor: 10033947, coreColor: 16506660, cooldown: 2.05, unlockSource: "dragon_egg" }, tiger_shark: { id: "tiger_shark", name: "Hiu Macan", role: "Pemburu Terjang & Arus", skillSummary: "Telegraph singkat lalu menerjang langsung dengan gigitan arus area & slow di Solo, Co-op, dan Duel 1v1.", accentHex: "#14b8a6", bodyColor: 3894908, coreColor: 2999487, cooldown: 2.15 } };
 var TOTAL_CHAPTERS = 5;
 var LEVELS_PER_CHAPTER = 10;
 var MAX_LEVEL_ID = TOTAL_CHAPTERS * LEVELS_PER_CHAPTER;
@@ -785,112 +785,121 @@ function formatShards(amount) {
   return safe.toLocaleString("id-ID");
 }
 var EQUIPMENT_SLOTS = [
-  { id: "weapon", label: "Senjata / Alat", starterId: "tool_relic_blade" },
-  { id: "cloak", label: "Jubah / Mantel", starterId: "cloak_slate_wanderer" },
-  { id: "artifact", label: "Artefak Inti", starterId: "core_amber_prism" }
+  { id: "weapon", label: "Sigil Senjata", starterId: "tool_relic_blade" },
+  { id: "cloak", label: "Mantel Kostum", starterId: "cloak_slate_wanderer" },
+  { id: "artifact", label: "Inti Relik", starterId: "core_amber_prism" }
 ];
 var EQUIPMENT_ITEMS = {
   tool_relic_blade: {
     id: "tool_relic_blade",
     slot: "weapon",
-    name: "Bilah Penjelajah",
+    name: "Sigil Bilah Gesit",
+    roleLabel: "Kecepatan Serang",
     cost: 0,
     starter: true,
     weaponType: "sword",
     accentHex: "#38bdf8",
-    effectText: "+1 Serang · +4% Lari",
-    stats: { weaponDamageBonus: 1, moveSpeedMult: 1.04 },
-    visual: { weaponGlow: 0x38bdf8, weaponEmissive: 0x0ea5e9 }
+    effectText: "-8% CD Serangan Senjata",
+    stats: { attackCooldownMult: 0.92 },
+    visual: { weaponGlow: 0x38bdf8, weaponEmissive: 0x0ea5e9, weaponVariant: "blade_sigil" }
   },
   tool_titan_breaker: {
     id: "tool_titan_breaker",
     slot: "weapon",
-    name: "Segel Pemecah Titan",
+    name: "Sigil Pemecah Titan",
+    roleLabel: "Daya Hantam Senjata",
     cost: 4500,
     starter: false,
     weaponType: "hammer",
     accentHex: "#f59e0b",
-    effectText: "+3 Serang · +18% Radius Skill",
-    stats: { weaponDamageBonus: 3, skillRadiusMult: 1.18 },
-    visual: { weaponGlow: 0xfbbf24, weaponEmissive: 0xd97706 }
+    effectText: "+2 Damage Serangan Senjata",
+    stats: { weaponDamageBonus: 2 },
+    visual: { weaponGlow: 0xfbbf24, weaponEmissive: 0xd97706, weaponVariant: "titan_crest" }
   },
   tool_astral_conduit: {
     id: "tool_astral_conduit",
     slot: "weapon",
-    name: "Konduit Aether Kuno",
+    name: "Sigil Konduit Aether",
+    roleLabel: "Jangkauan Teknik",
     cost: 12000,
     starter: false,
     weaponType: "staff",
     accentHex: "#c084fc",
-    effectText: "+1 Serang · -14% CD · +22% Radius",
-    stats: { weaponDamageBonus: 1, skillCooldownMult: 0.86, skillRadiusMult: 1.22, interactRangeBonus: 1.2 },
-    visual: { weaponGlow: 0xe879f9, weaponEmissive: 0xa855f7 }
+    effectText: "+20% Radius Skill Senjata & Hero",
+    stats: { skillRadiusMult: 1.2 },
+    visual: { weaponGlow: 0xe879f9, weaponEmissive: 0xa855f7, weaponVariant: "astral_ring" }
   },
   cloak_slate_wanderer: {
     id: "cloak_slate_wanderer",
     slot: "cloak",
-    name: "Jubah Batu Kuno",
+    name: "Mantel Penjelajah",
+    roleLabel: "Ketahanan Dasar",
     cost: 0,
     starter: true,
     accentHex: "#94a3b8",
-    effectText: "+5% Lari · +40 HP Maks",
-    stats: { moveSpeedMult: 1.05, maxHealthBonus: 40 },
-    visual: { cloakColor: 0x334155, accentColor: 0xf59e0b, accentEmissive: 0xb45309 }
+    effectText: "+90 HP Maksimal",
+    stats: { maxHealthBonus: 90 },
+    visual: { cloakColor: 0x334155, accentColor: 0x94a3b8, accentEmissive: 0x475569, cloakVariant: "wanderer_clasp" }
   },
   cloak_gale_weaver: {
     id: "cloak_gale_weaver",
     slot: "cloak",
     name: "Mantel Angin Zamrud",
+    roleLabel: "Kelincahan & Dash",
     cost: 3600,
     starter: false,
     accentHex: "#34d399",
-    effectText: "+12% Lari · -18% CD Dash",
-    stats: { moveSpeedMult: 1.12, dashCooldownMult: 0.82 },
-    visual: { cloakColor: 0x065f46, accentColor: 0x34d399, accentEmissive: 0x059669 }
+    effectText: "+10% Gerak · -15% CD Dash",
+    stats: { moveSpeedMult: 1.1, dashCooldownMult: 0.85 },
+    visual: { cloakColor: 0x065f46, accentColor: 0x34d399, accentEmissive: 0x059669, cloakVariant: "gale_wings" }
   },
   cloak_gilded_aegis: {
     id: "cloak_gilded_aegis",
     slot: "cloak",
-    name: "Mantel Pelindung Emas",
+    name: "Mantel Aegis Emas",
+    roleLabel: "Benteng Perisai",
     cost: 9800,
     starter: false,
     accentHex: "#fbbf24",
-    effectText: "+140 HP · +80 Perisai · -10% CD",
-    stats: { maxHealthBonus: 140, shieldHpBonus: 80, skillCooldownMult: 0.9 },
-    visual: { cloakColor: 0x7c2d12, accentColor: 0xfbbf24, accentEmissive: 0xd97706 }
+    effectText: "+110 Ketahanan Perisai",
+    stats: { shieldHpBonus: 110 },
+    visual: { cloakColor: 0x7c2d12, accentColor: 0xfbbf24, accentEmissive: 0xd97706, cloakVariant: "aegis_mantle" }
   },
   core_amber_prism: {
     id: "core_amber_prism",
     slot: "artifact",
-    name: "Prisma Inti Ambar",
+    name: "Prisma Penarik Relik",
+    roleLabel: "Eksplorasi Relik",
     cost: 0,
     starter: true,
     accentHex: "#fbbf24",
-    effectText: "+10% Ulti · +0.6m Magnet Relik",
-    stats: { ultiChargeMult: 1.1, orbMagnetBonus: 0.6, interactRangeBonus: 0.5 },
-    visual: { crystalColor: 0xfef08a, crystalEmissive: 0xf59e0b, visorColor: 0x38bdf8, visorEmissive: 0x0284c7 }
+    effectText: "+1.2m Magnet Relik & Interaksi",
+    stats: { orbMagnetBonus: 1.2, interactRangeBonus: 0.8 },
+    visual: { crystalColor: 0xfef08a, crystalEmissive: 0xf59e0b, visorColor: 0x38bdf8, visorEmissive: 0x0284c7, artifactVariant: "amber_prism" }
   },
   core_tempest_eye: {
     id: "core_tempest_eye",
     slot: "artifact",
     name: "Inti Mata Badai",
+    roleLabel: "Ritme Skill",
     cost: 5400,
     starter: false,
     accentHex: "#22d3ee",
-    effectText: "-12% CD Skill & Dash · +15% Radius",
-    stats: { skillCooldownMult: 0.88, dashCooldownMult: 0.88, skillRadiusMult: 1.15 },
-    visual: { crystalColor: 0xa5f3fc, crystalEmissive: 0x06b6d4, visorColor: 0x67e8f9, visorEmissive: 0x0891b2 }
+    effectText: "-14% Cooldown Skill",
+    stats: { skillCooldownMult: 0.86 },
+    visual: { crystalColor: 0xa5f3fc, crystalEmissive: 0x06b6d4, visorColor: 0x67e8f9, visorEmissive: 0x0891b2, artifactVariant: "tempest_eye" }
   },
   core_crimson_sun: {
     id: "core_crimson_sun",
     slot: "artifact",
     name: "Inti Surya Gerhana",
+    roleLabel: "Pengisi Ultimate",
     cost: 14500,
     starter: false,
     accentHex: "#fb7185",
-    effectText: "+24% Skill · +1 Serang · +25% Ulti",
-    stats: { skillDamageBonus: 0.24, weaponDamageBonus: 1, ultiChargeMult: 1.25 },
-    visual: { crystalColor: 0xfecdd3, crystalEmissive: 0xf43f5e, visorColor: 0xfda4af, visorEmissive: 0xe11d48 }
+    effectText: "+22% Pengisian Ultimate",
+    stats: { ultiChargeMult: 1.22 },
+    visual: { crystalColor: 0xfecdd3, crystalEmissive: 0xf43f5e, visorColor: 0xfda4af, visorEmissive: 0xe11d48, artifactVariant: "crimson_sun" }
   }
 };
 var EQUIPMENT_ITEMS_BY_SLOT = {
@@ -959,12 +968,13 @@ function getEquipmentModifiers(equipped, passives) {
   let cItem = EQUIPMENT_ITEMS[eq.cloak] || EQUIPMENT_ITEMS.cloak_slate_wanderer;
   let aItem = EQUIPMENT_ITEMS[eq.artifact] || EQUIPMENT_ITEMS.core_amber_prism;
   let items = [wItem, cItem, aItem];
-  let maxHealthBonus = 0, shieldHpBonus = 0, weaponDamageBonus = 0, moveSpeedMult = 1, dashCooldownMult = 1, skillCooldownMult = 1, skillDamageBonus = 0, skillRadiusMult = 1, ultiChargeMult = 1, orbMagnetBonus = 0, interactRangeBonus = 0;
+  let maxHealthBonus = 0, shieldHpBonus = 0, weaponDamageBonus = 0, attackCooldownMult = 1, moveSpeedMult = 1, dashCooldownMult = 1, skillCooldownMult = 1, skillDamageBonus = 0, skillRadiusMult = 1, ultiChargeMult = 1, orbMagnetBonus = 0, interactRangeBonus = 0;
   for (let i = 0; i < items.length; i++) {
     let st = items[i].stats || {};
     if (st.maxHealthBonus) maxHealthBonus += st.maxHealthBonus;
     if (st.shieldHpBonus) shieldHpBonus += st.shieldHpBonus;
     if (st.weaponDamageBonus) weaponDamageBonus += st.weaponDamageBonus;
+    if (st.attackCooldownMult) attackCooldownMult *= st.attackCooldownMult;
     if (st.moveSpeedMult) moveSpeedMult *= st.moveSpeedMult;
     if (st.dashCooldownMult) dashCooldownMult *= st.dashCooldownMult;
     if (st.skillCooldownMult) skillCooldownMult *= st.skillCooldownMult;
@@ -991,6 +1001,7 @@ function getEquipmentModifiers(equipped, passives) {
     maxHealthBonus,
     shieldHpBonus,
     weaponDamageBonus,
+    attackCooldownMult: Number(attackCooldownMult.toFixed(3)),
     moveSpeedMult: Number(moveSpeedMult.toFixed(3)),
     dashCooldownMult: Number(dashCooldownMult.toFixed(3)),
     skillCooldownMult: Number(skillCooldownMult.toFixed(3)),
@@ -1004,6 +1015,9 @@ function getEquipmentModifiers(equipped, passives) {
       weaponId: wItem.id,
       cloakId: cItem.id,
       artifactId: aItem.id,
+      weaponVariant: wItem.visual.weaponVariant || "blade_sigil",
+      cloakVariant: cItem.visual.cloakVariant || "wanderer_clasp",
+      artifactVariant: aItem.visual.artifactVariant || "amber_prism",
       weaponGlow: wItem.visual.weaponGlow,
       weaponEmissive: wItem.visual.weaponEmissive,
       cloakColor: cItem.visual.cloakColor,

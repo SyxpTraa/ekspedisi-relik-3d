@@ -1,11 +1,15 @@
 import * as PeerMod from "peerjs";
-import { COOP_COLOR_PRESETS, animatePlayerCharacter } from "./player.js";
-import { applyHeroSkin, applyPetSkin } from "./entities.js";
+import { COOP_COLOR_PRESETS, animatePlayerCharacter, syncWeaponAugmentPlacement } from "./player.js";
+import { applyHeroSkin, applyPetSkin, PL as createDragonMount, createReviveHealCircle } from "./entities.js";
 import { EQUIPMENT_ITEMS, getEquipmentModifiers, sanitizeMissionSyncPayload } from "./data.js";
 
 const DEFAULT_PEER_PREFIX = "ekspedisi-relik-3d-v1-";
 const SNAPSHOT_INTERVAL_MS = 66; // ~15 Hz mobile-friendly throttled WebRTC sync
 const HEARTBEAT_INTERVAL_MS = 3000;
+const REVIVE_CIRCLE_RADIUS = 3.6;
+const BLEEDOUT_DURATION_SEC = 25;
+const SUMMON_KINDS_LIST = ["g", "t", "u", "f", "v", "b"];
+const ALLOWED_ACTION_SLOTS = new Set(["attack", "weapon_skill", "skill", "shield", "ulti", "pet", "dash"]);
 const PLAYER_SLOT_COLORS = [
   COOP_COLOR_PRESETS.player1,
   COOP_COLOR_PRESETS.player2,
@@ -134,7 +138,7 @@ const ALLOWED_HAZARD_KINDS = new Set(["meteor", "inferno", "frost", "root", "poi
 const ALLOWED_WAVE_KINDS = new Set(["ring", "sweep", "vortex", "wind_pillar"]);
 const ALLOWED_MINION_KINDS = new Set(["snake", "imp", "sprout_golem", "drakeling"]);
 const ALLOWED_FLIGHT_KINDS = new Set(["none", "dragon", "witch"]);
-const ALLOWED_SUMMON_KINDS = new Set(["g", "t", "u"]);
+const ALLOWED_SUMMON_KINDS = new Set(SUMMON_KINDS_LIST);
 const _collectedRelicSetPool = new Set();
 
 function generateSessionId(code) {
@@ -144,7 +148,7 @@ function generateSessionId(code) {
 function sanitizeSummons(raw) {
   if (!Array.isArray(raw) || raw.length === 0) return [];
   const out = [];
-  for (let i = 0; i < raw.length && out.length < 6; i++) {
+  for (let i = 0; i < raw.length && out.length < 10; i++) {
     const s = raw[i];
     if (!s || typeof s !== "object" || typeof s.k !== "string" || !ALLOWED_SUMMON_KINDS.has(s.k)) continue;
     out.push({
@@ -153,7 +157,7 @@ function sanitizeSummons(raw) {
       y: round2(clampNum(s.y, -20, 60, 0)),
       z: round2(clampNum(s.z, -120, 120, 0)),
       yaw: round2(clampNum(s.yaw, -12.6, 12.6, 0)),
-      s: round2(clampNum(s.s, 0.5, 2.0, 1))
+      s: round2(clampNum(s.s, 0.4, 2.5, 1))
     });
   }
   return out;
@@ -185,14 +189,29 @@ function sanitizeActionIntent(rawIntent, fallbackPlayer, senderId) {
   const fy = fallbackPlayer ? fallbackPlayer.y : 0;
   const fz = fallbackPlayer ? fallbackPlayer.z : 0;
   const fyaw = fallbackPlayer ? fallbackPlayer.yaw : 0;
+  const rawWeapon = typeof src.weapon === "string" ? src.weapon : (typeof src.weaponId === "string" ? src.weaponId : "");
+  const derivedSlot = kind === "weapon_skill"
+    ? "weapon_skill"
+    : kind === "skill"
+      ? "skill"
+      : (kind === "shield" || kind === "shield_break")
+        ? "shield"
+        : kind === "ulti"
+          ? "ulti"
+          : kind === "pet_attack"
+            ? "pet"
+            : kind === "dash"
+              ? "dash"
+              : "attack";
   const clean = {
     kind,
+    slot: typeof src.slot === "string" && ALLOWED_ACTION_SLOTS.has(src.slot) ? src.slot : derivedSlot,
     senderId,
     characterId: typeof src.characterId === "string" && src.characterId.length <= 24
       ? src.characterId
       : (fallbackPlayer?.characterId || "ranger"),
-    weapon: typeof src.weapon === "string" && src.weapon.length <= 24
-      ? src.weapon
+    weapon: rawWeapon && rawWeapon.length <= 24
+      ? rawWeapon
       : (fallbackPlayer?.weaponId || "sword"),
     x: round2(clampNum(src.x, -120, 120, fx)),
     y: round2(clampNum(src.y, -20, 60, fy)),
@@ -221,7 +240,8 @@ function sanitizeActionIntent(rawIntent, fallbackPlayer, senderId) {
   if (isFiniteNum(src.shieldMaxHp)) clean.shieldMaxHp = Math.round(clampNum(src.shieldMaxHp, 0, 420, 180));
   if (isFiniteNum(src.shieldDuration)) clean.shieldDuration = round2(clampNum(src.shieldDuration, 0, 8, 5.5));
   if (typeof src.petId === "string" && src.petId.length <= 24) clean.petId = src.petId;
-  if (typeof src.phase === "string" && (src.phase === "telegraph" || src.phase === "lunge")) clean.phase = src.phase;
+  if (typeof src.phase === "string" && (src.phase === "telegraph" || src.phase === "lunge" || src.phase === "cast")) clean.phase = src.phase;
+  if (isFiniteNum(src.dragonPitch)) clean.dragonPitch = round2(clampNum(src.dragonPitch, -1.2, 1.2, 0));
   if (isFiniteNum(src.boltCount)) clean.boltCount = Math.max(1, Math.min(4, Math.floor(src.boltCount)));
   if (typeof src.isHeal === "boolean") clean.isHeal = src.isHeal;
   if (isFiniteNum(src.aoeRadius)) clean.aoeRadius = round2(clampNum(src.aoeRadius, 0, 6, 0));
@@ -420,6 +440,10 @@ function createPlayerRecord(overrides = {}) {
     mana: Math.round(Number(overrides.mana ?? 100)),
     downed: Boolean(overrides.downed),
     bleedoutSec: round2(overrides.bleedoutSec ?? 0),
+    reviveProgress: round2(overrides.reviveProgress ?? 0),
+    revivingCount: Math.max(0, Math.round(Number(overrides.revivingCount) || 0)),
+    reviveGraceSec: round2(overrides.reviveGraceSec ?? 0),
+    lastReviveBoostAt: 0,
     shieldActive: Boolean(overrides.shieldActive),
     shieldHp: Math.max(0, Math.round(Number(overrides.shieldHp) || 0)),
     shieldMaxHp: Math.max(0, Math.round(Number(overrides.shieldMaxHp) || 0)),
@@ -427,6 +451,8 @@ function createPlayerRecord(overrides = {}) {
     fortifyActive: Boolean(overrides.fortifyActive),
     flying: Boolean(overrides.flying),
     flightKind: overrides.flightKind || "none",
+    dragonPitch: round2(overrides.dragonPitch ?? 0),
+    dragonBreathing: Boolean(overrides.dragonBreathing),
     attacking: Boolean(overrides.attacking),
     summons: sanitizeSummons(overrides.summons),
     lastHurtAt: 0
@@ -963,13 +989,25 @@ class CoopSessionManager {
         if (typeof msg.flightKind === "string" && ALLOWED_FLIGHT_KINDS.has(msg.flightKind)) {
           player.flightKind = msg.flightKind;
         }
+        if (isFiniteNum(msg.dragonPitch)) player.dragonPitch = round2(clampNum(msg.dragonPitch, -1.2, 1.2, 0));
+        if (typeof msg.dragonBreathing === "boolean") player.dragonBreathing = msg.dragonBreathing;
         if (typeof msg.attacking === "boolean") player.attacking = msg.attacking;
         if (Array.isArray(msg.summons)) {
           player.summons = sanitizeSummons(msg.summons);
         }
         if (this.room.matchMode === "coop3" && isFiniteNum(msg.hp)) {
-          player.hp = Math.round(clampNum(msg.hp, 0, player.maxHp, player.hp));
-          player.downed = player.hp <= 0;
+          // While a player is downed, Host authoritatively owns HP & revive progress inside the heal circle
+          if (!player.downed) {
+            player.hp = Math.round(clampNum(msg.hp, 0, player.maxHp, player.hp));
+            if (player.hp <= 0) {
+              player.downed = true;
+              player.bleedoutSec = BLEEDOUT_DURATION_SEC;
+              player.reviveProgress = 0;
+              player.revivingCount = 0;
+              player.reviveGraceSec = 0;
+              this._checkCoopSquadWipe();
+            }
+          }
         }
         break;
       }
@@ -1084,11 +1122,15 @@ class CoopSessionManager {
       }
       case "coop:player_damaged": {
         if (this.room.matchMode !== "coop3" || this.room.status !== "playing" || !this._isValidSessionPacket(msg, true)) return;
+        if (player.downed) return;
         const dmg = Math.round(clampNum(msg.damage, 1, 999, 1));
         player.hp = Math.max(0, player.hp - dmg);
         if (player.hp <= 0 && !player.downed) {
           player.downed = true;
-          player.bleedoutSec = 15;
+          player.bleedoutSec = BLEEDOUT_DURATION_SEC;
+          player.reviveProgress = 0;
+          player.revivingCount = 0;
+          player.reviveGraceSec = 0;
         }
         this._checkCoopSquadWipe();
         this._broadcastHostSnapshotNow();
@@ -1098,14 +1140,7 @@ class CoopSessionManager {
         if (this.room.matchMode !== "coop3" || this.room.status !== "playing" || !this._isValidSessionPacket(msg, true)) return;
         if (typeof msg.targetPlayerId !== "string") return;
         const target = this._getPlayerById(msg.targetPlayerId);
-        if (target && target.downed) {
-          target.downed = false;
-          target.bleedoutSec = 0;
-          target.hp = Math.max(120, Math.round(target.maxHp * 0.55));
-          this._broadcastToGuests({ type: "coop:banner", sessionId: this.sessionId, text: `${player.name} menghidupkan ${target.name}!` });
-          this.events.onBanner?.(`${player.name} menghidupkan ${target.name}!`);
-          this._broadcastHostSnapshotNow();
-        }
+        this._applyCoopReviveBoost(player, target);
         break;
       }
       case "coop:pvp_hit": {
@@ -1226,6 +1261,11 @@ class CoopSessionManager {
     this.localPlayer.shieldSec = 0;
     this.localPlayer.flying = false;
     this.localPlayer.flightKind = "none";
+    this.localPlayer.dragonPitch = 0;
+    this.localPlayer.dragonBreathing = false;
+    this.localPlayer.reviveProgress = 0;
+    this.localPlayer.revivingCount = 0;
+    this.localPlayer.reviveGraceSec = 0;
     for (const p of this.remotePlayers.values()) {
       p.ready = false;
       p.summons = [];
@@ -1234,6 +1274,11 @@ class CoopSessionManager {
       p.shieldSec = 0;
       p.flying = false;
       p.flightKind = "none";
+      p.dragonPitch = 0;
+      p.dragonBreathing = false;
+      p.reviveProgress = 0;
+      p.revivingCount = 0;
+      p.reviveGraceSec = 0;
     }
     const result = {
       winnerId,
@@ -1252,6 +1297,53 @@ class CoopSessionManager {
     this._broadcastToGuests(msg);
     this.events.onRoomState?.(builtRoom);
     this.events.onDuelResult?.(result);
+    this._broadcastHostSnapshotNow();
+  }
+
+  _applyCoopReviveBoost(rescuer, target) {
+    if (!this.isHost || !this.room || this.room.matchMode !== "coop3" || this.room.status !== "playing") return;
+    if (!rescuer || !target || rescuer.id === target.id || !target.downed || rescuer.downed || rescuer.hp <= 0) return;
+    const dist = Math.hypot((rescuer.x || 0) - (target.x || 0), (rescuer.z || 0) - (target.z || 0));
+    if (dist > REVIVE_CIRCLE_RADIUS + 0.5) return;
+    const now = Date.now();
+    if (now - (target.lastReviveBoostAt || 0) < 350) return;
+    target.lastReviveBoostAt = now;
+    target.reviveGraceSec = 1.6;
+    target.reviveProgress = round2(Math.min(1, (target.reviveProgress || 0) + 0.06));
+    target.hp = Math.max(1, Math.round(target.maxHp * 0.8 * target.reviveProgress));
+    if (target.reviveProgress >= 1) {
+      this._completeCoopRevive(target, rescuer);
+    } else {
+      this._broadcastHostSnapshotNow();
+    }
+  }
+
+  _completeCoopRevive(target, primaryRescuer = null) {
+    if (!this.isHost || !this.room || !target) return;
+    target.downed = false;
+    target.bleedoutSec = 0;
+    target.reviveProgress = 0;
+    target.revivingCount = 0;
+    target.reviveGraceSec = 0;
+    target.hp = Math.max(1, Math.min(target.maxHp, Math.round(target.maxHp * 0.8)));
+    const rescuerName = primaryRescuer?.name || "Rekan";
+    const bannerText = `${rescuerName} memulihkan ${target.name} di lingkaran heal!`;
+    const evt = this._tagGameplayPacket({
+      type: "coop:revive_complete",
+      targetId: target.id,
+      targetName: target.name,
+      rescuerId: primaryRescuer?.id || null,
+      rescuerName,
+      hp: target.hp,
+      maxHp: target.maxHp,
+      x: round2(target.x),
+      y: round2(target.y),
+      z: round2(target.z)
+    });
+    this._broadcastToGuests(evt);
+    this._broadcastToGuests({ type: "coop:banner", sessionId: this.sessionId, text: bannerText });
+    this.events.onPlayerRevived?.(evt);
+    this.events.onBanner?.(bannerText);
     this._broadcastHostSnapshotNow();
   }
 
@@ -1583,6 +1675,21 @@ class CoopSessionManager {
         if (this.duelResult) this.events.onDuelResult?.(this.duelResult);
         break;
       }
+      case "coop:revive_complete": {
+        if (!this._isValidSessionPacket(msg, true)) return;
+        if (msg.targetId === this.playerId) {
+          this.localPlayer.downed = false;
+          this.localPlayer.bleedoutSec = 0;
+          this.localPlayer.reviveProgress = 0;
+          this.localPlayer.revivingCount = 0;
+          this.localPlayer.reviveGraceSec = 0;
+          this.localPlayer.hp = isFiniteNum(msg.hp)
+            ? Math.max(1, Math.min(this.localPlayer.maxHp, Math.round(msg.hp)))
+            : Math.max(1, Math.min(this.localPlayer.maxHp, Math.round(this.localPlayer.maxHp * 0.8)));
+        }
+        this.events.onPlayerRevived?.(msg);
+        break;
+      }
       case "coop:banner": {
         if (!this._isValidSessionPacket(msg, false)) return;
         if (typeof msg.text === "string" && msg.text.length > 0) this.events.onBanner?.(msg.text.slice(0, 180));
@@ -1606,6 +1713,16 @@ class CoopSessionManager {
       if (p.id === this.playerId) {
         this.localPlayer.slot = p.slot;
         this.localPlayer.ready = p.ready;
+        if (!this.isHost && this.getMatchMode() === "coop3") {
+          const wasDowned = Boolean(this.localPlayer.downed);
+          this.localPlayer.downed = Boolean(p.downed);
+          this.localPlayer.bleedoutSec = round2(p.bleedoutSec ?? 0);
+          this.localPlayer.reviveProgress = round2(p.reviveProgress ?? 0);
+          this.localPlayer.revivingCount = Math.max(0, Math.round(Number(p.revivingCount) || 0));
+          if ((p.downed || wasDowned) && isFiniteNum(p.hp)) {
+            this.localPlayer.hp = Math.max(0, Math.min(this.localPlayer.maxHp, Math.round(p.hp)));
+          }
+        }
         continue;
       }
       seen.add(p.id);
@@ -1622,6 +1739,7 @@ class CoopSessionManager {
     this._snapshotTimer = setInterval(() => {
       if (!this.isHost || !this.room || this.room.status !== "playing") return;
       const all = [this.localPlayer, ...this.remotePlayers.values()];
+      let anyDowned = false;
       for (let i = 0; i < all.length; i++) {
         const p = all[i];
         if (p.shieldActive) {
@@ -1633,6 +1751,7 @@ class CoopSessionManager {
             p.shieldSec = 0;
             const expiryIntent = {
               kind: "shield_break",
+              slot: "shield",
               reason: breakReason,
               senderId: p.id,
               x: round2(p.x),
@@ -1646,8 +1765,58 @@ class CoopSessionManager {
             }
           }
         }
+
+        // Co-op 3D Revive Heal Circle authoritative simulation
+        if (this.room.matchMode === "coop3" && p.connected && p.downed) {
+          anyDowned = true;
+          let healersCount = 0;
+          let firstHealer = null;
+          for (let j = 0; j < all.length; j++) {
+            const q = all[j];
+            if (!q || q.id === p.id || !q.connected || q.downed || q.hp <= 0) continue;
+            const dist = Math.hypot((q.x || 0) - (p.x || 0), (q.z || 0) - (p.z || 0));
+            if (dist <= REVIVE_CIRCLE_RADIUS) {
+              healersCount += 1;
+              if (!firstHealer) firstHealer = q;
+            }
+          }
+          p.revivingCount = healersCount;
+          if (healersCount > 0) {
+            // Pause bleedout while teammate(s) stand inside the 3D revive circle
+            p.reviveGraceSec = 1.6;
+            const rate = (p.bleedoutSec || 0) <= 0
+              ? (healersCount > 1 ? 0.30 : 0.20)
+              : (healersCount > 1 ? 0.44 : 0.28);
+            p.reviveProgress = round2(Math.min(1, (p.reviveProgress || 0) + rate * stepSec));
+            p.hp = Math.max(1, Math.round(p.maxHp * 0.8 * p.reviveProgress));
+            if (p.reviveProgress >= 1) {
+              this._completeCoopRevive(p, firstHealer);
+            }
+          } else {
+            if ((p.reviveGraceSec || 0) > 0) {
+              p.reviveGraceSec = Math.max(0, round2(p.reviveGraceSec - stepSec));
+            } else if ((p.reviveProgress || 0) > 0) {
+              p.reviveProgress = Math.max(0, round2(p.reviveProgress - 0.08 * stepSec));
+              p.hp = Math.round(p.maxHp * 0.8 * p.reviveProgress);
+            }
+            p.bleedoutSec = Math.max(0, round2((p.bleedoutSec || 0) - stepSec));
+            if (p.bleedoutSec <= 0 && (p.reviveProgress || 0) > 0) {
+              p.reviveProgress = 0;
+              p.hp = 0;
+            }
+          }
+        } else if (p.revivingCount || p.reviveProgress) {
+          p.revivingCount = 0;
+          p.reviveProgress = 0;
+          p.reviveGraceSec = 0;
+        }
       }
-      this._broadcastHostSnapshotNow();
+      if (anyDowned) {
+        this._checkCoopSquadWipe();
+      }
+      if (this.room && this.room.status === "playing") {
+        this._broadcastHostSnapshotNow();
+      }
     }, SNAPSHOT_INTERVAL_MS);
   }
 
@@ -1769,6 +1938,10 @@ class CoopSessionManager {
       p.mana = 100;
       p.downed = false;
       p.bleedoutSec = 0;
+      p.reviveProgress = 0;
+      p.revivingCount = 0;
+      p.reviveGraceSec = 0;
+      p.lastReviveBoostAt = 0;
       p.shieldActive = false;
       p.shieldHp = 0;
       p.shieldMaxHp = 0;
@@ -1776,6 +1949,8 @@ class CoopSessionManager {
       p.fortifyActive = false;
       p.flying = false;
       p.flightKind = "none";
+      p.dragonPitch = 0;
+      p.dragonBreathing = false;
       p.attacking = false;
       p.summons = [];
       p.lastHurtAt = 0;
@@ -1930,15 +2105,26 @@ class CoopSessionManager {
     if (typeof state.fortifyActive === "boolean") this.localPlayer.fortifyActive = state.fortifyActive;
     if (typeof state.flying === "boolean") this.localPlayer.flying = state.flying;
     if (typeof state.flightKind === "string") this.localPlayer.flightKind = state.flightKind;
+    if (typeof state.dragonPitch === "number") this.localPlayer.dragonPitch = round2(clampNum(state.dragonPitch, -1.2, 1.2, 0));
+    if (typeof state.dragonBreathing === "boolean") this.localPlayer.dragonBreathing = state.dragonBreathing;
     if (typeof state.attacking === "boolean") this.localPlayer.attacking = state.attacking;
     if (Array.isArray(state.summons)) {
       this.localPlayer.summons = sanitizeSummons(state.summons);
     }
 
-    // In Co-op 3P, local HP mirrors gameplay HP; in Duel 1v1, Host controls HP authoritatively
+    // In Co-op 3P, local HP mirrors gameplay HP unless downed (while downed, Host authoritatively drives revive circle HP); in Duel 1v1, Host controls HP authoritatively
     if (this.getMatchMode() !== "duel1v1" && typeof state.hp === "number") {
-      this.localPlayer.hp = Math.max(0, Math.min(this.localPlayer.maxHp, Math.round(state.hp)));
-      this.localPlayer.downed = this.localPlayer.hp <= 0;
+      if (!this.localPlayer.downed) {
+        this.localPlayer.hp = Math.max(0, Math.min(this.localPlayer.maxHp, Math.round(state.hp)));
+        if (this.localPlayer.hp <= 0) {
+          this.localPlayer.downed = true;
+          this.localPlayer.bleedoutSec = BLEEDOUT_DURATION_SEC;
+          this.localPlayer.reviveProgress = 0;
+          this.localPlayer.revivingCount = 0;
+          this.localPlayer.reviveGraceSec = 0;
+          if (this.isHost) this._checkCoopSquadWipe();
+        }
+      }
     }
     if (typeof state.maxHp === "number" && state.maxHp > 0) {
       this.localPlayer.maxHp = Math.round(state.maxHp);
@@ -1966,6 +2152,8 @@ class CoopSessionManager {
             fortifyActive: this.localPlayer.fortifyActive,
             flying: this.localPlayer.flying,
             flightKind: this.localPlayer.flightKind,
+            dragonPitch: this.localPlayer.dragonPitch,
+            dragonBreathing: this.localPlayer.dragonBreathing,
             attacking: this.localPlayer.attacking,
             summons: this.localPlayer.summons
           }));
@@ -2067,6 +2255,8 @@ class CoopSessionManager {
         mana: Math.round(p.mana),
         downed: Boolean(p.downed),
         bleedoutSec: round2(p.bleedoutSec),
+        reviveProgress: round2(p.reviveProgress || 0),
+        revivingCount: Math.max(0, Math.round(p.revivingCount || 0)),
         shieldActive: Boolean(p.shieldActive && (p.shieldHp === undefined || p.shieldHp > 0)),
         shieldHp: Math.max(0, Math.round(p.shieldHp || 0)),
         shieldMaxHp: Math.max(0, Math.round(p.shieldMaxHp || 0)),
@@ -2074,6 +2264,8 @@ class CoopSessionManager {
         fortifyActive: Boolean(p.fortifyActive),
         flying: Boolean(p.flying),
         flightKind: p.flightKind || "none",
+        dragonPitch: round2(p.dragonPitch || 0),
+        dragonBreathing: Boolean(p.dragonBreathing),
         attacking: Boolean(p.attacking),
         summons: sanitizeSummons(p.summons)
       }));
@@ -2204,26 +2396,22 @@ class CoopSessionManager {
           this.syncMissionState({ portalAwakened: true, status: "victory" }, true);
         }
       } else if (msg.type === "coop:player_damaged") {
-        if (this.getMatchMode() === "coop3") {
+        if (this.getMatchMode() === "coop3" && !this.localPlayer.downed) {
           const dmg = Math.round(clampNum(msg.damage, 1, 999, 1));
           this.localPlayer.hp = Math.max(0, this.localPlayer.hp - dmg);
           if (this.localPlayer.hp <= 0) {
             this.localPlayer.downed = true;
-            this.localPlayer.bleedoutSec = 15;
+            this.localPlayer.bleedoutSec = BLEEDOUT_DURATION_SEC;
+            this.localPlayer.reviveProgress = 0;
+            this.localPlayer.revivingCount = 0;
+            this.localPlayer.reviveGraceSec = 0;
           }
           this._checkCoopSquadWipe();
           this._broadcastHostSnapshotNow();
         }
       } else if (msg.type === "coop:revive_tick" && msg.targetPlayerId) {
         const target = this._getPlayerById(msg.targetPlayerId);
-        if (target && target.downed) {
-          target.downed = false;
-          target.bleedoutSec = 0;
-          target.hp = Math.max(120, Math.round(target.maxHp * 0.55));
-          this._broadcastToGuests({ type: "coop:banner", sessionId: this.sessionId, text: `${this.localPlayer.name} menghidupkan ${target.name}!` });
-          this.events.onBanner?.(`${this.localPlayer.name} menghidupkan ${target.name}!`);
-          this._broadcastHostSnapshotNow();
-        }
+        this._applyCoopReviveBoost(this.localPlayer, target);
       }
       return;
     }
@@ -2601,6 +2789,7 @@ function syncCoopRemotePlayersToScene({
       rp.equippedKey = nextEqKey;
       const initEqVis = getEquipmentModifiers(sanitizeEquipped(player.equipped), null).visuals;
       applyHeroSkin(rp.hero, rp.characterId, slotColor, initEqVis);
+      syncWeaponAugmentPlacement(rp.hero, rp.weaponId);
       rp.root.position.set(px, py, pz);
       rp.root.rotation.y = pyaw;
       rp.targetX = px;
@@ -2618,17 +2807,26 @@ function syncCoopRemotePlayersToScene({
       rp.equippedKey = nextEqKey;
       const eqVis = getEquipmentModifiers(sanitizeEquipped(player.equipped), null).visuals;
       applyHeroSkin(rp.hero, rp.characterId, slotColor, eqVis);
+      syncWeaponAugmentPlacement(rp.hero, rp.weaponId);
+      if (rp.characterId !== "dragon_tamer") {
+        rp.remoteDragonFlightTimer = 0;
+        rp.remoteDragonBreathTimer = 0;
+        if (rp.dragon?.root) rp.dragon.root.visible = false;
+      }
     }
     if (rp.weaponId !== player.weaponId) {
       rp.weaponId = player.weaponId || "sword";
       Object.keys(rp.hero.weaponMeshes).forEach((wk) => {
         rp.hero.weaponMeshes[wk].visible = wk === rp.weaponId;
       });
+      syncWeaponAugmentPlacement(rp.hero, rp.weaponId);
     }
     if (rp.pet && rp.petId !== (player.petId || "ember_fox")) {
       rp.petId = player.petId || "ember_fox";
       rp.sharkTelegraphTimer = 0;
       rp.sharkLungeTimer = 0;
+      rp.petTelegraphTimer = 0;
+      rp.petCastTimer = 0;
       applyPetSkin(rp.pet, rp.petId);
     }
 
@@ -2657,6 +2855,7 @@ function syncCoopRemotePlayersToScene({
     rp.remoteShieldFlash = Math.max(0, (rp.remoteShieldFlash || 0) - dt);
     rp.remoteWitchFlightTimer = Math.max(0, (rp.remoteWitchFlightTimer || 0) - dt);
     rp.remoteDragonFlightTimer = Math.max(0, (rp.remoteDragonFlightTimer || 0) - dt);
+    rp.remoteDragonBreathTimer = Math.max(0, (rp.remoteDragonBreathTimer || 0) - dt);
     if (rp.remoteShieldOverrideTimer > 0) {
       rp.remoteShieldOverrideTimer = Math.max(0, rp.remoteShieldOverrideTimer - dt);
       if (rp.remoteShieldOverrideTimer === 0) rp.remoteShieldOverride = null;
@@ -2681,6 +2880,44 @@ function syncCoopRemotePlayersToScene({
     // Witch wings visibility synced with remote Ultimate flight
     if (rp.hero.witchWingsGroup) {
       rp.hero.witchWingsGroup.visible = isWitchFlying;
+    }
+
+    // Remote Vael 3D Fire Dragon mount (dibangun lazy 1x lalu dipakai ulang agar ringan di HP)
+    if (isDragonFlying) {
+      if (!rp.dragon) {
+        rp.dragon = createDragonMount(isSoftwareGl);
+        rp.dragon.root.position.set(0, -0.46, 0);
+        rp.root.add(rp.dragon.root);
+      }
+      rp.dragon.root.visible = true;
+      const dr = rp.dragon;
+      const drFlap = Math.sin(rp.animTime * 8.4);
+      dr.leftWingPivot.rotation.z = 0.22 + drFlap * 0.56;
+      dr.rightWingPivot.rotation.z = -0.22 - drFlap * 0.56;
+      dr.tailGroup.rotation.y = Math.sin(rp.animTime * 6.2) * 0.24;
+      if (isFiniteNum(player.dragonPitch)) {
+        rp.remoteDragonPitch = (rp.remoteDragonPitch || 0) + (player.dragonPitch - (rp.remoteDragonPitch || 0)) * blend;
+      }
+      const breathing = rp.remoteDragonBreathTimer > 0 || Boolean(player.dragonBreathing);
+      const targetPitch = rp.remoteDragonPitch || 0;
+      dr.neckGroup.rotation.x = -0.04 + Math.sin(rp.animTime * 3.8) * 0.05 + targetPitch * 0.42;
+      dr.headGroup.rotation.x = targetPitch * 0.58;
+      dr.jawPivot.rotation.x = breathing ? 0.54 : 0.08 + Math.abs(drFlap) * 0.06;
+      if (dr.jawEmberMesh) {
+        dr.jawEmberMesh.visible = breathing;
+        if (breathing) {
+          const jScale = 0.9 + Math.sin(rp.animTime * 28) * 0.2;
+          dr.jawEmberMesh.scale.setScalar(jScale);
+        }
+      }
+      dr.breathConeMesh.visible = breathing;
+      if (breathing && dr.breathConeMat) {
+        dr.breathConeMat.opacity = 0.42 + Math.sin(rp.animTime * 30) * 0.22;
+      }
+    } else if (rp.dragon?.root && rp.dragon.root.visible) {
+      rp.dragon.root.visible = false;
+      rp.dragon.breathConeMesh.visible = false;
+      if (rp.dragon.jawEmberMesh) rp.dragon.jawEmberMesh.visible = false;
     }
 
     // Remote Acrobat Blade Tempest spin
@@ -2761,10 +2998,8 @@ function syncCoopRemotePlayersToScene({
         }
       }
     }
-    rp.downedRing.visible = Boolean(player.downed);
-    if (player.downed) {
-      rp.downedRing.rotation.z += dt * 1.8;
-    }
+    // Dedicated pooled 3D Revive Heal Circle replaces legacy downedRing in Co-op
+    rp.downedRing.visible = false;
 
     // Companion pet hover & attack lunge animation
     if (rp.pet) {
@@ -2833,22 +3068,33 @@ function syncCoopRemotePlayersToScene({
             }
           }
         } else {
+          rp.petTelegraphTimer = Math.max(0, (rp.petTelegraphTimer || 0) - dt);
+          const pTg = rp.petTelegraphTimer > 0;
           const pCast = rp.petCastTimer > 0;
-          const lungeZ = pCast ? Math.sin((rp.petCastTimer / 0.42) * Math.PI) * 0.72 : 0;
-          rp.pet.root.position.set(rp._petBaseX, 1.55 + Math.sin(rp.animTime * 3.6) * 0.16 + (pCast ? 0.22 : 0), rp._petBaseZ + lungeZ);
+          const recoilZ = pTg ? -0.22 * Math.sin((1 - rp.petTelegraphTimer / 0.3) * Math.PI) : 0;
+          const lungeZ = pCast ? Math.sin((rp.petCastTimer / 0.42) * Math.PI) * 0.72 : recoilZ;
+          rp.pet.root.position.set(rp._petBaseX, 1.55 + Math.sin(rp.animTime * 3.6) * 0.16 + (pCast ? 0.22 : pTg ? 0.14 : 0), rp._petBaseZ + lungeZ);
           rp.pet.root.rotation.y = 0;
           if (rp.pet.bodyGroup) {
-            rp.pet.bodyGroup.rotation.x = pCast ? 0.34 : 0;
+            rp.pet.bodyGroup.rotation.x = pCast ? 0.34 : pTg ? -0.16 : 0;
             rp.pet.bodyGroup.rotation.z = 0;
           }
-          const wFlap = Math.sin(rp.animTime * (pCast ? 18 : 11)) * (pCast ? 0.64 : 0.42);
+          if (rp.pet.petTelegraphRing) {
+            rp.pet.petTelegraphRing.visible = pTg;
+            if (pTg) {
+              const tp = 0.92 + Math.sin(rp.animTime * 24) * 0.14;
+              rp.pet.petTelegraphRing.scale.setScalar(tp);
+              rp.pet.petTelegraphRing.rotation.z += dt * 5.2;
+            }
+          }
+          const wFlap = Math.sin(rp.animTime * (pCast ? 18 : pTg ? 15 : 11)) * (pCast ? 0.64 : 0.42);
           if (rp.pet.leftWingPivot) rp.pet.leftWingPivot.rotation.z = wFlap;
           if (rp.pet.rightWingPivot) rp.pet.rightWingPivot.rotation.z = -wFlap;
           if (rp.pet.batLeftWingPivot) rp.pet.batLeftWingPivot.rotation.z = wFlap * 1.2;
           if (rp.pet.batRightWingPivot) rp.pet.batRightWingPivot.rotation.z = -wFlap * 1.2;
           if (rp.pet.dragonLeftWingPivot) rp.pet.dragonLeftWingPivot.rotation.z = wFlap * 1.15;
           if (rp.pet.dragonRightWingPivot) rp.pet.dragonRightWingPivot.rotation.z = -wFlap * 1.15;
-          if (rp.pet.haloRing) rp.pet.haloRing.rotation.z += dt * (pCast ? 5.6 : 2.2);
+          if (rp.pet.haloRing) rp.pet.haloRing.rotation.z += dt * (pCast ? 5.6 : pTg ? 4.2 : 2.2);
         }
       }
     }
@@ -2880,8 +3126,8 @@ function syncCoopRemotePlayersToScene({
 
 function clearCoopRemoteSummonPool(pool) {
   if (!pool) return;
-  for (const kind of ["g", "t", "u"]) {
-    const arr = pool[kind];
+  for (let ki = 0; ki < SUMMON_KINDS_LIST.length; ki++) {
+    const arr = pool[SUMMON_KINDS_LIST[ki]];
     if (!Array.isArray(arr)) continue;
     for (let i = 0; i < arr.length; i++) {
       const entry = arr[i];
@@ -2895,8 +3141,8 @@ function clearCoopRemoteSummonPool(pool) {
 
 function disposeCoopRemoteSummonPool(pool, scene, disposeTree) {
   if (!pool) return;
-  for (const kind of ["g", "t", "u"]) {
-    const arr = pool[kind];
+  for (let ki = 0; ki < SUMMON_KINDS_LIST.length; ki++) {
+    const arr = pool[SUMMON_KINDS_LIST[ki]];
     if (!Array.isArray(arr)) continue;
     for (let i = 0; i < arr.length; i++) {
       const entry = arr[i];
@@ -2908,6 +3154,9 @@ function disposeCoopRemoteSummonPool(pool, scene, disposeTree) {
     arr.length = 0;
   }
 }
+
+const _SUMMON_CAPS = { g: 2, t: 2, u: 6, f: 2, v: 2, b: 6 };
+const _summonUsedScratch = { g: 0, t: 0, u: 0, f: 0, v: 0, b: 0 };
 
 function syncCoopRemoteSummonsToScene({
   scene,
@@ -2925,8 +3174,12 @@ function syncCoopRemoteSummonsToScene({
     clearCoopRemoteSummonPool(pool);
     return;
   }
-  const caps = { g: 2, t: 2, u: 8 };
-  const used = { g: 0, t: 0, u: 0 };
+  _summonUsedScratch.g = 0;
+  _summonUsedScratch.t = 0;
+  _summonUsedScratch.u = 0;
+  _summonUsedScratch.f = 0;
+  _summonUsedScratch.v = 0;
+  _summonUsedScratch.b = 0;
   const blend = 1 - Math.exp(-13 * Math.min(0.08, Math.max(0.004, dt)));
 
   const players = Array.isArray(snapshot.players) ? snapshot.players : [];
@@ -2936,9 +3189,9 @@ function syncCoopRemoteSummonsToScene({
     for (let si = 0; si < p.summons.length; si++) {
       const s = p.summons[si];
       if (!s || !ALLOWED_SUMMON_KINDS.has(s.k)) continue;
-      const idx = used[s.k];
-      if (idx >= caps[s.k]) continue;
-      used[s.k] = idx + 1;
+      const idx = _summonUsedScratch[s.k];
+      if (idx >= _SUMMON_CAPS[s.k]) continue;
+      _summonUsedScratch[s.k] = idx + 1;
 
       if (!pool[s.k]) pool[s.k] = [];
       let entry = pool[s.k][idx];
@@ -2975,9 +3228,32 @@ function syncCoopRemoteSummonsToScene({
       root.visible = true;
       entry.inUse = true;
 
-      // Lightweight stride animation (zero allocations)
+      // Lightweight per-kind animation (zero per-frame allocations)
       const phase = elapsed * 10 + idx * 1.3;
-      if (s.k === "t" && entry.mesh.frontLeftLeg) {
+      if (s.k === "f") {
+        if (entry.mesh.core) entry.mesh.core.rotation.y += dt * 7.5;
+        if (entry.mesh.outer) entry.mesh.outer.rotation.y -= dt * 5.2;
+        if (entry.mesh.baseRing) entry.mesh.baseRing.rotation.z += dt * 3.8;
+        if (Array.isArray(entry.mesh.rings)) {
+          for (let ri = 0; ri < entry.mesh.rings.length; ri++) {
+            const rg = entry.mesh.rings[ri];
+            if (rg) rg.rotation.z += dt * (4.5 + ri * 1.6) * (ri % 2 === 0 ? 1 : -1);
+          }
+        }
+      } else if (s.k === "v") {
+        if (entry.mesh.core) {
+          entry.mesh.core.rotation.y += dt * 3.4;
+          const vPulse = 0.92 + Math.sin(elapsed * 8 + idx) * 0.14;
+          entry.mesh.core.scale.setScalar(vPulse);
+        }
+        if (entry.mesh.ringA) entry.mesh.ringA.rotation.z += dt * 4.2;
+        if (entry.mesh.ringB) entry.mesh.ringB.rotation.z -= dt * 3.6;
+        if (entry.mesh.groundRing) entry.mesh.groundRing.rotation.z += dt * 2.4;
+      } else if (s.k === "b") {
+        const bFlap = Math.sin(elapsed * 18 + idx * 1.7) * 0.72;
+        if (entry.mesh.leftWingPivot) entry.mesh.leftWingPivot.rotation.z = bFlap;
+        if (entry.mesh.rightWingPivot) entry.mesh.rightWingPivot.rotation.z = -bFlap;
+      } else if (s.k === "t" && entry.mesh.frontLeftLeg) {
         const stride = Math.sin(phase * 1.4) * 0.52;
         entry.mesh.frontLeftLeg.rotation.x = stride;
         entry.mesh.frontRightLeg.rotation.x = stride;
@@ -2995,15 +3271,139 @@ function syncCoopRemoteSummonsToScene({
   }
 
   // Hide unused pool entries
-  for (const kind of ["g", "t", "u"]) {
+  for (let ki = 0; ki < SUMMON_KINDS_LIST.length; ki++) {
+    const kind = SUMMON_KINDS_LIST[ki];
     const arr = pool[kind];
     if (!Array.isArray(arr)) continue;
-    for (let i = used[kind]; i < arr.length; i++) {
+    for (let i = _summonUsedScratch[kind]; i < arr.length; i++) {
       const entry = arr[i];
       if (entry && entry.mesh?.root) {
         entry.mesh.root.visible = false;
         entry.inUse = false;
       }
+    }
+  }
+}
+
+function clearCoopReviveCirclePool(pool) {
+  if (!Array.isArray(pool)) return;
+  for (let i = 0; i < pool.length; i++) {
+    const entry = pool[i];
+    if (entry && entry.mesh?.root) {
+      entry.mesh.root.visible = false;
+      entry.inUse = false;
+    }
+  }
+}
+
+function disposeCoopReviveCirclePool(pool, scene, disposeTree) {
+  if (!Array.isArray(pool)) return;
+  for (let i = 0; i < pool.length; i++) {
+    const entry = pool[i];
+    if (entry && entry.mesh?.root) {
+      scene?.remove(entry.mesh.root);
+      disposeTree?.(entry.mesh.root, false);
+    }
+  }
+  pool.length = 0;
+}
+
+function syncCoopReviveCirclesToScene({
+  scene,
+  pool,
+  snapshot,
+  localPlayerId,
+  localX = 0,
+  localY = 0,
+  localZ = 0,
+  getGroundY = null,
+  elapsed = 0,
+  dt = 0.016
+}) {
+  if (!Array.isArray(pool)) return;
+  if (!snapshot || snapshot.status !== "playing" || snapshot.matchMode === "duel1v1") {
+    clearCoopReviveCirclePool(pool);
+    return;
+  }
+
+  const players = Array.isArray(snapshot.players) ? snapshot.players : [];
+  let used = 0;
+  for (let i = 0; i < players.length; i++) {
+    const p = players[i];
+    if (!p || !p.connected || !p.downed) continue;
+    const idx = used++;
+    if (idx >= 3) break;
+
+    let entry = pool[idx];
+    if (!entry) {
+      const mesh = createReviveHealCircle();
+      mesh.root.visible = false;
+      scene.add(mesh.root);
+      entry = { mesh, inUse: false };
+      pool[idx] = entry;
+    }
+
+    const m = entry.mesh;
+    const isLocal = p.id === localPlayerId;
+    const px = isLocal && isFiniteNum(localX) ? localX : (isFiniteNum(p.x) ? p.x : 0);
+    const pz = isLocal && isFiniteNum(localZ) ? localZ : (isFiniteNum(p.z) ? p.z : 0);
+    const groundY = typeof getGroundY === "function" ? getGroundY(px, pz) : (isLocal ? localY : (isFiniteNum(p.y) ? p.y : 0));
+
+    m.root.position.set(px, groundY, pz);
+    m.root.visible = true;
+    entry.inUse = true;
+
+    const prog = Math.max(0, Math.min(1, Number(p.reviveProgress) || 0));
+    const healing = (p.revivingCount || 0) > 0;
+    const pulse = 0.5 + 0.5 * Math.sin(elapsed * (healing ? 7.5 : 4.2) + idx * 1.4);
+
+    // Color feedback: bright emerald when teammate is healing inside, warm rose/amber when awaiting rescue
+    const ringHex = healing ? 0x34d399 : ((p.bleedoutSec || 0) <= 6 ? 0xfb7185 : 0x2dd4bf);
+    const auraHex = healing ? 0x10b981 : 0xf43f5e;
+    if (m.outerMat) {
+      m.outerMat.color.setHex(ringHex);
+      m.outerMat.opacity = healing ? (0.76 + pulse * 0.22) : (0.58 + pulse * 0.22);
+    }
+    if (m.outerRing) {
+      const sOuter = healing ? (1.0 + pulse * 0.04) : (0.98 + pulse * 0.03);
+      m.outerRing.scale.setScalar(sOuter);
+      m.outerRing.rotation.z += dt * (healing ? 1.6 : 0.7);
+    }
+    if (m.auraMat) {
+      m.auraMat.color.setHex(auraHex);
+      m.auraMat.opacity = healing ? (0.16 + pulse * 0.1) : (0.11 + pulse * 0.06);
+    }
+    if (m.fillDisc && m.fillMat) {
+      const fillScale = Math.max(0.05, prog);
+      m.fillDisc.visible = prog > 0.01;
+      m.fillDisc.scale.setScalar(fillScale);
+      m.fillMat.opacity = healing ? (0.32 + prog * 0.26) : (0.18 + prog * 0.16);
+    }
+    if (m.progressRing && m.progRingMat) {
+      const pScale = Math.max(0.12, prog);
+      m.progressRing.visible = prog > 0.01 || healing;
+      m.progressRing.scale.setScalar(pScale);
+      m.progressRing.rotation.z -= dt * (healing ? 2.6 : 0.9);
+      m.progRingMat.opacity = healing ? 0.95 : 0.55;
+    }
+    if (m.beacon && m.beaconMat) {
+      m.beaconMat.color.setHex(healing ? 0x6ee7b7 : 0xfda4af);
+      m.beaconMat.opacity = healing ? (0.28 + pulse * 0.18) : (0.12 + pulse * 0.1);
+      m.beacon.rotation.y += dt * (healing ? 2.2 : 0.9);
+    }
+    if (m.crossGroup && m.crossMat) {
+      m.crossGroup.position.y = 2.05 + Math.sin(elapsed * 3.4 + idx) * 0.18;
+      m.crossGroup.rotation.y += dt * (healing ? 3.2 : 1.4);
+      m.crossMat.color.setHex(healing ? 0xa7f3d0 : 0xfecdd3);
+      m.crossMat.opacity = healing ? 0.96 : (0.68 + pulse * 0.24);
+    }
+  }
+
+  for (let i = used; i < pool.length; i++) {
+    const entry = pool[i];
+    if (entry && entry.mesh?.root) {
+      entry.mesh.root.visible = false;
+      entry.inUse = false;
     }
   }
 }
@@ -3014,6 +3414,10 @@ export {
   CoopSessionManager,
   CoopSessionManager as CoopClient,
   coopClient,
+  REVIVE_CIRCLE_RADIUS,
+  BLEEDOUT_DURATION_SEC,
+  sanitizeActionIntent,
+  sanitizeSummons,
   buildRoomInviteUrl,
   parseRoomInviteFromUrl,
   clearRoomInviteFromUrl,
@@ -3023,5 +3427,8 @@ export {
   syncCoopRemotePlayersToScene,
   syncCoopRemoteSummonsToScene,
   clearCoopRemoteSummonPool,
-  disposeCoopRemoteSummonPool
+  disposeCoopRemoteSummonPool,
+  syncCoopReviveCirclesToScene,
+  clearCoopReviveCirclePool,
+  disposeCoopReviveCirclePool
 };

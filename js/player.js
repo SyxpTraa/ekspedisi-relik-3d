@@ -27,6 +27,68 @@ import {
 const _scratchColorA = new THREE.Color();
 const _scratchColorB = new THREE.Color();
 
+// Warna bawaan khas tiap senjata agar equipment menyatu tanpa menghapus identitas senjata
+const _WEAPON_BASE_COLORS = {
+  sword: { color: 0xe0f2fe, emissive: 0x0ea5e9 },
+  hammer: { color: 0xfde68a, emissive: 0xd97706 },
+  staff: { color: 0xf5d0fe, emissive: 0xa855f7 },
+  bow: { color: 0x6ee7b7, emissive: 0x10b981 },
+  trident: { color: 0x67e8f9, emissive: 0x06b6d4 },
+};
+
+// Shared lightweight geometries untuk 3D socket Equipment (dipakai ulang di hero lokal, preview 3D, & Co-op)
+let _equipSocketGeos = null;
+function _getEquipSocketGeos() {
+  if (_equipSocketGeos) return _equipSocketGeos;
+  _equipSocketGeos = {
+    sigilRing: new THREE.TorusGeometry(0.068, 0.014, 5, 10),
+    sigilVane: new THREE.ConeGeometry(0.026, 0.11, 4),
+    titanCollar: new THREE.CylinderGeometry(0.072, 0.078, 0.075, 6),
+    titanPlate: new THREE.BoxGeometry(0.16, 0.032, 0.045),
+    astralHalo: new THREE.TorusGeometry(0.11, 0.013, 5, 12),
+    astralPip: new THREE.OctahedronGeometry(0.028, 0),
+    claspBrooch: new THREE.OctahedronGeometry(0.056, 0),
+    claspStud: new THREE.BoxGeometry(0.06, 0.032, 0.036),
+    galeFin: new THREE.ConeGeometry(0.055, 0.24, 4),
+    aegisGorget: new THREE.TorusGeometry(0.19, 0.028, 5, 10, Math.PI * 1.15),
+    aegisCrest: new THREE.BoxGeometry(0.13, 0.045, 0.095),
+    prismRing: new THREE.TorusGeometry(0.138, 0.015, 5, 6),
+    eyeOuter: new THREE.TorusGeometry(0.148, 0.013, 5, 12),
+    eyeVane: new THREE.BoxGeometry(0.024, 0.24, 0.022),
+    sunRing: new THREE.TorusGeometry(0.152, 0.015, 5, 12),
+    sunSpike: new THREE.ConeGeometry(0.022, 0.085, 4),
+  };
+  return _equipSocketGeos;
+}
+
+/**
+ * Menyelaraskan posisi & skala 3D Sigil Senjata pada dudukan weaponMount
+ * agar tepat menempel pada gagang/leher senjata aktif tanpa clipping tangan atau bilah.
+ */
+export function syncWeaponAugmentPlacement(hero, weaponId = 'sword') {
+  if (!hero || !hero.weaponAugmentSocket) return;
+  const sock = hero.weaponAugmentSocket;
+  sock.rotation.set(0, 0, 0);
+  if (weaponId === 'hammer') {
+    sock.position.set(0, 0, 0.68);
+    sock.scale.setScalar(1.06);
+  } else if (weaponId === 'staff') {
+    sock.position.set(0, 0, 0.66);
+    sock.scale.setScalar(0.94);
+  } else if (weaponId === 'bow') {
+    sock.position.set(0, 0.01, 0.2);
+    sock.rotation.set(Math.PI / 2, 0, 0);
+    sock.scale.setScalar(0.84);
+  } else if (weaponId === 'trident') {
+    sock.position.set(0, 0, 0.62);
+    sock.scale.setScalar(0.98);
+  } else {
+    // sword (default)
+    sock.position.set(0, 0, 0.14);
+    sock.scale.setScalar(0.92);
+  }
+}
+
 /**
  * Profil proporsi fisik & postur nyata antar-karakter agar setiap hero memiliki
  * siluet tubuh & ritme gerak yang jelas berbeda (bukan sekadar ganti warna/topi).
@@ -623,6 +685,44 @@ export function createPlayerCharacter(
   cradleMesh.position.set(0, 0.03, -0.14);
   backpackPivot.add(cradleMesh);
 
+  // Socket 3D Equipment Slot 3 (Inti Relik — menyatu di dudukan belakang tas)
+  const eqGeos = _getEquipSocketGeos();
+  const artifactSocketMat = new THREE.MeshStandardMaterial({
+    color: palette.crystalColor,
+    emissive: palette.crystalEmissive,
+    emissiveIntensity: 0.9,
+    metalness: 0.55,
+    roughness: 0.25,
+    flatShading: true,
+  });
+  const artifactSocket = new THREE.Group();
+  artifactSocket.position.set(0, 0.03, -0.185);
+  const artAmberGroup = new THREE.Group();
+  artAmberGroup.add(new THREE.Mesh(eqGeos.prismRing, artifactSocketMat));
+  const artEyeGroup = new THREE.Group();
+  artEyeGroup.visible = false;
+  artEyeGroup.add(
+    new THREE.Mesh(eqGeos.eyeOuter, artifactSocketMat),
+    new THREE.Mesh(eqGeos.eyeVane, artifactSocketMat)
+  );
+  const artSunGroup = new THREE.Group();
+  artSunGroup.visible = false;
+  artSunGroup.add(new THREE.Mesh(eqGeos.sunRing, artifactSocketMat));
+  for (let si = 0; si < 4; si++) {
+    const sp = new THREE.Mesh(eqGeos.sunSpike, artifactSocketMat);
+    const a = (si / 4) * Math.PI * 2;
+    sp.position.set(Math.cos(a) * 0.19, Math.sin(a) * 0.19, 0);
+    sp.rotation.z = a - Math.PI / 2;
+    artSunGroup.add(sp);
+  }
+  artifactSocket.add(artAmberGroup, artEyeGroup, artSunGroup);
+  const artifactVariants = {
+    amber_prism: artAmberGroup,
+    tempest_eye: artEyeGroup,
+    crimson_sun: artSunGroup,
+  };
+  backpackPivot.add(artifactSocket);
+
   const packCrystalMesh = new THREE.Mesh(
     new THREE.OctahedronGeometry(0.125, 0),
     packCrystalMat
@@ -975,6 +1075,61 @@ export function createPlayerCharacter(
   rightPauldron.add(aquosRightFin);
   bodyGroup.add(leftPauldron, rightPauldron);
 
+  // Socket 3D Equipment Slot 2 (Mantel Kostum — terpasang presisi di kerah & bahu atas tanpa clipping)
+  const mantleTrimMat = new THREE.MeshStandardMaterial({
+    color: palette.primaryColor,
+    emissive: palette.secondaryColor,
+    emissiveIntensity: 0.48,
+    metalness: 0.6,
+    roughness: 0.3,
+    flatShading: true,
+  });
+  const mantleSocket = new THREE.Group();
+  mantleSocket.position.set(0, 1.24, 0);
+  const mantleWandererGroup = new THREE.Group();
+  const claspCenter = new THREE.Mesh(eqGeos.claspBrooch, mantleTrimMat);
+  claspCenter.position.set(0, -0.02, 0.245);
+  const claspStudL = new THREE.Mesh(eqGeos.claspStud, metalMat);
+  claspStudL.position.set(-0.15, 0.02, 0.215);
+  const claspStudR = new THREE.Mesh(eqGeos.claspStud, metalMat);
+  claspStudR.position.set(0.15, 0.02, 0.215);
+  mantleWandererGroup.add(claspCenter, claspStudL, claspStudR);
+
+  const mantleGaleGroup = new THREE.Group();
+  mantleGaleGroup.visible = false;
+  const galeFinL = new THREE.Mesh(eqGeos.galeFin, mantleTrimMat);
+  galeFinL.position.set(-0.22, 0.07, -0.14);
+  galeFinL.rotation.set(-0.55, 0.22, 0.62);
+  const galeFinR = new THREE.Mesh(eqGeos.galeFin, mantleTrimMat);
+  galeFinR.position.set(0.22, 0.07, -0.14);
+  galeFinR.rotation.set(-0.55, -0.22, -0.62);
+  const galeClasp = new THREE.Mesh(eqGeos.claspBrooch, mantleTrimMat);
+  galeClasp.position.set(0, -0.01, 0.24);
+  galeClasp.scale.set(0.85, 1.15, 0.65);
+  mantleGaleGroup.add(galeFinL, galeFinR, galeClasp);
+
+  const mantleAegisGroup = new THREE.Group();
+  mantleAegisGroup.visible = false;
+  const aegisGorget = new THREE.Mesh(eqGeos.aegisGorget, mantleTrimMat);
+  aegisGorget.rotation.x = Math.PI / 2;
+  aegisGorget.rotation.z = -Math.PI * 0.075;
+  aegisGorget.position.set(0, 0.015, 0.03);
+  const aegisCrestL = new THREE.Mesh(eqGeos.aegisCrest, mantleTrimMat);
+  aegisCrestL.position.set(-0.29, 0.065, 0.0);
+  aegisCrestL.rotation.z = 0.22;
+  const aegisCrestR = new THREE.Mesh(eqGeos.aegisCrest, mantleTrimMat);
+  aegisCrestR.position.set(0.29, 0.065, 0.0);
+  aegisCrestR.rotation.z = -0.22;
+  mantleAegisGroup.add(aegisGorget, aegisCrestL, aegisCrestR);
+
+  mantleSocket.add(mantleWandererGroup, mantleGaleGroup, mantleAegisGroup);
+  const mantleVariants = {
+    wanderer_clasp: mantleWandererGroup,
+    gale_wings: mantleGaleGroup,
+    aegis_mantle: mantleAegisGroup,
+  };
+  bodyGroup.add(mantleSocket);
+
   // Ekor / Selendang Duyung Aquos (mengalir dinamis & bercabang sirip ekor di belakang pinggang)
   const aquosTailGroup = new THREE.Group();
   aquosTailGroup.position.set(0, 0.64, -0.17);
@@ -1060,6 +1215,53 @@ export function createPlayerCharacter(
   const weaponMount = new THREE.Group();
   weaponMount.position.set(0, -0.44, 0.06);
   rightArmPivot.add(weaponMount);
+
+  // Socket 3D Equipment Slot 1 (Sigil Senjata — menyatu presisi pada gagang/leher senjata aktif)
+  const weaponAugmentMat = new THREE.MeshStandardMaterial({
+    color: 0x38bdf8,
+    emissive: 0x0ea5e9,
+    emissiveIntensity: 0.95,
+    metalness: 0.65,
+    roughness: 0.22,
+    flatShading: true,
+  });
+  const weaponAugmentSocket = new THREE.Group();
+  weaponAugmentSocket.position.set(0, 0, 0.14);
+
+  const wpnBladeSigilGroup = new THREE.Group();
+  const bladeSigilRing = new THREE.Mesh(eqGeos.sigilRing, weaponAugmentMat);
+  const bladeVaneL = new THREE.Mesh(eqGeos.sigilVane, weaponAugmentMat);
+  bladeVaneL.position.set(-0.085, 0, 0.02);
+  bladeVaneL.rotation.set(0.4, 0, 1.2);
+  const bladeVaneR = new THREE.Mesh(eqGeos.sigilVane, weaponAugmentMat);
+  bladeVaneR.position.set(0.085, 0, 0.02);
+  bladeVaneR.rotation.set(0.4, 0, -1.2);
+  wpnBladeSigilGroup.add(bladeSigilRing, bladeVaneL, bladeVaneR);
+
+  const wpnTitanCrestGroup = new THREE.Group();
+  wpnTitanCrestGroup.visible = false;
+  const titanCollar = new THREE.Mesh(eqGeos.titanCollar, weaponAugmentMat);
+  titanCollar.rotation.x = Math.PI / 2;
+  const titanPlate = new THREE.Mesh(eqGeos.titanPlate, metalMat);
+  titanPlate.position.set(0, 0, 0.01);
+  wpnTitanCrestGroup.add(titanCollar, titanPlate);
+
+  const wpnAstralRingGroup = new THREE.Group();
+  wpnAstralRingGroup.visible = false;
+  const astralHalo = new THREE.Mesh(eqGeos.astralHalo, weaponAugmentMat);
+  const astralPipA = new THREE.Mesh(eqGeos.astralPip, weaponAugmentMat);
+  astralPipA.position.set(0.115, 0, 0);
+  const astralPipB = new THREE.Mesh(eqGeos.astralPip, weaponAugmentMat);
+  astralPipB.position.set(-0.115, 0, 0);
+  wpnAstralRingGroup.add(astralHalo, astralPipA, astralPipB);
+
+  weaponAugmentSocket.add(wpnBladeSigilGroup, wpnTitanCrestGroup, wpnAstralRingGroup);
+  const weaponAugmentVariants = {
+    blade_sigil: wpnBladeSigilGroup,
+    titan_crest: wpnTitanCrestGroup,
+    astral_ring: wpnAstralRingGroup,
+  };
+  weaponMount.add(weaponAugmentSocket);
 
   // Senjata 1: Pedang Aether
   const swordGroup = new THREE.Group();
@@ -1422,6 +1624,7 @@ export function createPlayerCharacter(
     leftPouch,
     rightPouch,
     backpackPivot,
+    bedrollMesh,
     packCrystalMesh,
     packCrystalMat,
     packBeaconRing,
@@ -1440,6 +1643,15 @@ export function createPlayerCharacter(
     leftArmPivot,
     rightArmPivot,
     weaponMount,
+    weaponAugmentSocket,
+    weaponAugmentVariants,
+    weaponAugmentMat,
+    mantleSocket,
+    mantleVariants,
+    mantleTrimMat,
+    artifactSocket,
+    artifactVariants,
+    artifactSocketMat,
     weaponMeshes,
     weaponGlowMats: {
       sword: swordBladeMat,
@@ -1481,6 +1693,7 @@ export function createPlayerCharacter(
     contactShadowMesh,
     coopPalette: palette,
     equipmentVisuals: null,
+    _packRestY: 0.99,
     bodyProfile: CHARACTER_BODY_PROFILES[characterId] || CHARACTER_BODY_PROFILES.ranger,
     animState: {
       walkPhase: 0,
@@ -1513,7 +1726,7 @@ export function applyPlayerCharacterStyle(
     hero.equipmentVisuals = equipmentVisuals;
   }
 
-  // Salin palet tanpa memutasi preset global; artefak inti & jubah menimpa aksen secara halus
+  // Salin palet tanpa memutasi preset global; aksen equipment menyatu harmonis dengan warna hero
   const palette = {
     ...basePalette,
     primaryColor: eq?.accentColor ?? basePalette.primaryColor,
@@ -1527,10 +1740,16 @@ export function applyPlayerCharacterStyle(
   hero.coopPalette = palette;
 
   const tunicColor = palette.tintTunic
-    ? _scratchColorA.setHex(charData.tunicColor).lerp(_scratchColorB.setHex(palette.secondaryColor), 0.48).getHex()
+    ? _scratchColorA.setHex(charData.tunicColor).lerp(_scratchColorB.setHex(palette.secondaryColor), 0.42).getHex()
     : charData.tunicColor;
   hero.clothMat.color.setHex(tunicColor);
-  hero.scarfMat.color.setHex(eq?.cloakColor ?? charData.capeColor);
+
+  // Jubah menyatu harmonis: campur warna khas karakter dengan trim mantel aktif (tidak merusak tema Aquos/hero lain)
+  const blendedCapeHex =
+    eq?.cloakColor !== undefined
+      ? _scratchColorA.setHex(charData.capeColor).lerp(_scratchColorB.setHex(eq.cloakColor), 0.42).getHex()
+      : charData.capeColor;
+  hero.scarfMat.color.setHex(blendedCapeHex);
   hero.hatMat.color.setHex(charData.hatColor);
 
   if (hero.coopAccentMat) {
@@ -1556,29 +1775,54 @@ export function applyPlayerCharacterStyle(
     hero.shieldDomeMaterial.color.setHex(palette.primaryColor);
   }
 
-  // Terapkan aksen kilau senjata/alat dari Equipment ke material senjata yang sudah ada
-  if (hero.weaponGlowMats && eq?.weaponGlow !== undefined && eq?.weaponEmissive !== undefined) {
-    const { sword, hammer, staff, bow, trident } = hero.weaponGlowMats;
-    if (sword) {
-      sword.color.setHex(eq.weaponGlow);
-      sword.emissive.setHex(eq.weaponEmissive);
+  // Pertahankan warna dasar tiap senjata, lalu beri tint aksen halus dari Sigil Senjata aktif
+  if (hero.weaponGlowMats) {
+    const keys = ['sword', 'hammer', 'staff', 'bow', 'trident'];
+    for (let i = 0; i < keys.length; i++) {
+      const wk = keys[i];
+      const mat = hero.weaponGlowMats[wk];
+      const base = _WEAPON_BASE_COLORS[wk];
+      if (!mat || !base) continue;
+      if (eq?.weaponGlow !== undefined && eq?.weaponEmissive !== undefined) {
+        mat.color.setHex(base.color).lerp(_scratchColorA.setHex(eq.weaponGlow), 0.28);
+        mat.emissive.setHex(base.emissive).lerp(_scratchColorA.setHex(eq.weaponEmissive), 0.34);
+      } else {
+        mat.color.setHex(base.color);
+        mat.emissive.setHex(base.emissive);
+      }
     }
-    if (hammer) {
-      hammer.color.setHex(eq.weaponGlow);
-      hammer.emissive.setHex(eq.weaponEmissive);
+  }
+
+  // Aktifkan TEPAT SATU varian 3D per slot equipment (anti-tumpuk, tanpa alokasi mesh baru)
+  const activeWeaponVar = eq?.weaponVariant || 'blade_sigil';
+  const activeCloakVar = eq?.cloakVariant || 'wanderer_clasp';
+  const activeArtifactVar = eq?.artifactVariant || 'amber_prism';
+  if (hero.weaponAugmentVariants) {
+    for (const k in hero.weaponAugmentVariants) {
+      hero.weaponAugmentVariants[k].visible = k === activeWeaponVar;
     }
-    if (staff) {
-      staff.color.setHex(eq.weaponGlow);
-      staff.emissive.setHex(eq.weaponEmissive);
+  }
+  if (hero.weaponAugmentMat) {
+    hero.weaponAugmentMat.color.setHex(eq?.weaponGlow ?? 0x38bdf8);
+    hero.weaponAugmentMat.emissive.setHex(eq?.weaponEmissive ?? 0x0ea5e9);
+  }
+  if (hero.mantleVariants) {
+    for (const k in hero.mantleVariants) {
+      hero.mantleVariants[k].visible = k === activeCloakVar;
     }
-    if (bow) {
-      bow.color.setHex(eq.weaponGlow);
-      bow.emissive.setHex(eq.weaponEmissive);
+  }
+  if (hero.mantleTrimMat) {
+    hero.mantleTrimMat.color.setHex(eq?.accentColor ?? palette.primaryColor);
+    hero.mantleTrimMat.emissive.setHex(eq?.accentEmissive ?? palette.secondaryColor);
+  }
+  if (hero.artifactVariants) {
+    for (const k in hero.artifactVariants) {
+      hero.artifactVariants[k].visible = k === activeArtifactVar;
     }
-    if (trident) {
-      trident.color.setHex(eq.weaponGlow);
-      trident.emissive.setHex(eq.weaponEmissive);
-    }
+  }
+  if (hero.artifactSocketMat) {
+    hero.artifactSocketMat.color.setHex(eq?.crystalColor ?? palette.crystalColor);
+    hero.artifactSocketMat.emissive.setHex(eq?.crystalEmissive ?? palette.crystalEmissive);
   }
 
   hero.rangerHatGroup.visible = characterId === 'ranger';
@@ -1594,7 +1838,7 @@ export function applyPlayerCharacterStyle(
   if (hero.aquosTailGroup) hero.aquosTailGroup.visible = isAquosChar;
   hero.pulseMaterial.color.set(charData.accentHex);
 
-  // Terapkan proporsi fisik & siluet khas tiap karakter (bukan sekadar warna/topi)
+  // Terapkan proporsi fisik & siluet khas tiap karakter (termasuk soket equipment agar nol clipping)
   const prof = CHARACTER_BODY_PROFILES[characterId] || CHARACTER_BODY_PROFILES.ranger;
   hero.bodyProfile = prof;
   if (hero.bodyGroup) {
@@ -1649,14 +1893,52 @@ export function applyPlayerCharacterStyle(
     hero.headGroup.position.y = prof.headY;
     hero.headGroup.scale.setScalar(prof.headScale);
   }
+
+  // Kalibrasi Mantel Socket sesuai lebar bahu & kedalaman dada tiap karakter
+  if (hero.mantleSocket) {
+    hero.mantleSocket.position.set(0, 1.24, 0);
+    hero.mantleSocket.scale.set(
+      Math.max(0.78, Math.min(1.24, prof.torsoScale[0])),
+      1,
+      Math.max(0.82, Math.min(1.18, prof.torsoScale[2]))
+    );
+  }
+
+  // Kalibrasi ruang punggung: khusus Aquos (Pangeran Duyung) tas dirampingkan & dinaikkan agar nol clipping dengan ekor duyung!
   if (hero.capeMesh) {
-    hero.capeMesh.scale.set(prof.capeScale[0], prof.capeScale[1], prof.capeScale[2]);
-    hero.capeMesh.position.z = -0.17 * prof.torsoScale[2];
+    if (isAquosChar) {
+      hero.capeMesh.scale.set(prof.capeScale[0] * 0.86, 0.56, 1);
+      hero.capeMesh.position.set(0, 1.26, -0.155 * prof.torsoScale[2]);
+    } else {
+      hero.capeMesh.scale.set(prof.capeScale[0], prof.capeScale[1], prof.capeScale[2]);
+      hero.capeMesh.position.set(0, 1.25, -0.17 * prof.torsoScale[2]);
+    }
   }
   if (hero.backpackPivot) {
-    hero.backpackPivot.position.z = -0.28 * prof.torsoScale[2];
-    const packWidth = Math.max(0.84, Math.min(1.18, prof.torsoScale[0]));
-    hero.backpackPivot.scale.set(packWidth, 1, 1);
+    if (isAquosChar) {
+      hero._packRestY = 1.07;
+      hero.backpackPivot.position.set(0, 1.07, -0.225 * prof.torsoScale[2]);
+      hero.backpackPivot.scale.set(0.76, 0.78, 0.72);
+      if (hero.bedrollMesh) hero.bedrollMesh.visible = false;
+    } else {
+      hero._packRestY = 0.99;
+      hero.backpackPivot.position.set(0, 0.99, -0.28 * prof.torsoScale[2]);
+      const packWidth = Math.max(0.84, Math.min(1.18, prof.torsoScale[0]));
+      hero.backpackPivot.scale.set(packWidth, 1, 1);
+      if (hero.bedrollMesh) hero.bedrollMesh.visible = true;
+    }
+  }
+
+  // Pastikan posisi Sigil Senjata sesuai senjata yang sedang terlihat
+  if (hero.weaponMeshes) {
+    let visWeapon = 'sword';
+    for (const wk in hero.weaponMeshes) {
+      if (hero.weaponMeshes[wk]?.visible) {
+        visWeapon = wk;
+        break;
+      }
+    }
+    syncWeaponAugmentPlacement(hero, visWeapon);
   }
 
   const isMage = characterId === 'mage';
@@ -1715,6 +1997,12 @@ export function animatePlayerCharacter(hero, state, dt) {
   }
   if (hero.packBeaconRing) {
     hero.packBeaconRing.rotation.z -= safeDt * (skillReady ? 1.45 : 0.28);
+  }
+  if (hero.artifactSocket) {
+    hero.artifactSocket.rotation.z += safeDt * (skillReady ? 1.15 : 0.32);
+  }
+  if (hero.weaponAugmentVariants?.astral_ring?.visible) {
+    hero.weaponAugmentVariants.astral_ring.rotation.z += safeDt * 1.9;
   }
   if (hero.packCrystalMat) {
     _crystalReadyColor.setHex(palette.crystalColor);
@@ -1831,9 +2119,10 @@ export function animatePlayerCharacter(hero, state, dt) {
       hero.capeTailPivot.rotation.x = 0.32 + Math.sin(elapsed * 9 - 0.8) * 0.16;
       hero.capeTailPivot.rotation.z = Math.sin(elapsed * 6.5 - 0.7) * 0.12;
     }
+    const packRestY = hero._packRestY ?? 0.99;
     hero.bodyGroup.position.y = THREE.MathUtils.damp(hero.bodyGroup.position.y, 0.22, 12, safeDt);
     if (hero.backpackPivot) {
-      hero.backpackPivot.position.y = THREE.MathUtils.damp(hero.backpackPivot.position.y, 0.99, 10, safeDt);
+      hero.backpackPivot.position.y = THREE.MathUtils.damp(hero.backpackPivot.position.y, packRestY, 10, safeDt);
       hero.backpackPivot.rotation.x = THREE.MathUtils.damp(hero.backpackPivot.rotation.x, 0.1, 10, safeDt);
     }
     return { stepTriggered: false };
@@ -1914,7 +2203,8 @@ export function animatePlayerCharacter(hero, state, dt) {
       hero.bodyGroup.rotation.y = THREE.MathUtils.damp(hero.bodyGroup.rotation.y, -sinP * 0.06, 14, safeDt);
     }
     if (hero.backpackPivot) {
-      const packBob = 0.99 + Math.abs(Math.sin(anim.walkPhase - 0.45)) * 0.032;
+      const packRestY = hero._packRestY ?? 0.99;
+      const packBob = packRestY + Math.abs(Math.sin(anim.walkPhase - 0.45)) * 0.032;
       hero.backpackPivot.position.y = THREE.MathUtils.damp(hero.backpackPivot.position.y, packBob, 14, safeDt);
       hero.backpackPivot.rotation.x = THREE.MathUtils.damp(hero.backpackPivot.rotation.x, 0.07 + Math.abs(sinP) * 0.06, 14, safeDt);
       hero.backpackPivot.rotation.z = THREE.MathUtils.damp(hero.backpackPivot.rotation.z, sinP * 0.055, 14, safeDt);
@@ -1963,8 +2253,8 @@ export function animatePlayerCharacter(hero, state, dt) {
     if (hero.rightKneePivot) hero.rightKneePivot.rotation.x = THREE.MathUtils.damp(hero.rightKneePivot.rotation.x, 0, 12, safeDt);
 
     if (!isAttacking && !isCasting) {
-      hero.bodyGroup.position.y = THREE.MathUtils.damp(hero.bodyGroup.position.y, (prof.idleHover || 0) + breath * 0.022, 10, safeDt);
       hero.bodyGroup.rotation.x = THREE.MathUtils.damp(hero.bodyGroup.rotation.x, prof.idleLean || 0, 10, safeDt);
+      hero.bodyGroup.rotation.y = THREE.MathUtils.damp(hero.bodyGroup.rotation.y, 0, 12, safeDt);
       hero.leftArmPivot.rotation.x = THREE.MathUtils.damp(hero.leftArmPivot.rotation.x, -0.22 + breath * 0.04, 10, safeDt);
       const isBow = activeWeapon === 'bow';
       const isTrident = activeWeapon === 'trident';
@@ -1974,15 +2264,19 @@ export function animatePlayerCharacter(hero, state, dt) {
         10,
         safeDt
       );
-      hero.bodyGroup.rotation.x = THREE.MathUtils.damp(hero.bodyGroup.rotation.x, 0, 12, safeDt);
-      hero.bodyGroup.rotation.y = THREE.MathUtils.damp(hero.bodyGroup.rotation.y, 0, 12, safeDt);
     }
 
-    hero.bodyGroup.position.y = THREE.MathUtils.damp(hero.bodyGroup.position.y, breath * 0.028, 10, safeDt);
+    hero.bodyGroup.position.y = THREE.MathUtils.damp(
+      hero.bodyGroup.position.y,
+      (prof.idleHover || 0) + breath * 0.026,
+      10,
+      safeDt
+    );
     if (hero.backpackPivot) {
+      const packRestY = hero._packRestY ?? 0.99;
       hero.backpackPivot.position.y = THREE.MathUtils.damp(
         hero.backpackPivot.position.y,
-        0.99 + packBreath * 0.022,
+        packRestY + packBreath * 0.022,
         10,
         safeDt
       );
@@ -2590,15 +2884,21 @@ export function updatePlayerCamera(
   },
   dt
 ) {
-  targetVec.lerp(tempVec.set(x, y + 1.35, z), 1 - Math.exp(-10 * dt));
+  const targetLiftY = isDragonFlight ? 1.92 : isTornadoFlight ? 1.55 : 1.35;
+  targetVec.lerp(tempVec.set(x, y + targetLiftY, z), 1 - Math.exp(-10 * dt));
 
-  const targetDist = camDist + (isDragonFlight ? 2 : isTornadoFlight ? 1.15 : 0);
+  const targetDist = camDist + (isDragonFlight ? 2.95 : isTornadoFlight ? 1.25 : 0);
   // Kamera 360 derajat penuh: saat menatap ke atas (camPitch < 0), orbit diturunkan lembut
   // di atas tanah agar tidak menembus lantai, lalu arah pandang kamera mendongak mulus ke langit.
+  // Saat Vael menunggang naga, jarak orbit & ketinggian target diperlebar agar sayap naga tidak menghalangi layar HP.
   const lookingUp = camPitch < 0;
   const upFrac = lookingUp ? THREE.MathUtils.clamp(-camPitch / 1.12, 0, 1) : 0;
-  const orbitDist = lookingUp ? targetDist * (1 - upFrac * 0.42) : targetDist;
-  const orbitPitch = lookingUp ? Math.max(-0.14, camPitch * 0.22) : camPitch;
+  const orbitDist = lookingUp ? targetDist * (1 - upFrac * 0.36) : targetDist;
+  const orbitPitch = lookingUp
+    ? Math.max(-0.14, camPitch * 0.22)
+    : isDragonFlight
+      ? Math.max(0.24, camPitch)
+      : camPitch;
   const horizRaw = Math.cos(orbitPitch) * orbitDist;
   const vertRaw = Math.sin(orbitPitch) * orbitDist;
 

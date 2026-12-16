@@ -12,6 +12,7 @@ const {
   IcosahedronGeometry: sm,
   OctahedronGeometry: Ma,
   RingGeometry: ti,
+  CircleGeometry: Es,
   PlaneGeometry: wi,
   SphereGeometry: Ss,
   TorusGeometry: ln,
@@ -127,6 +128,7 @@ function IL(t) {
 }
 function PL(t) {
   let e = new Ne(), a = new Ne();
+  a.scale.setScalar(0.84);
   e.add(a);
   let n = new qe({ color: 8330525, roughness: 0.44, metalness: 0.32 }), i = new qe({ color: 14251782, roughness: 0.52, metalness: 0.25 }), o = new qe({ color: 1976635, roughness: 0.28, metalness: 0.72 }), s = new qe({ color: 14427686, emissive: 8330525, emissiveIntensity: 0.35, roughness: 0.68, metalness: 0.08, side: la }), l = new qe({ color: 16707722, emissive: 16347926, emissiveIntensity: 1.7, roughness: 0.15, metalness: 0.1 }), c = new qe({ color: 4528643, roughness: 0.78, metalness: 0.1 }), u = new T(new kt(0.46, 0.56, 2.05, 10), n);
   u.rotation.x = Math.PI / 2, u.position.set(0, 0.22, 0), u.castShadow = !t, a.add(u);
@@ -135,18 +137,18 @@ function PL(t) {
   let p = new Ut(0.085, 0.28, 5);
   for (let ie = 0; ie < 4; ie++) {
     let de = new T(p, o);
-    de.position.set(0, 0.74, 0.6 - ie * 0.44), de.rotation.x = -0.35, a.add(de);
+    de.position.set(0, 0.72, 0.6 - ie * 0.44), de.rotation.x = -0.35, a.add(de);
   }
   let f = new T(new We(0.68, 0.14, 0.72), c);
-  f.position.set(0, 0.62, 0.05), a.add(f);
+  f.position.set(0, 0.6, 0.05), a.add(f);
   let m = new T(new We(0.72, 0.08, 0.14), i);
-  m.position.set(0, 0.68, 0.36), a.add(m);
+  m.position.set(0, 0.66, 0.36), a.add(m);
   let M = new Ne();
-  M.position.set(0, 0.42, 0.88), a.add(M);
+  M.position.set(0, 0.4, 0.88), a.add(M);
   let w = new T(new kt(0.24, 0.36, 1.05, 8), n);
-  w.position.set(0, 0.38, 0.32), w.rotation.x = 0.62, w.castShadow = !t, M.add(w);
+  w.position.set(0, 0.36, 0.32), w.rotation.x = 0.62, w.castShadow = !t, M.add(w);
   let x = new Ne();
-  x.position.set(0, 0.84, 0.66), M.add(x);
+  x.position.set(0, 0.8, 0.66), M.add(x);
   let d = new T(new We(0.46, 0.34, 0.72), n);
   d.position.set(0, 0.06, 0.22), d.castShadow = !t, x.add(d);
   let g = new T(new We(0.32, 0.22, 0.5), n);
@@ -155,27 +157,33 @@ function PL(t) {
   E.position.set(-0.21, 0.14, 0.42);
   let C = new T(S, l);
   C.position.set(0.21, 0.14, 0.42), x.add(E, C);
-  let A = new Ut(0.085, 0.68, 6), b = new T(A, o);
-  b.position.set(-0.2, 0.34, -0.14), b.rotation.x = -0.95, b.rotation.z = 0.25;
+  let A = new Ut(0.085, 0.64, 6), b = new T(A, o);
+  b.position.set(-0.2, 0.32, -0.14), b.rotation.x = -0.95, b.rotation.z = 0.25;
   let _ = new T(A, o);
-  _.position.set(0.2, 0.34, -0.14), _.rotation.x = -0.95, _.rotation.z = -0.25, x.add(b, _);
+  _.position.set(0.2, 0.32, -0.14), _.rotation.x = -0.95, _.rotation.z = -0.25, x.add(b, _);
   let N = new Ne();
   N.position.set(0, -0.06, 0.15);
   let k = new T(new We(0.28, 0.12, 0.62), i);
   k.position.set(0, -0.05, 0.35);
   let V = new T(new Ma(0.11, 0), l);
   V.position.set(0, 0.04, 0.42), N.add(k, V), x.add(N);
+  // Inti bara di mulut naga untuk telegraph singkat sebelum/saat menyembur api
+  let jawEmberMat = new sa({ color: 0xfef08a, transparent: true, opacity: 0.9, blending: pm, depthWrite: false });
+  let jawEmberMesh = new T(new Ma(0.22, 0), jawEmberMat);
+  jawEmberMesh.position.set(0, -0.02, 0.88);
+  jawEmberMesh.visible = false;
+  x.add(jawEmberMesh);
   let te = (ie) => {
     let de = new Ne();
-    de.position.set(ie * 0.44, 0.52, 0.32);
-    let Se = new T(new We(1.45, 0.1, 0.14), o);
-    Se.position.set(ie * 0.72, 0.12, 0), Se.rotation.z = ie * 0.14, Se.castShadow = !t, de.add(Se);
-    let W = new T(new We(1.35, 0.08, 0.12), o);
-    W.position.set(ie * 1.92, 0.05, -0.24), W.rotation.z = -ie * 0.18, W.rotation.y = ie * 0.34, W.castShadow = !t, de.add(W);
-    let pe = new T(new We(1.42, 0.03, 1.15), s);
-    pe.position.set(ie * 0.72, 0.06, -0.52), pe.rotation.z = ie * 0.12, de.add(pe);
-    let fe = new T(new We(1.32, 0.03, 0.96), s);
-    return fe.position.set(ie * 1.88, -0.02, -0.68), fe.rotation.z = -ie * 0.16, fe.rotation.y = ie * 0.34, de.add(fe), de;
+    de.position.set(ie * 0.42, 0.42, 0.22);
+    let Se = new T(new We(1.26, 0.09, 0.13), o);
+    Se.position.set(ie * 0.63, 0.08, -0.04), Se.rotation.z = ie * 0.12, Se.castShadow = !t, de.add(Se);
+    let W = new T(new We(1.16, 0.075, 0.11), o);
+    W.position.set(ie * 1.66, 0.02, -0.28), W.rotation.z = -ie * 0.16, W.rotation.y = ie * 0.36, W.castShadow = !t, de.add(W);
+    let pe = new T(new We(1.24, 0.03, 0.98), s);
+    pe.position.set(ie * 0.63, 0.03, -0.5), pe.rotation.z = ie * 0.1, de.add(pe);
+    let fe = new T(new We(1.14, 0.03, 0.84), s);
+    return fe.position.set(ie * 1.62, -0.04, -0.66), fe.rotation.z = -ie * 0.15, fe.rotation.y = ie * 0.36, de.add(fe), de;
   }, q = te(-1), H = te(1);
   a.add(q, H);
   let se = new Ne();
@@ -186,8 +194,8 @@ function PL(t) {
   Z.rotation.x = -Math.PI / 2, Z.position.set(0, -0.04, -1.62), se.add(O, Z), a.add(se);
   let z = new $c(16347926, 2.2, 11, 1.8);
   z.position.set(0, -0.2, 0.6), a.add(z);
-  let Y = new sa({ color: 16347926, transparent: true, opacity: 0.72, side: la, depthWrite: false }), $ = new T(new Ut(0.95, 3.6, 12, 1, true), Y);
-  return $.rotation.x = -Math.PI / 2, $.position.set(0, -0.02, 2.55), $.visible = false, x.add($), { root: e, bodyGroup: a, neckGroup: M, headGroup: x, jawPivot: N, leftWingPivot: q, rightWingPivot: H, tailGroup: se, emberLight: z, breathConeMesh: $, breathConeMat: Y };
+  let Y = new sa({ color: 16347926, transparent: true, opacity: 0.72, side: la, depthWrite: false, blending: pm }), $ = new T(new Ut(0.86, 3.6, 10, 1, true), Y);
+  return $.rotation.x = -Math.PI / 2, $.position.set(0, -0.02, 2.55), $.visible = false, x.add($), { root: e, bodyGroup: a, neckGroup: M, headGroup: x, jawPivot: N, leftWingPivot: q, rightWingPivot: H, tailGroup: se, emberLight: z, breathConeMesh: $, breathConeMat: Y, jawEmberMesh, jawEmberMat };
 }
 function kL(t) {
   let e = new Ne(), a = new qe({ color: 1970220, roughness: 0.58, metalness: 0.25 }), n = new qe({ color: 10424889, emissive: 8266446, emissiveIntensity: 0.55, roughness: 0.5, metalness: 0.1, transparent: true, opacity: 0.9, side: la }), i = new qe({ color: 16622767, emissive: 14753096, emissiveIntensity: 1.8, roughness: 0.15 }), o = new T(new Ma(0.2, 0), a);
@@ -551,20 +559,31 @@ function Zy(t, e = "ember_fox") {
   sharkPartsGroup.scale.setScalar(1.12);
   sharkPartsGroup.visible = isSharkInit;
   i.add(sharkPartsGroup);
+
+  // Cincin telegraph ringan bersama untuk seluruh pet (reusing _sh.telegraphRing shared geometry)
+  let petTelegraphMat = new sa({ color: a.coreColor, transparent: true, opacity: 0.82, side: la, depthWrite: false, blending: pm });
+  let petTelegraphRing = new T(_sh.telegraphRing, petTelegraphMat);
+  petTelegraphRing.rotation.x = -Math.PI / 2;
+  petTelegraphRing.position.set(0, -0.08, 0.04);
+  petTelegraphRing.visible = false;
+  i.add(petTelegraphRing);
+
   if (e === "none") n.visible = false;
 
-  return { root: n, bodyGroup: i, defaultBodyMesh: h, defaultCoreMesh: p, leftWingPivot: m, rightWingPivot: w, batLeftWingPivot: ee, batRightWingPivot: Wt, dragonLeftWingPivot, dragonRightWingPivot, haloRing: d, bodyMat: o, coreMat: s, foxPartsGroup: g, owlPartsGroup: N, wispPartsGroup: z, batPartsGroup: ie, dragonPartsGroup, sharkPartsGroup, sharkTailPivot, sharkJawPivot, sharkLeftFinPivot, sharkRightFinPivot, sharkTelegraphRing };
+  return { root: n, bodyGroup: i, defaultBodyMesh: h, defaultCoreMesh: p, leftWingPivot: m, rightWingPivot: w, batLeftWingPivot: ee, batRightWingPivot: Wt, dragonLeftWingPivot, dragonRightWingPivot, haloRing: d, bodyMat: o, coreMat: s, foxPartsGroup: g, owlPartsGroup: N, wispPartsGroup: z, batPartsGroup: ie, dragonPartsGroup, sharkPartsGroup, sharkTailPivot, sharkJawPivot, sharkLeftFinPivot, sharkRightFinPivot, sharkTelegraphRing, petTelegraphRing, petTelegraphMat };
 }
 function jy(t, e) {
   if (!t) return;
   if (e === "none" || !di[e]) {
     t.root.visible = false;
     if (t.sharkTelegraphRing) t.sharkTelegraphRing.visible = false;
+    if (t.petTelegraphRing) t.petTelegraphRing.visible = false;
     return;
   }
   t.root.visible = true;
   let a = di[e] || di.ember_fox;
   t.bodyMat.color.setHex(a.bodyColor), t.coreMat.color.setHex(a.coreColor), t.coreMat.emissive.setHex(a.coreColor);
+  if (t.petTelegraphMat) t.petTelegraphMat.color.setHex(a.coreColor);
   let n = e === "shadow_bat";
   let isDr = e === "baby_dragon";
   let isSh = e === "tiger_shark";
@@ -575,6 +594,7 @@ function jy(t, e) {
   if (t.dragonPartsGroup) t.dragonPartsGroup.visible = isDr;
   if (t.sharkPartsGroup) t.sharkPartsGroup.visible = isSh;
   if (t.sharkTelegraphRing) t.sharkTelegraphRing.visible = false;
+  if (t.petTelegraphRing) t.petTelegraphRing.visible = false;
 }
 var _sentinelShared = null;
 function _getSentinelShared() {
@@ -3124,9 +3144,132 @@ function createDragonEggPickup(isSoftwareGl = false) {
   return { root, eggGroup, groundRing, ringMesh: groundRing, ringMat, beacon, beaconMat, spawned: false, collected: false, x: 0, z: 0 };
 }
 
+let _coopFxShared = null;
+function _getCoopFxShared() {
+  if (_coopFxShared) return _coopFxShared;
+  _coopFxShared = {
+    tornadoCoreGeo: _markShared(new kt(1.65, 0.45, 7.6, 12, 1, true)),
+    tornadoOuterGeo: _markShared(new kt(2.85, 0.95, 6.8, 14, 1, true)),
+    tornadoRingGeos: [0, 1, 2, 3].map((idx) => _markShared(new ln(0.95 + idx * 0.48, 0.1, 6, 20))),
+    tornadoBaseGeo: _markShared(new ti(2.1, 4.2, 24)),
+    vortexCoreGeo: _markShared(new sm(0.75, 0)),
+    vortexOuterRingGeo: _markShared(new ln(2.2, 0.12, 6, 24)),
+    vortexInnerRingGeo: _markShared(new ln(1.35, 0.09, 6, 20)),
+    vortexGroundGeo: _markShared(new ti(1.4, 3.2, 24)),
+    reviveOuterRingGeo: _markShared(new ti(3.26, 3.62, 36)),
+    reviveInnerAuraGeo: _markShared(new Es(3.26, 32)),
+    reviveFillDiscGeo: _markShared(new Es(3.24, 32)),
+    reviveProgressRingGeo: _markShared(new ti(0.9, 1.0, 32)),
+    reviveBeaconGeo: _markShared(new kt(1.05, 1.42, 3.6, 14, 1, true)),
+    reviveCrossBarHGeo: _markShared(new We(0.78, 0.2, 0.16)),
+    reviveCrossBarVGeo: _markShared(new We(0.2, 0.78, 0.16))
+  };
+  return _coopFxShared;
+}
+
+function createFireTornadoVisual() {
+  let sh = _getCoopFxShared();
+  let root = new Ne();
+  let coreMat = new sa({ color: 0xfef08a, transparent: true, opacity: 0.72, side: la, depthWrite: false, blending: pm });
+  let outerMat = new sa({ color: 0xf97316, transparent: true, opacity: 0.56, side: la, depthWrite: false, blending: pm });
+  let ringMat = new sa({ color: 0xef4444, transparent: true, opacity: 0.85, side: la, depthWrite: false, blending: pm });
+  let core = new T(sh.tornadoCoreGeo, coreMat);
+  core.position.y = 3.8;
+  let outer = new T(sh.tornadoOuterGeo, outerMat);
+  outer.position.y = 3.5;
+  let rings = [];
+  for (let i = 0; i < sh.tornadoRingGeos.length; i++) {
+    let rm = new T(sh.tornadoRingGeos[i], ringMat);
+    rm.rotation.x = Math.PI / 2 + (i % 2 === 0 ? 0.18 : -0.18);
+    rm.position.y = 0.75 + i * 1.65;
+    root.add(rm);
+    rings.push(rm);
+  }
+  let baseRing = new T(sh.tornadoBaseGeo, outerMat);
+  baseRing.rotation.x = -Math.PI / 2;
+  baseRing.position.y = 0.08;
+  root.add(core, outer, baseRing);
+  root.visible = false;
+  return { root, core, outer, rings, baseRing };
+}
+
+function createAbyssVortexVisual() {
+  let sh = _getCoopFxShared();
+  let root = new Ne();
+  let coreMat = new sa({ color: 0x0f0720, transparent: true, opacity: 0.92, depthWrite: false });
+  let outerMat = new sa({ color: 0xe11d48, transparent: true, opacity: 0.85, side: la, depthWrite: false, blending: pm });
+  let innerMat = new sa({ color: 0xa855f7, transparent: true, opacity: 0.82, side: la, depthWrite: false, blending: pm });
+  let core = new T(sh.vortexCoreGeo, coreMat);
+  let ringA = new T(sh.vortexOuterRingGeo, outerMat);
+  ringA.rotation.x = Math.PI * 0.42;
+  let ringB = new T(sh.vortexInnerRingGeo, innerMat);
+  ringB.rotation.x = -Math.PI * 0.38;
+  let groundRing = new T(sh.vortexGroundGeo, outerMat);
+  groundRing.rotation.x = -Math.PI / 2;
+  groundRing.position.y = -1.28;
+  root.add(core, ringA, ringB, groundRing);
+  root.visible = false;
+  return { root, core, ringA, ringB, groundRing };
+}
+
+function createReviveHealCircle() {
+  let sh = _getCoopFxShared();
+  let root = new Ne();
+  let outerMat = new sa({ color: 0xfb7185, transparent: true, opacity: 0.88, side: la, depthWrite: false, blending: pm });
+  let auraMat = new sa({ color: 0xf43f5e, transparent: true, opacity: 0.16, side: la, depthWrite: false, blending: pm });
+  let fillMat = new sa({ color: 0x10b981, transparent: true, opacity: 0.32, side: la, depthWrite: false, blending: pm });
+  let progRingMat = new sa({ color: 0x6ee7b7, transparent: true, opacity: 0.94, side: la, depthWrite: false, blending: pm });
+  let beaconMat = new sa({ color: 0xfb7185, transparent: true, opacity: 0.12, side: la, depthWrite: false, blending: pm });
+  let crossMat = new sa({ color: 0x6ee7b7, transparent: true, opacity: 0.92, depthWrite: false });
+
+  let outerRing = new T(sh.reviveOuterRingGeo, outerMat);
+  outerRing.rotation.x = -Math.PI / 2;
+  outerRing.position.y = 0.08;
+
+  let innerAura = new T(sh.reviveInnerAuraGeo, auraMat);
+  innerAura.rotation.x = -Math.PI / 2;
+  innerAura.position.y = 0.05;
+
+  let fillDisc = new T(sh.reviveFillDiscGeo, fillMat);
+  fillDisc.rotation.x = -Math.PI / 2;
+  fillDisc.position.y = 0.07;
+  fillDisc.scale.setScalar(0.05);
+
+  let progressRing = new T(sh.reviveProgressRingGeo, progRingMat);
+  progressRing.rotation.x = -Math.PI / 2;
+  progressRing.position.y = 0.095;
+  progressRing.scale.setScalar(0.25);
+
+  let beacon = new T(sh.reviveBeaconGeo, beaconMat);
+  beacon.position.y = 1.85;
+
+  let crossGroup = new Ne();
+  crossGroup.position.y = 2.1;
+  crossGroup.add(new T(sh.reviveCrossBarHGeo, crossMat), new T(sh.reviveCrossBarVGeo, crossMat));
+
+  root.add(outerRing, innerAura, fillDisc, progressRing, beacon, crossGroup);
+  root.visible = false;
+  return {
+    root,
+    outerRing,
+    outerMat,
+    innerAura,
+    auraMat,
+    fillDisc,
+    fillMat,
+    progressRing,
+    progRingMat,
+    beacon,
+    beaconMat,
+    crossGroup,
+    crossMat
+  };
+}
+
 function resetArrowSharedResources() {
   _arrowShared = null;
   _sentinelShared = null;
+  _coopFxShared = null;
 }
 export {
   Am,
@@ -3141,6 +3284,7 @@ export {
   Zy,
   Lm as applyHeroSkin,
   jy as applyPetSkin,
+  createAbyssVortexVisual,
   createArenaSealCrystal,
   UL as createArrow,
   kL as createBatSummon,
@@ -3148,10 +3292,12 @@ export {
   IL as createDragonSummon,
   NL as createEnemyEntity,
   zL as createFireTornado,
+  createFireTornadoVisual,
   LL as createGolemSummon,
   Am as createHeroModel,
   Zy as createPetModel,
   OL as createRemotePlayer,
+  createReviveHealCircle,
   PL as createRideDragon,
   HL as createSkeletonSummon,
   jy,
